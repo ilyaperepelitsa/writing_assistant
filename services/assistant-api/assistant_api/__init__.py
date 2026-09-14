@@ -1,0 +1,2 @@
+"""Writing assistant API sidecar."""
+

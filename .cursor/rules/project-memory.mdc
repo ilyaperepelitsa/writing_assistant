@@ -1,0 +1,13 @@
+---
+alwaysApply: true
+---
+
+Project Memory is the default context layer for this repository.
+
+- Before meaningful work, call the `pm_context` MCP tool when available with `repo_path`, `task`, and optional `path`; otherwise run `.codex-memory/context --task "..."` with `--path` once touched files are known. Read `consult_first` before broader exploration.
+- Treat preflight constraints as binding: approved/rejected directions are mandatory planning constraints; ecosystem ownership and anti-dup constraints are mandatory before adding capabilities.
+- Prefer `pm_query` for targeted follow-up and `pm_structure` for touched paths. If MCP is unavailable, use the repo-local `.codex-memory/` wrappers.
+- If the prompt names another configured repo by name or path, run `pm_context` for that repo too before making cross-repo claims.
+- Do not read `graph.json` directly or scan `.codex-memory/` by hand; `summary.md` is only a fallback when preflight output is insufficient.
+- The repo semantic policy controls BM25/vector/hybrid retrieval. Do not disable semantic memory unless the user asks or the index reports an error.
+- After meaningful edits, if `.codex-memory/delta pending` reports paths, run `.codex-memory/delta auto --task "..."`; if memory writes are blocked, report that instead of editing memory files directly.

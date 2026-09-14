@@ -1,0 +1,1248 @@
+{
+  "$defs": {
+    "Annotation": {
+      "$defs": {
+        "TextSelector": {
+          "properties": {
+            "char_end": {
+              "minimum": 0,
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "minimum": 0,
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "exact": {
+              "title": "Exact",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "document",
+                "paragraph",
+                "sentence",
+                "span"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "paragraph_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Paragraph Id"
+            },
+            "prefix": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            },
+            "revision_id": {
+              "title": "Revision Id",
+              "type": "string"
+            },
+            "sentence_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Sentence Id"
+            },
+            "suffix": {
+              "default": "",
+              "title": "Suffix",
+              "type": "string"
+            }
+          },
+          "required": [
+            "revision_id",
+            "kind",
+            "char_start",
+            "char_end",
+            "exact"
+          ],
+          "title": "TextSelector",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "importance": {
+          "default": "medium",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Importance",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "clarity",
+            "emphasis",
+            "missing_detail",
+            "style",
+            "structure",
+            "argument"
+          ],
+          "title": "Label",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Provenance",
+          "type": "object"
+        },
+        "rewrite_policy": {
+          "default": "preserve_meaning",
+          "enum": [
+            "replace",
+            "expand",
+            "compress",
+            "reframe",
+            "preserve_meaning"
+          ],
+          "title": "Rewrite Policy",
+          "type": "string"
+        },
+        "selector": {
+          "$ref": "#/$defs/TextSelector"
+        }
+      },
+      "required": [
+        "selector",
+        "label",
+        "message"
+      ],
+      "title": "Annotation",
+      "type": "object"
+    },
+    "ContentPlan": {
+      "$defs": {
+        "ClarifyingDetail": {
+          "properties": {
+            "detail_level": {
+              "default": "normal",
+              "enum": [
+                "brief",
+                "normal",
+                "deep"
+              ],
+              "title": "Detail Level",
+              "type": "string"
+            },
+            "detail_type": {
+              "enum": [
+                "fact",
+                "example",
+                "argument",
+                "counterpoint",
+                "tone",
+                "constraint"
+              ],
+              "title": "Detail Type",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "importance": {
+              "default": "medium",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "must_include"
+              ],
+              "title": "Importance",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "detail_type",
+            "text"
+          ],
+          "title": "ClarifyingDetail",
+          "type": "object"
+        },
+        "ParagraphPlan": {
+          "properties": {
+            "desired_role": {
+              "default": "body",
+              "enum": [
+                "intro",
+                "body",
+                "transition",
+                "evidence",
+                "conclusion"
+              ],
+              "title": "Desired Role",
+              "type": "string"
+            },
+            "details": {
+              "items": {
+                "$ref": "#/$defs/ClarifyingDetail"
+              },
+              "title": "Details",
+              "type": "array"
+            },
+            "emphasis": {
+              "default": "medium",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ],
+              "title": "Emphasis",
+              "type": "string"
+            },
+            "important_points": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Important Points",
+              "type": "array"
+            },
+            "index": {
+              "title": "Index",
+              "type": "integer"
+            },
+            "paragraph_id": {
+              "title": "Paragraph Id",
+              "type": "string"
+            },
+            "sentence_count_max": {
+              "default": 4,
+              "maximum": 16,
+              "minimum": 1,
+              "title": "Sentence Count Max",
+              "type": "integer"
+            },
+            "sentence_count_min": {
+              "default": 2,
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Sentence Count Min",
+              "type": "integer"
+            },
+            "theme": {
+              "title": "Theme",
+              "type": "string"
+            },
+            "words_per_sentence_max": {
+              "default": 22,
+              "maximum": 60,
+              "minimum": 4,
+              "title": "Words Per Sentence Max",
+              "type": "integer"
+            },
+            "words_per_sentence_min": {
+              "default": 10,
+              "maximum": 40,
+              "minimum": 3,
+              "title": "Words Per Sentence Min",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "index",
+            "theme"
+          ],
+          "title": "ParagraphPlan",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "paragraphs": {
+          "items": {
+            "$ref": "#/$defs/ParagraphPlan"
+          },
+          "title": "Paragraphs",
+          "type": "array"
+        }
+      },
+      "title": "ContentPlan",
+      "type": "object"
+    },
+    "RewriteRequest": {
+      "$defs": {
+        "ClarifyingDetail": {
+          "properties": {
+            "detail_level": {
+              "default": "normal",
+              "enum": [
+                "brief",
+                "normal",
+                "deep"
+              ],
+              "title": "Detail Level",
+              "type": "string"
+            },
+            "detail_type": {
+              "enum": [
+                "fact",
+                "example",
+                "argument",
+                "counterpoint",
+                "tone",
+                "constraint"
+              ],
+              "title": "Detail Type",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "importance": {
+              "default": "medium",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "must_include"
+              ],
+              "title": "Importance",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "detail_type",
+            "text"
+          ],
+          "title": "ClarifyingDetail",
+          "type": "object"
+        },
+        "TextSelector": {
+          "properties": {
+            "char_end": {
+              "minimum": 0,
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "minimum": 0,
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "exact": {
+              "title": "Exact",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "document",
+                "paragraph",
+                "sentence",
+                "span"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "paragraph_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Paragraph Id"
+            },
+            "prefix": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            },
+            "revision_id": {
+              "title": "Revision Id",
+              "type": "string"
+            },
+            "sentence_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Sentence Id"
+            },
+            "suffix": {
+              "default": "",
+              "title": "Suffix",
+              "type": "string"
+            }
+          },
+          "required": [
+            "revision_id",
+            "kind",
+            "char_start",
+            "char_end",
+            "exact"
+          ],
+          "title": "TextSelector",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "detail_overrides": {
+          "items": {
+            "$ref": "#/$defs/ClarifyingDetail"
+          },
+          "title": "Detail Overrides",
+          "type": "array"
+        },
+        "expected_revision_id": {
+          "title": "Expected Revision Id",
+          "type": "string"
+        },
+        "instruction": {
+          "title": "Instruction",
+          "type": "string"
+        },
+        "intent_overrides": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intent Overrides"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "provider": {
+          "default": "mock",
+          "enum": [
+            "mock",
+            "openai"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "selector": {
+          "$ref": "#/$defs/TextSelector"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "expected_revision_id",
+        "selector",
+        "instruction"
+      ],
+      "title": "RewriteRequest",
+      "type": "object"
+    },
+    "RewriteSuggestion": {
+      "$defs": {
+        "TextSelector": {
+          "properties": {
+            "char_end": {
+              "minimum": 0,
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "minimum": 0,
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "exact": {
+              "title": "Exact",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "document",
+                "paragraph",
+                "sentence",
+                "span"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "paragraph_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Paragraph Id"
+            },
+            "prefix": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            },
+            "revision_id": {
+              "title": "Revision Id",
+              "type": "string"
+            },
+            "sentence_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Sentence Id"
+            },
+            "suffix": {
+              "default": "",
+              "title": "Suffix",
+              "type": "string"
+            }
+          },
+          "required": [
+            "revision_id",
+            "kind",
+            "char_start",
+            "char_end",
+            "exact"
+          ],
+          "title": "TextSelector",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "replacement_markdown": {
+          "title": "Replacement Markdown",
+          "type": "string"
+        },
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "selector": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextSelector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "status": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "accepted",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "replacement_markdown",
+        "rationale",
+        "confidence"
+      ],
+      "title": "RewriteSuggestion",
+      "type": "object"
+    },
+    "TextSelector": {
+      "properties": {
+        "char_end": {
+          "minimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "exact": {
+          "title": "Exact",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "document",
+            "paragraph",
+            "sentence",
+            "span"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "paragraph_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paragraph Id"
+        },
+        "prefix": {
+          "default": "",
+          "title": "Prefix",
+          "type": "string"
+        },
+        "revision_id": {
+          "title": "Revision Id",
+          "type": "string"
+        },
+        "sentence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sentence Id"
+        },
+        "suffix": {
+          "default": "",
+          "title": "Suffix",
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision_id",
+        "kind",
+        "char_start",
+        "char_end",
+        "exact"
+      ],
+      "title": "TextSelector",
+      "type": "object"
+    },
+    "WritingContext": {
+      "properties": {
+        "allow_bullets": {
+          "default": false,
+          "title": "Allow Bullets",
+          "type": "boolean"
+        },
+        "audience": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audience"
+        },
+        "constraints": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "highlight_important": {
+          "default": true,
+          "title": "Highlight Important",
+          "type": "boolean"
+        },
+        "important_points": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Important Points",
+          "type": "array"
+        },
+        "intent": {
+          "default": "Communicate the idea clearly.",
+          "title": "Intent",
+          "type": "string"
+        },
+        "markdown_style": {
+          "default": "plain",
+          "enum": [
+            "plain",
+            "article",
+            "outline",
+            "proposal",
+            "email",
+            "custom"
+          ],
+          "title": "Markdown Style",
+          "type": "string"
+        },
+        "target_paragraph_count": {
+          "default": 3,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Target Paragraph Count",
+          "type": "integer"
+        }
+      },
+      "title": "WritingContext",
+      "type": "object"
+    },
+    "WritingSession": {
+      "$defs": {
+        "Annotation": {
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "importance": {
+              "default": "medium",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ],
+              "title": "Importance",
+              "type": "string"
+            },
+            "label": {
+              "enum": [
+                "clarity",
+                "emphasis",
+                "missing_detail",
+                "style",
+                "structure",
+                "argument"
+              ],
+              "title": "Label",
+              "type": "string"
+            },
+            "message": {
+              "title": "Message",
+              "type": "string"
+            },
+            "provenance": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Provenance",
+              "type": "object"
+            },
+            "rewrite_policy": {
+              "default": "preserve_meaning",
+              "enum": [
+                "replace",
+                "expand",
+                "compress",
+                "reframe",
+                "preserve_meaning"
+              ],
+              "title": "Rewrite Policy",
+              "type": "string"
+            },
+            "selector": {
+              "$ref": "#/$defs/TextSelector"
+            }
+          },
+          "required": [
+            "selector",
+            "label",
+            "message"
+          ],
+          "title": "Annotation",
+          "type": "object"
+        },
+        "ClarifyingDetail": {
+          "properties": {
+            "detail_level": {
+              "default": "normal",
+              "enum": [
+                "brief",
+                "normal",
+                "deep"
+              ],
+              "title": "Detail Level",
+              "type": "string"
+            },
+            "detail_type": {
+              "enum": [
+                "fact",
+                "example",
+                "argument",
+                "counterpoint",
+                "tone",
+                "constraint"
+              ],
+              "title": "Detail Type",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "importance": {
+              "default": "medium",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "must_include"
+              ],
+              "title": "Importance",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "detail_type",
+            "text"
+          ],
+          "title": "ClarifyingDetail",
+          "type": "object"
+        },
+        "ContentPlan": {
+          "properties": {
+            "paragraphs": {
+              "items": {
+                "$ref": "#/$defs/ParagraphPlan"
+              },
+              "title": "Paragraphs",
+              "type": "array"
+            }
+          },
+          "title": "ContentPlan",
+          "type": "object"
+        },
+        "ParagraphPlan": {
+          "properties": {
+            "desired_role": {
+              "default": "body",
+              "enum": [
+                "intro",
+                "body",
+                "transition",
+                "evidence",
+                "conclusion"
+              ],
+              "title": "Desired Role",
+              "type": "string"
+            },
+            "details": {
+              "items": {
+                "$ref": "#/$defs/ClarifyingDetail"
+              },
+              "title": "Details",
+              "type": "array"
+            },
+            "emphasis": {
+              "default": "medium",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ],
+              "title": "Emphasis",
+              "type": "string"
+            },
+            "important_points": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Important Points",
+              "type": "array"
+            },
+            "index": {
+              "title": "Index",
+              "type": "integer"
+            },
+            "paragraph_id": {
+              "title": "Paragraph Id",
+              "type": "string"
+            },
+            "sentence_count_max": {
+              "default": 4,
+              "maximum": 16,
+              "minimum": 1,
+              "title": "Sentence Count Max",
+              "type": "integer"
+            },
+            "sentence_count_min": {
+              "default": 2,
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Sentence Count Min",
+              "type": "integer"
+            },
+            "theme": {
+              "title": "Theme",
+              "type": "string"
+            },
+            "words_per_sentence_max": {
+              "default": 22,
+              "maximum": 60,
+              "minimum": 4,
+              "title": "Words Per Sentence Max",
+              "type": "integer"
+            },
+            "words_per_sentence_min": {
+              "default": 10,
+              "maximum": 40,
+              "minimum": 3,
+              "title": "Words Per Sentence Min",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "index",
+            "theme"
+          ],
+          "title": "ParagraphPlan",
+          "type": "object"
+        },
+        "RewriteSuggestion": {
+          "properties": {
+            "confidence": {
+              "maximum": 1,
+              "minimum": 0,
+              "title": "Confidence",
+              "type": "number"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "rationale": {
+              "title": "Rationale",
+              "type": "string"
+            },
+            "replacement_markdown": {
+              "title": "Replacement Markdown",
+              "type": "string"
+            },
+            "request_id": {
+              "title": "Request Id",
+              "type": "string"
+            },
+            "selector": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TextSelector"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "status": {
+              "default": "pending",
+              "enum": [
+                "pending",
+                "accepted",
+                "rejected"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "warnings": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Warnings",
+              "type": "array"
+            }
+          },
+          "required": [
+            "replacement_markdown",
+            "rationale",
+            "confidence"
+          ],
+          "title": "RewriteSuggestion",
+          "type": "object"
+        },
+        "TextSelector": {
+          "properties": {
+            "char_end": {
+              "minimum": 0,
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "minimum": 0,
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "exact": {
+              "title": "Exact",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "document",
+                "paragraph",
+                "sentence",
+                "span"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "paragraph_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Paragraph Id"
+            },
+            "prefix": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            },
+            "revision_id": {
+              "title": "Revision Id",
+              "type": "string"
+            },
+            "sentence_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Sentence Id"
+            },
+            "suffix": {
+              "default": "",
+              "title": "Suffix",
+              "type": "string"
+            }
+          },
+          "required": [
+            "revision_id",
+            "kind",
+            "char_start",
+            "char_end",
+            "exact"
+          ],
+          "title": "TextSelector",
+          "type": "object"
+        },
+        "WritingContext": {
+          "properties": {
+            "allow_bullets": {
+              "default": false,
+              "title": "Allow Bullets",
+              "type": "boolean"
+            },
+            "audience": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Audience"
+            },
+            "constraints": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Constraints",
+              "type": "array"
+            },
+            "highlight_important": {
+              "default": true,
+              "title": "Highlight Important",
+              "type": "boolean"
+            },
+            "important_points": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Important Points",
+              "type": "array"
+            },
+            "intent": {
+              "default": "Communicate the idea clearly.",
+              "title": "Intent",
+              "type": "string"
+            },
+            "markdown_style": {
+              "default": "plain",
+              "enum": [
+                "plain",
+                "article",
+                "outline",
+                "proposal",
+                "email",
+                "custom"
+              ],
+              "title": "Markdown Style",
+              "type": "string"
+            },
+            "target_paragraph_count": {
+              "default": 3,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Target Paragraph Count",
+              "type": "integer"
+            }
+          },
+          "title": "WritingContext",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "annotations": {
+          "items": {
+            "$ref": "#/$defs/Annotation"
+          },
+          "title": "Annotations",
+          "type": "array"
+        },
+        "content_plan": {
+          "$ref": "#/$defs/ContentPlan"
+        },
+        "context": {
+          "$ref": "#/$defs/WritingContext"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "revision_id": {
+          "title": "Revision Id",
+          "type": "string"
+        },
+        "rewrite_suggestions": {
+          "items": {
+            "$ref": "#/$defs/RewriteSuggestion"
+          },
+          "title": "Rewrite Suggestions",
+          "type": "array"
+        },
+        "source_markdown": {
+          "default": "",
+          "title": "Source Markdown",
+          "type": "string"
+        },
+        "title": {
+          "default": "Untitled session",
+          "title": "Title",
+          "type": "string"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "title": "WritingSession",
+      "type": "object"
+    }
+  },
+  "$id": "https://writing-assistant.local/contracts/writing-assistant.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Writing Assistant Contracts",
+  "version": "0.1.0"
+}

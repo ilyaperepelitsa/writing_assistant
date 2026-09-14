@@ -1,0 +1,34 @@
+{
+  "name": "writing-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "apps/desktop",
+    "packages/contracts",
+    "packages/ui-core"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "cd services/assistant-api && python3 -m uvicorn assistant_api.main:app --host 127.0.0.1 --port 8810 --reload",
+    "dev:web": "npm --workspace apps/web run dev",
+    "build:web": "npm --workspace apps/web run build",
+    "typecheck": "npm --workspaces --if-present run typecheck",
+    "test": "npm --workspaces --if-present test",
+    "lint": "npm --workspace apps/web run lint",
+    "contracts": "python3 scripts/export_contracts.py",
+    "desktop:dev": "npm --workspace apps/desktop run tauri:dev",
+    "desktop:build": "npm --workspace apps/desktop run tauri:build",
+    "desktop:check": "cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml",
+    "smoke:packaged": "bash scripts/smoke-packaged-runtime.sh",
+    "verify": "bash scripts/verify.sh"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  },
+  "overrides": {
+    "postcss": "8.5.15"
+  }
+}

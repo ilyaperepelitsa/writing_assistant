@@ -1,0 +1,442 @@
+{
+  "schema_version": 1,
+  "goal": "develop NLP-driven writing assistant app end to end",
+  "goal_id": "develop-nlp-driven-writing-assistant-app-46fa898f",
+  "created_at": "2026-06-26T22:15:17Z",
+  "updated_at": "2026-06-27T01:27:51Z",
+  "status": "complete",
+  "iteration": 0,
+  "budget": {
+    "max_iterations": 30,
+    "max_wall_seconds": null,
+    "per_criterion_max_attempts": 6,
+    "started_at": "2026-06-26T22:15:17Z"
+  },
+  "overall": {
+    "passed": 3,
+    "total_hard": 3,
+    "percent": 100.0,
+    "all_hard_satisfied": true,
+    "exit_reason": "complete"
+  },
+  "verifier": {
+    "last_run_at": "2026-06-27T01:20:50Z",
+    "run_id": "0b889660",
+    "fresh": true
+  },
+  "reviewers": [
+    {
+      "name": "critic",
+      "role": "critic",
+      "model": null,
+      "last": {
+        "verdict": "pass",
+        "reason": "No material correctness, data-loss, race, or packaging blocker found beyond the passing verifier evidence. Residual risks are mostly product polish and real-provider robustness, not veto-level failures.",
+        "evidence_hash": "75eb49f4d9344703",
+        "fingerprint": "b5ce645b7a67f0e8",
+        "at": "2026-06-27T01:26:08Z"
+      }
+    },
+    {
+      "name": "test-quality",
+      "role": "test-quality",
+      "model": null,
+      "last": {
+        "verdict": "pass",
+        "reason": "The passing verifier covers build, API behavior, persistence/concurrency, provider payload handling, packaged sidecars, and a browser workflow smoke. I did not find a specific over-mocking or trivia-assertion gap that justifies vetoing the result.",
+        "evidence_hash": "75eb49f4d9344703",
+        "fingerprint": "082fd6da1f8f431b",
+        "at": "2026-06-27T01:27:51Z"
+      }
+    }
+  ],
+  "criteria": [
+    {
+      "id": "c1",
+      "description": "repository verifier passes",
+      "check": "bash scripts/verify.sh",
+      "tier": "hard",
+      "fallback_for": null,
+      "timeout": 120,
+      "status": "passed",
+      "attempts": 0,
+      "evidence": {
+        "verdict": "pass",
+        "exit_code": 0,
+        "output_tail": "ynload/_curses.cpython-312-x86_64-linux-gnu.so'.\n40678 WARNING: Library not found: could not resolve 'libtinfow.so.6: no version information available', dependency of '/home/yamacake/miniconda3/lib/python3.12/lib-dynload/_curses.cpython-312-x86_64-linux-gnu.so'.\n40723 INFO: Warnings written to /home/yamacake/mig/writing_assistant/services/assistant-api/build/writing-assistant-api/warn-writing-assistant-api.txt\n40841 INFO: Graph cross-reference written to /home/yamacake/mig/writing_assistant/services/assistant-api/build/writing-assistant-api/xref-writing-assistant-api.html\n40910 INFO: checking PYZ\n40910 INFO: Building PYZ because PYZ-00.toc is non existent\n40910 INFO: Building PYZ (ZlibArchive) /home/yamacake/mig/writing_assistant/services/assistant-api/build/writing-assistant-api/PYZ-00.pyz\n42451 INFO: Building PYZ (ZlibArchive) /home/yamacake/mig/writing_assistant/services/assistant-api/build/writing-assistant-api/PYZ-00.pyz completed successfully.\n42509 INFO: checking PKG\n42509 INFO: Building PKG because PKG-00.toc is non existent\n42509 INFO: Building PKG (CArchive) writing-assistant-api.pkg\n70881 INFO: Building PKG (CArchive) writing-assistant-api.pkg completed successfully.\n70910 INFO: Bootloader /home/yamacake/miniconda3/lib/python3.12/site-packages/PyInstaller/bootloader/Linux-64bit-intel/run\n70910 INFO: checking EXE\n70910 INFO: Building EXE because EXE-00.toc is non existent\n70910 INFO: Building EXE from EXE-00.toc\n70919 INFO: Copying bootloader EXE to /home/yamacake/mig/writing_assistant/services/assistant-api/dist/writing-assistant-api\n70919 INFO: Appending PKG archive to custom ELF section in EXE\n73399 INFO: Building EXE from EXE-00.toc completed successfully.\n73428 INFO: Build complete! The results are available in: /home/yamacake/mig/writing_assistant/services/assistant-api/dist\n   Compiling writing-assistant-shell v0.1.0 (/home/yamacake/mig/writing_assistant/apps/desktop/src-tauri)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.98s\n",
+        "output_sha256": "5a006b3223181862",
+        "run_id": "0b889660",
+        "verified_at": "2026-06-27T01:20:50Z",
+        "duration_ms": 97497
+      },
+      "blocker": null,
+      "history": [
+        {
+          "at": "2026-06-26T23:01:17Z",
+          "event": "verify",
+          "run_id": "417084f7",
+          "verdict": "pass",
+          "sha": "a3d1317aa121f870"
+        },
+        {
+          "at": "2026-06-26T23:02:24Z",
+          "event": "verify",
+          "run_id": "d1642eef",
+          "verdict": "pass",
+          "sha": "fa51dc34ecf0baed"
+        },
+        {
+          "at": "2026-06-26T23:09:56Z",
+          "event": "verify",
+          "run_id": "4321f1bd",
+          "verdict": "pass",
+          "sha": "b77cb6b6baafd2d4"
+        },
+        {
+          "at": "2026-06-26T23:15:55Z",
+          "event": "verify",
+          "run_id": "a8ce117a",
+          "verdict": "pass",
+          "sha": "b473f5c36beb3178"
+        },
+        {
+          "at": "2026-06-26T23:20:46Z",
+          "event": "verify",
+          "run_id": "404a4f86",
+          "verdict": "pass",
+          "sha": "aae590ed179e2fd9"
+        },
+        {
+          "at": "2026-06-26T23:26:53Z",
+          "event": "verify",
+          "run_id": "9ea2b0be",
+          "verdict": "pass",
+          "sha": "26a752008f019bc9"
+        },
+        {
+          "at": "2026-06-26T23:34:14Z",
+          "event": "verify",
+          "run_id": "81a66249",
+          "verdict": "pass",
+          "sha": "7fdcfcd2f2739120"
+        },
+        {
+          "at": "2026-06-26T23:47:14Z",
+          "event": "verify",
+          "run_id": "74165f7e",
+          "verdict": "pass",
+          "sha": "60cc6b0ecc5d659d"
+        },
+        {
+          "at": "2026-06-26T23:55:34Z",
+          "event": "verify",
+          "run_id": "de2ba8ab",
+          "verdict": "pass",
+          "sha": "00053947cf95d027"
+        },
+        {
+          "at": "2026-06-27T00:03:59Z",
+          "event": "verify",
+          "run_id": "2cb1db00",
+          "verdict": "pass",
+          "sha": "810af1c1a6f638fe"
+        },
+        {
+          "at": "2026-06-27T00:14:12Z",
+          "event": "verify",
+          "run_id": "d401f4e4",
+          "verdict": "pass",
+          "sha": "859bb26c2f40bc6f"
+        },
+        {
+          "at": "2026-06-27T00:23:54Z",
+          "event": "verify",
+          "run_id": "6443174b",
+          "verdict": "pass",
+          "sha": "7364a66b2310c815"
+        },
+        {
+          "at": "2026-06-27T00:35:29Z",
+          "event": "verify",
+          "run_id": "0fa894b6",
+          "verdict": "pass",
+          "sha": "7c9c91cab30c905b"
+        },
+        {
+          "at": "2026-06-27T00:44:29Z",
+          "event": "verify",
+          "run_id": "c8eba890",
+          "verdict": "pass",
+          "sha": "ca17aaa9832f13b4"
+        },
+        {
+          "at": "2026-06-27T01:07:41Z",
+          "event": "verify",
+          "run_id": "85acc8d4",
+          "verdict": "pass",
+          "sha": "68c8e486d1a4db71"
+        },
+        {
+          "at": "2026-06-27T01:20:50Z",
+          "event": "verify",
+          "run_id": "0b889660",
+          "verdict": "pass",
+          "sha": "5a006b3223181862"
+        }
+      ],
+      "downgrade": {
+        "state": "active",
+        "min_failed_attempts": 4,
+        "failed_attempts": 0,
+        "exhausted_at": null,
+        "downgraded_at": null,
+        "reason": null,
+        "authorized_by": null
+      }
+    },
+    {
+      "id": "c2",
+      "description": "desktop package builds",
+      "check": "npm run desktop:build",
+      "tier": "hard",
+      "fallback_for": null,
+      "timeout": 120,
+      "status": "passed",
+      "attempts": 0,
+      "evidence": {
+        "verdict": "pass",
+        "exit_code": 0,
+        "output_tail": "g PYZ\n41780 INFO: Building PYZ because PYZ-00.toc is non existent\n41780 INFO: Building PYZ (ZlibArchive) /home/yamacake/mig/writing_assistant/services/assistant-api/build/writing-assistant-api/PYZ-00.pyz\n43280 INFO: Building PYZ (ZlibArchive) /home/yamacake/mig/writing_assistant/services/assistant-api/build/writing-assistant-api/PYZ-00.pyz completed successfully.\n43337 INFO: checking PKG\n43337 INFO: Building PKG because PKG-00.toc is non existent\n43337 INFO: Building PKG (CArchive) writing-assistant-api.pkg\n71585 INFO: Building PKG (CArchive) writing-assistant-api.pkg completed successfully.\n71614 INFO: Bootloader /home/yamacake/miniconda3/lib/python3.12/site-packages/PyInstaller/bootloader/Linux-64bit-intel/run\n71614 INFO: checking EXE\n71614 INFO: Building EXE because EXE-00.toc is non existent\n71614 INFO: Building EXE from EXE-00.toc\n71624 INFO: Copying bootloader EXE to /home/yamacake/mig/writing_assistant/services/assistant-api/dist/writing-assistant-api\n71624 INFO: Appending PKG archive to custom ELF section in EXE\n71796 INFO: Building EXE from EXE-00.toc completed successfully.\n71826 INFO: Build complete! The results are available in: /home/yamacake/mig/writing_assistant/services/assistant-api/dist\n   Compiling writing-assistant-shell v0.1.0 (/home/yamacake/mig/writing_assistant/apps/desktop/src-tauri)\n    Finished `release` profile [optimized] target(s) in 15.42s\n       Built application at: /home/yamacake/mig/writing_assistant/apps/desktop/src-tauri/target/release/writing-assistant-shell\n        Info Patching /home/yamacake/mig/writing_assistant/apps/desktop/src-tauri/target/release/writing-assistant-shell with bundle type information: deb\n    Bundling Writing Assistant_0.1.0_amd64.deb (/home/yamacake/mig/writing_assistant/apps/desktop/src-tauri/target/release/bundle/deb/Writing Assistant_0.1.0_amd64.deb)\n    Finished 1 bundle at:\n        /home/yamacake/mig/writing_assistant/apps/desktop/src-tauri/target/release/bundle/deb/Writing Assistant_0.1.0_amd64.deb\n\n",
+        "output_sha256": "61bf7ce1b712ed09",
+        "run_id": "0b889660",
+        "verified_at": "2026-06-27T01:20:50Z",
+        "duration_ms": 97290
+      },
+      "blocker": null,
+      "history": [
+        {
+          "at": "2026-06-26T23:15:55Z",
+          "event": "verify",
+          "run_id": "a8ce117a",
+          "verdict": "fail",
+          "sha": "7e534993a3ef30b2"
+        },
+        {
+          "at": "2026-06-26T23:20:46Z",
+          "event": "verify",
+          "run_id": "404a4f86",
+          "verdict": "fail",
+          "sha": "04d49f46761b65cc"
+        },
+        {
+          "at": "2026-06-26T23:26:53Z",
+          "event": "verify",
+          "run_id": "9ea2b0be",
+          "verdict": "pass",
+          "sha": "555d9568295a56ec"
+        },
+        {
+          "at": "2026-06-26T23:34:14Z",
+          "event": "verify",
+          "run_id": "81a66249",
+          "verdict": "pass",
+          "sha": "7e2d909c8b0467b7"
+        },
+        {
+          "at": "2026-06-26T23:47:14Z",
+          "event": "verify",
+          "run_id": "74165f7e",
+          "verdict": "pass",
+          "sha": "8b933f5b9ebf96d5"
+        },
+        {
+          "at": "2026-06-26T23:55:34Z",
+          "event": "verify",
+          "run_id": "de2ba8ab",
+          "verdict": "pass",
+          "sha": "3e039425d39f56bd"
+        },
+        {
+          "at": "2026-06-27T00:03:59Z",
+          "event": "verify",
+          "run_id": "2cb1db00",
+          "verdict": "pass",
+          "sha": "c6f03b27bb7e27b4"
+        },
+        {
+          "at": "2026-06-27T00:14:12Z",
+          "event": "verify",
+          "run_id": "d401f4e4",
+          "verdict": "pass",
+          "sha": "a7e115ab7a7d6438"
+        },
+        {
+          "at": "2026-06-27T00:23:54Z",
+          "event": "verify",
+          "run_id": "6443174b",
+          "verdict": "pass",
+          "sha": "92c78ba110445297"
+        },
+        {
+          "at": "2026-06-27T00:35:29Z",
+          "event": "verify",
+          "run_id": "0fa894b6",
+          "verdict": "pass",
+          "sha": "883c619207e13160"
+        },
+        {
+          "at": "2026-06-27T00:44:29Z",
+          "event": "verify",
+          "run_id": "c8eba890",
+          "verdict": "fail",
+          "sha": "cb37656178200fec"
+        },
+        {
+          "at": "2026-06-27T01:07:41Z",
+          "event": "verify",
+          "run_id": "85acc8d4",
+          "verdict": "pass",
+          "sha": "959d9e98fc089cc6"
+        },
+        {
+          "at": "2026-06-27T01:20:50Z",
+          "event": "verify",
+          "run_id": "0b889660",
+          "verdict": "pass",
+          "sha": "61bf7ce1b712ed09"
+        }
+      ],
+      "downgrade": {
+        "state": "active",
+        "min_failed_attempts": 4,
+        "failed_attempts": 3,
+        "exhausted_at": null,
+        "downgraded_at": null,
+        "reason": null,
+        "authorized_by": null
+      }
+    },
+    {
+      "id": "c3",
+      "description": "final packaged runtime smoke passes",
+      "check": "npm run smoke:packaged",
+      "tier": "hard",
+      "fallback_for": null,
+      "timeout": 120,
+      "status": "passed",
+      "attempts": 0,
+      "evidence": {
+        "verdict": "pass",
+        "exit_code": 0,
+        "output_tail": "\n> writing-assistant@0.1.0 smoke:packaged\n> bash scripts/smoke-packaged-runtime.sh\n\npackaged runtime smoke passed\n",
+        "output_sha256": "60f87797c960e9c2",
+        "run_id": "0b889660",
+        "verified_at": "2026-06-27T01:20:50Z",
+        "duration_ms": 4570
+      },
+      "blocker": null,
+      "history": [
+        {
+          "at": "2026-06-26T23:15:55Z",
+          "event": "verify",
+          "run_id": "a8ce117a",
+          "verdict": "fail",
+          "sha": "de8dd2bb651ce18b"
+        },
+        {
+          "at": "2026-06-26T23:20:46Z",
+          "event": "verify",
+          "run_id": "404a4f86",
+          "verdict": "fail",
+          "sha": "de8dd2bb651ce18b"
+        },
+        {
+          "at": "2026-06-26T23:26:53Z",
+          "event": "verify",
+          "run_id": "9ea2b0be",
+          "verdict": "pass",
+          "sha": "60f87797c960e9c2"
+        },
+        {
+          "at": "2026-06-26T23:34:14Z",
+          "event": "verify",
+          "run_id": "81a66249",
+          "verdict": "pass",
+          "sha": "60f87797c960e9c2"
+        },
+        {
+          "at": "2026-06-26T23:47:14Z",
+          "event": "verify",
+          "run_id": "74165f7e",
+          "verdict": "pass",
+          "sha": "60f87797c960e9c2"
+        },
+        {
+          "at": "2026-06-26T23:55:34Z",
+          "event": "verify",
+          "run_id": "de2ba8ab",
+          "verdict": "pass",
+          "sha": "60f87797c960e9c2"
+        },
+        {
+          "at": "2026-06-27T00:03:59Z",
+          "event": "verify",
+          "run_id": "2cb1db00",
+          "verdict": "pass",
+          "sha": "60f87797c960e9c2"
+        },
+        {
+          "at": "2026-06-27T00:14:12Z",
+          "event": "verify",
+          "run_id": "d401f4e4",
+          "verdict": "pass",
+          "sha": "60f87797c960e9c2"
+        },
+        {
+          "at": "2026-06-27T00:23:54Z",
+          "event": "verify",
+          "run_id": "6443174b",
+          "verdict": "pass",
+          "sha": "60f87797c960e9c2"
+        },
+        {
+          "at": "2026-06-27T00:35:29Z",
+          "event": "verify",
+          "run_id": "0fa894b6",
+          "verdict": "pass",
+          "sha": "60f87797c960e9c2"
+        },
+        {
+          "at": "2026-06-27T00:44:29Z",
+          "event": "verify",
+          "run_id": "c8eba890",
+          "verdict": "pass",
+          "sha": "60f87797c960e9c2"
+        },
+        {
+          "at": "2026-06-27T01:07:41Z",
+          "event": "verify",
+          "run_id": "85acc8d4",
+          "verdict": "pass",
+          "sha": "60f87797c960e9c2"
+        },
+        {
+          "at": "2026-06-27T01:20:50Z",
+          "event": "verify",
+          "run_id": "0b889660",
+          "verdict": "pass",
+          "sha": "60f87797c960e9c2"
+        }
+      ],
+      "downgrade": {
+        "state": "active",
+        "min_failed_attempts": 4,
+        "failed_attempts": 2,
+        "exhausted_at": null,
+        "downgraded_at": null,
+        "reason": null,
+        "authorized_by": null
+      }
+    }
+  ]
+}
