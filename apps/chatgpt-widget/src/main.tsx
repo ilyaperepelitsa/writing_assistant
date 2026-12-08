@@ -4,8 +4,10 @@ import "./tokens.css";
 import "./board.css";
 import "./viz.css";
 import { chooseBridge, type Bridge } from "./bridge";
+import { AppShell } from "./components/AppShell";
 import { InlineCard } from "./components/InlineCard";
 import { errorText } from "./lib/codes";
+import { needsFallback, readTokenColours } from "./lib/safe";
 import { LOADING, NO_STATE } from "./copy";
 import { createActions } from "./state/actions";
 import { initialState, reducer, type HostInfo } from "./state/reducer";
@@ -23,7 +25,13 @@ function App({ bridge }: { bridge: Bridge }) {
   const latest = useRef(state);
   latest.current = state;
   const actions = useMemo(
-    () => createActions(bridge, dispatch, () => latest.current.summary),
+    () =>
+      createActions(
+        bridge,
+        dispatch,
+        () => latest.current.summary,
+        () => latest.current.view,
+      ),
     [bridge],
   );
 
@@ -47,9 +55,26 @@ function App({ bridge }: { bridge: Bridge }) {
   }, [bridge]);
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = state.host.theme;
-    document.documentElement.dataset.display = state.host.displayMode;
+    const root = document.documentElement;
+    root.dataset.theme = state.host.theme;
+    root.dataset.display = state.host.displayMode;
+    // If the host's colours would leave the text or a thread colour under 4.5:1, use ours. Read
+    // with our own colours off, so the answer is about the host's.
+    delete root.dataset.wgSafe;
+    const colours = readTokenColours(root);
+    if (colours && needsFallback(colours)) root.dataset.wgSafe = "";
   }, [state.host.theme, state.host.displayMode]);
+
+  // The full-screen editor draws from the board, not the summary: fetch it when it is missing
+  // or behind. Keyed on the versions, so a failed load is shown once and not retried in a loop.
+  const fullscreen = state.host.displayMode === "fullscreen";
+  const summaryVersion = state.summary?.version;
+  const viewVersion = state.view?.version;
+  useEffect(() => {
+    if (fullscreen && summaryVersion !== undefined && summaryVersion !== viewVersion) {
+      void actions.loadBoard();
+    }
+  }, [fullscreen, summaryVersion, viewVersion, actions]);
 
   if (!ready) return <div className="wg-root wg-empty">{LOADING}</div>;
 
@@ -59,6 +84,19 @@ function App({ bridge }: { bridge: Bridge }) {
     : ui.notice
       ? { text: ui.notice, error: false }
       : null;
+
+  if (fullscreen) {
+    return (
+      <div className="wg-root">
+        <AppShell
+          view={state.view}
+          state={state}
+          actions={actions}
+          dispatch={(pane) => dispatch({ type: "pane", pane })}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="wg-root">

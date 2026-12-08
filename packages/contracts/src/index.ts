@@ -368,6 +368,9 @@ export type GraphResult = {
 
 export type DraftResult = { summary: GraphSummary; update: DraftUpdate; text: string };
 
+/** How many quotes a source gives and the paragraph labels that use them (8.5). */
+export type SourceUse = { quotes: number; paragraphs: string[] };
+
 export type BoardView = {
   session_id: string;
   version: number;
@@ -376,6 +379,7 @@ export type BoardView = {
   roles: Record<string, string>;
   status: Record<string, PointStatus | RequirementStatus>;
   support: Record<string, SupportCount>;
+  source_use: Record<string, SourceUse>;
   findings: Finding[];
   draft: GraphDraft | null;
   draft_status: DraftStatus;
@@ -383,3 +387,49 @@ export type BoardView = {
   writers: ComposerName[];
   labels: { ask: string; requirements: string };
 };
+
+// Change sets (2.10): what `board_edit` takes. Mirrored by hand from assistant_api/graph/models.py.
+
+export type QuoteIn = { source: string; exact: string; prefix?: string; suffix?: string };
+
+export type Change =
+  | { op: "add_source"; ref?: string | null; label: string; kind: SourceKind; text: string }
+  | {
+      op: "add_point";
+      ref?: string | null;
+      text: string;
+      parent: string;
+      after?: string | null;
+      addresses?: string[];
+      doc_role?: DocRole;
+      style?: NodeStyle | null;
+      label?: string;
+    }
+  | {
+      op: "add_evidence";
+      ref?: string | null;
+      text: string;
+      supports: string[];
+      quote?: QuoteIn | null;
+      after?: string | null;
+      doc_role?: DocRole;
+    }
+  | { op: "add_requirement"; ref?: string | null; text: string; quote?: QuoteIn | null }
+  | { op: "add_gap"; ref?: string | null; on: string; label: string; question: string }
+  | {
+      op: "edit";
+      id: string;
+      text?: string | null;
+      label?: string | null;
+      doc_role?: DocRole | null;
+      quote?: QuoteIn | null;
+      clear_quote?: boolean;
+    }
+  | { op: "set_style"; id?: string | null; style: Record<string, unknown> }
+  | { op: "move"; id: string; to?: string | null; after?: string | null; first?: boolean }
+  | { op: "connect"; source: string; target: string; relation: Relation }
+  | { op: "disconnect"; source: string; target: string; relation: Relation }
+  | { op: "fill_gap"; id: string; text: string; quote?: QuoteIn | null }
+  | { op: "confirm"; id: string }
+  | { op: "remove"; id: string; children?: "detach" | "delete" }
+  | { op: "set_document"; title?: string | null; reader?: string | null };

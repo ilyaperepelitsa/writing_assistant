@@ -2,9 +2,13 @@
 """Open the built board on the dev page in a real browser and check what a reader sees (05 5.13).
 
 Starts the MCP server on a free port with WRITING_GRAPH_DEV=1 and a throwaway data directory,
-seeds the email fixture, loads /dev/widget at 640 px in light and dark, asserts on the page's
-text with text_content() (never inner_text()), saves a screenshot per theme under
-.data/screenshots/, and fails on any console error or failed request.
+seeds the email fixture and loads /dev/widget:
+  - inline at 640 px in light and dark, and at 360 px (the card of S12);
+  - full screen at 1280 by 800 in light and dark, at 1000 (medium) and at 390 (narrow), where it
+    checks the structure pane of S13, then edits, fills a gap and moves a point on a fresh session;
+  - full screen with a host whose colours are unreadable, to see the board put its own back.
+It asserts on the page's text with text_content() (never inner_text()), saves a screenshot per
+run under .data/screenshots/, and fails on any console error or failed request.
 
 The server is a child of this script and is stopped before it exits, so it does not outlive the
 run; a systemd user unit is for processes that must survive the turn, and this one must not.
@@ -32,6 +36,14 @@ FIXTURE = "email_atlas"
 # (theme, width): the two shots the plan asks for, plus one narrow phone-width run of the
 # container-query layout.
 RUNS = (("light", 640), ("dark", 640), ("light", 360))
+# (theme, width, height) of the full-screen board. 1280 is wide, 1000 medium, 390 narrow (05 5.6).
+BOARD_RUNS = (
+    ("light", 1280, 800),
+    ("dark", 1280, 800),
+    ("light", 1000, 800),
+    ("light", 390, 800),
+)
+WIDE = 1180  # the container query: three columns from here up
 
 # What the plan says the email fixture shows at 640 px (07, S12 and 05 5.6).
 EXPECTED_TEXT = [
@@ -86,12 +98,10 @@ def wait_for_health(base: str, server: subprocess.Popen) -> None:
     raise RuntimeError("the server did not answer /health within 30 s")
 
 
-def check_theme(
-    browser, base: str, session: str, theme: str, width: int, shots: Path
-) -> tuple[list[str], int]:
-    failures: list[str] = []
+def new_page(browser, width: int, height: int):
+    """A page that records every console error, page error and failed or refused request."""
     problems: list[str] = []
-    context = browser.new_context(viewport={"width": width, "height": 900})
+    context = browser.new_context(viewport={"width": width, "height": height})
     page = context.new_page()
     page.on(
         "console",
@@ -110,6 +120,14 @@ def check_theme(
         if r.status >= 400
         else None,
     )
+    return context, page, problems
+
+
+def check_theme(
+    browser, base: str, session: str, theme: str, width: int, shots: Path
+) -> tuple[list[str], int]:
+    failures: list[str] = []
+    context, page, problems = new_page(browser, width, 900)
 
     page.goto(f"{base}/dev/widget?session={session}&theme={theme}")
     page.wait_for_selector(".wg-card", timeout=10000)
@@ -165,6 +183,311 @@ def check_theme(
     return failures, checks
 
 
+class Tally:
+    """Counts every assertion and keeps the failures, each tagged with the run it came from."""
+
+    def __init__(self, tag: str) -> None:
+        self.tag = tag
+        self.checks = 0
+        self.failures: list[str] = []
+
+    def check(self, ok: bool, message: str) -> bool:
+        self.checks += 1
+        if not ok:
+            self.failures.append(f"{self.tag}: {message}")
+        return bool(ok)
+
+    def settles(self, page, expression: str, message: str, timeout: int = 5000) -> bool:
+        """True once `expression` is truthy in the page; the failure says what never happened."""
+        from playwright.sync_api import TimeoutError as PlaywrightTimeout
+
+        try:
+            page.wait_for_function(expression, timeout=timeout)
+            return self.check(True, message)
+        except PlaywrightTimeout:
+            return self.check(False, f"never happened: {message}")
+
+
+BOARD_TEXT = [
+    "Move the Atlas cutover to 28 January",
+    "Email to Dana Okafor, VP Operations",
+    "We should move the Atlas cutover from 14 January to 28 January.",
+    "The billing data is not ready for a 14 January cutover.",
+    "Cutting over on the original date would cost more than waiting.",
+    "Customers will not notice the delay.",
+    "Please approve the 28 January date.",
+    "Opening paragraph",
+    "Paragraph 2 of 5",
+    "Paragraph 3 of 5",
+    "Paragraph 4 of 5",
+    "Closing paragraph",
+    "cost of delay",
+    "What would two more weeks cost?",
+    "deadline",
+    "By when do you need an answer?",
+    "Nothing backs this yet.",
+]
+
+POINT_IDS = (
+    "[...document.querySelectorAll('[data-wg-point]')].map(e => e.dataset.wgPoint)"
+)
+
+
+def check_board(
+    browser, base: str, theme: str, width: int, height: int, shots: Path
+) -> tuple[list[str], int, list[Path]]:
+    """The full-screen structure pane, on a fresh session so each run starts from the fixture."""
+    tally = Tally(f"board {theme} {width}")
+    taken: list[Path] = []
+    wide = width >= WIDE
+    context, page, problems = new_page(browser, width, height)
+    url = f"{base}/dev/widget?theme={theme}&display=fullscreen&session="
+
+    page.goto(url + post_json(f"{base}/dev/seed", {"fixture": FIXTURE})["session_id"])
+    page.wait_for_selector(".wg-board", timeout=10000)
+    page.wait_for_selector(".wg-spine-row [data-wg-focus]", timeout=10000)
+    text = page.locator("body").text_content() or ""
+    for expected in BOARD_TEXT:
+        tally.check(expected in text, f"the board does not say {expected!r}")
+
+    ids = page.evaluate(POINT_IDS)
+    tally.check(len(ids) == 3, f"expected 3 point rows, found {ids}")
+    tally.check(
+        page.evaluate("document.documentElement.dataset.theme") == theme,
+        "data-theme is not applied",
+    )
+    tally.check(
+        page.evaluate("document.documentElement.dataset.wgSafe") is None,
+        "the board fell back to its own colours although the host's were readable",
+    )
+
+    # Three thread rails, one colour each; the main point and the ask have none (05 5.6).
+    rails = page.evaluate(
+        """[...document.querySelectorAll('.wg-spine-row > .wg-rail')]
+            .map(e => getComputedStyle(e).backgroundColor)"""
+    )
+    drawn = [c for c in rails if c != "rgba(0, 0, 0, 0)"]
+    tally.check(
+        len(rails) == 5 and len(drawn) == 3 and len(set(drawn)) == 3,
+        f"expected 5 rows with 3 differently coloured rails, got {rails}",
+    )
+
+    # Chips say where they are from; the sockets say what is missing.
+    tally.check(
+        page.locator(".wg-chip-from", has_text="From Cutover notes").count() >= 2,
+        'expected at least two chips reading "From Cutover notes"',
+    )
+    labels = page.locator(".wg-socket-label").all_text_contents()
+    tally.check(
+        "cost of delay" in labels and "deadline" in labels,
+        f"expected sockets for cost of delay and deadline, got {labels}",
+    )
+
+    # Layout is CSS only: three columns wide, "Because" under "You say" medium, one pane narrow.
+    first = f'[data-wg-point="{ids[0]}"]'
+    say = page.locator(f"{first} .wg-say").bounding_box()
+    because = page.locator(f"{first} .wg-because").bounding_box()
+    board = page.locator(".wg-pane-board").bounding_box()
+    draft = page.locator(".wg-pane-draft").bounding_box()
+    if wide:
+        tally.check(
+            because["x"] >= say["x"] + say["width"] - 1
+            and abs(because["y"] - say["y"]) < 8,
+            f"Because is not beside You say: say {say}, because {because}",
+        )
+        tally.check(
+            draft is not None and draft["x"] >= board["x"] + board["width"] - 1,
+            "the draft pane is not beside the board",
+        )
+        tally.check(
+            draft is not None and draft["width"] >= 380,
+            f"the draft pane is {draft and draft['width']}px wide; the minimum is 380",
+        )
+    elif width >= 860:
+        tally.check(
+            because["y"] >= say["y"] + say["height"] - 1,
+            f"Because is not under You say: say {say}, because {because}",
+        )
+        tally.check(
+            draft is not None and draft["x"] >= board["x"] + board["width"] - 1,
+            "the draft pane is not beside the board",
+        )
+    else:
+        tally.check(
+            draft is None, "the draft pane shows beside the board at narrow width"
+        )
+        tally.check(
+            page.locator(".wg-switch").is_visible(),
+            "the Structure and Draft switch is not shown at narrow width",
+        )
+
+    tally.check(
+        page.evaluate(
+            "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+        )
+        <= 0,
+        "the page scrolls sideways",
+    )
+    inner = page.evaluate(
+        """[...document.querySelectorAll('.wg-pane')]
+            .filter(e => e.scrollWidth > e.clientWidth).map(e => e.className)"""
+    )
+    tally.check(not inner, f"a pane scrolls sideways: {inner}")
+    smallest = page.evaluate(
+        """Math.min(...[...document.querySelectorAll('button, [role=menuitem], textarea')]
+            .map(e => e.getBoundingClientRect().height).filter(h => h > 0))"""
+    )
+    tally.check(smallest >= 44, f"a control is {smallest}px high; the minimum is 44")
+
+    shot = shots / f"s13-board-{theme}-{width}.png"
+    page.screenshot(path=str(shot), full_page=False)
+    taken.append(shot)
+
+    if wide:
+        taken += mutate(page, tally, base, url, theme, width, shots)
+
+    context.close()
+    for problem in problems:
+        tally.check(False, problem)
+    tally.check(not problems, "the page logged errors")
+    return tally.failures, tally.checks, taken
+
+
+def mutate(
+    page, tally: Tally, base: str, url: str, theme: str, width: int, shots: Path
+):
+    """Edit, fill a gap, move: the loop of 4.10 as far as S13 draws it, on a session of its own."""
+    page.goto(url + post_json(f"{base}/dev/seed", {"fixture": FIXTURE})["session_id"])
+    page.wait_for_selector(".wg-spine-row [data-wg-focus]", timeout=10000)
+    a1, a2, a3 = page.evaluate(POINT_IDS)
+    row = lambda i: f'[data-wg-point="{i}"]'  # noqa: E731
+
+    # Reword A1: the new text shows and its paragraph is marked out of date.
+    reworded = "The billing data will not be ready for a 14 January cutover."
+    tally.check(
+        page.locator(f"{row(a1)} .wg-dot").count() == 0,
+        "the first point is marked out of date before anything was edited",
+    )
+    page.locator(f'{row(a1)} [data-wg-focus="{a1}"]').click()
+    page.keyboard.press("Control+A")
+    page.keyboard.type(reworded)
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        f"""document.querySelector('[data-wg-point="{a1}"] .wg-text')?.textContent
+            .includes({json.dumps(reworded)})
+            && document.querySelector('[data-wg-point="{a1}"] .wg-dot')""",
+        "A1 shows its new text and the out-of-date mark",
+    )
+    tally.check(
+        page.locator(f"{row(a1)} .wg-dot").get_attribute("aria-label")
+        == "Changed since the draft was written",
+        "the out-of-date mark has no label",
+    )
+    tally.check(
+        page.evaluate(f"document.activeElement?.dataset.wgFocus === {json.dumps(a1)}"),
+        "focus did not return to the edited text",
+    )
+
+    # An empty field is not saved and says why, at the field.
+    page.locator(f'{row(a3)} [data-wg-focus="{a3}"]').click()
+    page.keyboard.press("Control+A")
+    page.keyboard.press("Delete")
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        f"document.querySelector('[data-wg-point=\"{a3}\"] .wg-field-error')",
+        "an empty edit says why it was not saved",
+    )
+    page.keyboard.press("Escape")
+
+    # Answer the deadline: the socket becomes a chip marked "You said this".
+    socket = page.locator(".wg-socket", has_text="deadline").locator("textarea")
+    socket.click()
+    page.keyboard.type("Friday 16 January")
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        """[...document.querySelectorAll('.wg-chip-from')]
+            .some(e => e.textContent.includes('You said this'))
+            && ![...document.querySelectorAll('.wg-socket-label')]
+                .some(e => e.textContent === 'deadline')""",
+        'typing into the deadline socket makes a chip marked "You said this"',
+    )
+    tally.check(
+        "Friday 16 January" in (page.locator(".wg-pane-board").text_content() or ""),
+        "the answer to the deadline is not on the board",
+    )
+
+    # Tall enough that the whole board is in the picture: the first point's mark, the new chip.
+    shot = shots / f"s13-board-edited-{theme}-{width}.png"
+    page.set_viewport_size({"width": width, "height": 1500})
+    page.evaluate("document.fonts.ready.then(() => null)")
+    page.screenshot(path=str(shot), full_page=False)
+    page.set_viewport_size({"width": width, "height": 800})
+
+    # Move A1 down with the row menu, then back up from the keyboard.
+    before = page.evaluate(POINT_IDS)
+    page.locator(f'[data-wg-menu="{a1}"]').click()
+    page.get_by_role("menuitem", name="Move down").click()
+    tally.settles(
+        page,
+        f"{POINT_IDS}.join() === {json.dumps(','.join([a2, a1, a3]))}",
+        f"Move down puts A1 second (was {before})",
+    )
+    tally.check(
+        "Paragraph 3 of 5"
+        in (page.locator(f"{row(a1)} .wg-gutter-becomes").text_content() or ""),
+        "the moved point's paragraph number did not follow",
+    )
+    page.locator(f'{row(a1)} [data-wg-focus="{a1}"]').focus()
+    page.keyboard.press("Alt+ArrowUp")
+    tally.settles(
+        page,
+        f"{POINT_IDS}.join() === {json.dumps(','.join([a1, a2, a3]))}",
+        "Alt+ArrowUp puts A1 back first",
+    )
+    return [shot]
+
+
+def check_safe_guard(
+    browser, base: str, shots: Path
+) -> tuple[list[str], int, list[Path]]:
+    """A host whose background leaves the board's text under 4.5:1: it puts its own colours back."""
+    tally = Tally("safe guard")
+    context, page, problems = new_page(browser, 1280, 800)
+    page.add_init_script(
+        """new MutationObserver((_, watch) => {
+            const root = document.documentElement;
+            if (!root) return;
+            root.style.setProperty('--color-background-primary', '#9A9A9A');
+            watch.disconnect();
+        }).observe(document, { childList: true, subtree: true });"""
+    )
+    session = post_json(f"{base}/dev/seed", {"fixture": FIXTURE})["session_id"]
+    page.goto(f"{base}/dev/widget?theme=light&display=fullscreen&session={session}")
+    page.wait_for_selector(".wg-spine-row [data-wg-focus]", timeout=10000)
+    tally.settles(
+        page,
+        "document.documentElement.hasAttribute('data-wg-safe')",
+        "the board saw the host's unreadable colours and set data-wg-safe",
+    )
+    background = page.evaluate(
+        "getComputedStyle(document.documentElement).getPropertyValue('--wg-bg').trim().toLowerCase()"
+    )
+    tally.check(
+        background != "#9a9a9a",
+        f"the board still draws on the host's {background}",
+    )
+    shot = shots / "s13-board-safe-guard-1280.png"
+    page.screenshot(path=str(shot), full_page=False)
+    context.close()
+    for problem in problems:
+        tally.check(False, problem)
+    tally.check(not problems, "the page logged errors")
+    return tally.failures, tally.checks, [shot]
+
+
 def main() -> int:
     argparse.ArgumentParser(description=__doc__).parse_args()
     from playwright.sync_api import sync_playwright
@@ -194,6 +517,9 @@ def main() -> int:
             session = post_json(f"{base}/dev/seed", {"fixture": FIXTURE})["session_id"]
             failures: list[str] = []
             total = 0
+            screenshots: list[Path] = [
+                shots / f"s12-inline-{theme}-{width}.png" for theme, width in RUNS
+            ]
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch()
                 for theme, width in RUNS:
@@ -202,6 +528,17 @@ def main() -> int:
                     )
                     failures += found
                     total += count
+                for theme, width, height in BOARD_RUNS:
+                    found, count, taken = check_board(
+                        browser, base, theme, width, height, shots
+                    )
+                    failures += found
+                    total += count
+                    screenshots += taken
+                found, count, taken = check_safe_guard(browser, base, shots)
+                failures += found
+                total += count
+                screenshots += taken
                 browser.close()
         except Exception as error:  # noqa: BLE001 - report any setup failure with the server's stderr
             stderr = (
@@ -224,9 +561,9 @@ def main() -> int:
         for line in failures:
             print(f"  {line}")
         return 1
-    print(f"check-widget OK: {total} checks, {len(RUNS)} screenshots in {shots}")
-    for theme, width in RUNS:
-        print(f"  {shots / f's12-inline-{theme}-{width}.png'}")
+    print(f"check-widget OK: {total} checks, {len(screenshots)} screenshots in {shots}")
+    for shot in screenshots:
+        print(f"  {shot}")
     return 0
 
 

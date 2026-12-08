@@ -1,0 +1,1192 @@
+{
+ "draft": {
+  "graph_version": 1,
+  "paragraphs": [
+   {
+    "char_end": 8,
+    "char_start": 0,
+    "composed_at": "2026-12-08T17:11:14.057426+00:00",
+    "fingerprint": "7927add84e9b8d0166b3ea94d72f82cf955878a4c40ae4fc241af6b6995b6432",
+    "id": "p_greeting",
+    "owner_id": null,
+    "role": "greeting",
+    "sentences": [
+     {
+      "added": [],
+      "id": "p_greeting.s1",
+      "link_lost": false,
+      "links": [],
+      "node_id": null,
+      "placeholders": [],
+      "selector": {
+       "char_end": 8,
+       "char_start": 0,
+       "exact": "Hi Dana,",
+       "kind": "sentence",
+       "paragraph_id": "p_greeting",
+       "prefix": "",
+       "revision_id": "rev_dcafe1a36ef5",
+       "sentence_id": "p_greeting.s1",
+       "suffix": "\n\nWe should move the Atlas cutov"
+      },
+      "words": 2
+     }
+    ],
+    "thread": null,
+    "writer": "system"
+   },
+   {
+    "char_end": 73,
+    "char_start": 10,
+    "composed_at": "2026-12-08T17:11:14.057426+00:00",
+    "fingerprint": "19a69cbe9e1378bae36676599a5de6ac88a035a98b9d6ba99f63ea3756821f12",
+    "id": "p_mp_dca09f0fd5a8",
+    "owner_id": "mp_dca09f0fd5a8",
+    "role": "opening",
+    "sentences": [
+     {
+      "added": [],
+      "id": "p_mp_dca09f0fd5a8.s1",
+      "link_lost": false,
+      "links": [],
+      "node_id": "mp_dca09f0fd5a8",
+      "placeholders": [],
+      "selector": {
+       "char_end": 73,
+       "char_start": 10,
+       "exact": "We should move the Atlas cutover from 14 January to 28 January.",
+       "kind": "sentence",
+       "paragraph_id": "p_mp_dca09f0fd5a8",
+       "prefix": "Hi Dana,\n\n",
+       "revision_id": "rev_dcafe1a36ef5",
+       "sentence_id": "p_mp_dca09f0fd5a8.s1",
+       "suffix": "\n\nThe billing data is not ready "
+      },
+      "words": 12
+     }
+    ],
+    "thread": null,
+    "writer": "plain"
+   },
+   {
+    "char_end": 258,
+    "char_start": 75,
+    "composed_at": "2026-12-08T17:11:14.057426+00:00",
+    "fingerprint": "cd38cbfd00a79a5621a0d97d2d495e0471ef9d3435e13242aee195f0efaa8e3d",
+    "id": "p_pt_5dd60ed619f4",
+    "owner_id": "pt_5dd60ed619f4",
+    "role": "body",
+    "sentences": [
+     {
+      "added": [],
+      "id": "p_pt_5dd60ed619f4.s1",
+      "link_lost": false,
+      "links": [],
+      "node_id": "pt_5dd60ed619f4",
+      "placeholders": [],
+      "selector": {
+       "char_end": 130,
+       "char_start": 75,
+       "exact": "The billing data is not ready for a 14 January cutover.",
+       "kind": "sentence",
+       "paragraph_id": "p_pt_5dd60ed619f4",
+       "prefix": "from 14 January to 28 January.\n\n",
+       "revision_id": "rev_dcafe1a36ef5",
+       "sentence_id": "p_pt_5dd60ed619f4.s1",
+       "suffix": " In the 4 December test run, 11 "
+      },
+      "words": 11
+     },
+     {
+      "added": [],
+      "id": "p_pt_5dd60ed619f4.s2",
+      "link_lost": false,
+      "links": [
+       {
+        "char_end": 213,
+        "char_start": 131,
+        "evidence_id": "ev_bdb0a361d7d5",
+        "phrase": "In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation"
+       }
+      ],
+      "node_id": "ev_bdb0a361d7d5",
+      "placeholders": [],
+      "selector": {
+       "char_end": 214,
+       "char_start": 131,
+       "exact": "In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation.",
+       "kind": "sentence",
+       "paragraph_id": "p_pt_5dd60ed619f4",
+       "prefix": "ready for a 14 January cutover. ",
+       "revision_id": "rev_dcafe1a36ef5",
+       "sentence_id": "p_pt_5dd60ed619f4.s2",
+       "suffix": " The vendor's ledger fix ships o"
+      },
+      "words": 14
+     },
+     {
+      "added": [],
+      "id": "p_pt_5dd60ed619f4.s3",
+      "link_lost": false,
+      "links": [
+       {
+        "char_end": 257,
+        "char_start": 215,
+        "evidence_id": "ev_db5d3487a371",
+        "phrase": "The vendor's ledger fix ships on 9 January"
+       }
+      ],
+      "node_id": "ev_db5d3487a371",
+      "placeholders": [],
+      "selector": {
+       "char_end": 258,
+       "char_start": 215,
+       "exact": "The vendor's ledger fix ships on 9 January.",
+       "kind": "sentence",
+       "paragraph_id": "p_pt_5dd60ed619f4",
+       "prefix": "ts still failed reconciliation. ",
+       "revision_id": "rev_dcafe1a36ef5",
+       "sentence_id": "p_pt_5dd60ed619f4.s3",
+       "suffix": "\n\nCutting over on the original d"
+      },
+      "words": 8
+     }
+    ],
+    "thread": 1,
+    "writer": "plain"
+   },
+   {
+    "char_end": 408,
+    "char_start": 260,
+    "composed_at": "2026-12-08T17:11:14.057426+00:00",
+    "fingerprint": "7f402af51447515c56806c667188330281e4fc8f9a5ab47e8f7fbc49ea46c488",
+    "id": "p_pt_ed0ce401cb56",
+    "owner_id": "pt_ed0ce401cb56",
+    "role": "body",
+    "sentences": [
+     {
+      "added": [],
+      "id": "p_pt_ed0ce401cb56.s1",
+      "link_lost": false,
+      "links": [],
+      "node_id": "pt_ed0ce401cb56",
+      "placeholders": [
+       "gap_80a79cfa0e26"
+      ],
+      "selector": {
+       "char_end": 348,
+       "char_start": 260,
+       "exact": "Cutting over on the original date would cost more than waiting [missing: cost of delay].",
+       "kind": "sentence",
+       "paragraph_id": "p_pt_ed0ce401cb56",
+       "prefix": "ledger fix ships on 9 January.\n\n",
+       "revision_id": "rev_dcafe1a36ef5",
+       "sentence_id": "p_pt_ed0ce401cb56.s1",
+       "suffix": " The last manual reconciliation "
+      },
+      "words": 15
+     },
+     {
+      "added": [],
+      "id": "p_pt_ed0ce401cb56.s2",
+      "link_lost": false,
+      "links": [
+       {
+        "char_end": 407,
+        "char_start": 349,
+        "evidence_id": "ev_77a2652e56eb",
+        "phrase": "The last manual reconciliation took finance 6 working days"
+       }
+      ],
+      "node_id": "ev_77a2652e56eb",
+      "placeholders": [],
+      "selector": {
+       "char_end": 408,
+       "char_start": 349,
+       "exact": "The last manual reconciliation took finance 6 working days.",
+       "kind": "sentence",
+       "paragraph_id": "p_pt_ed0ce401cb56",
+       "prefix": "iting [missing: cost of delay]. ",
+       "revision_id": "rev_dcafe1a36ef5",
+       "sentence_id": "p_pt_ed0ce401cb56.s2",
+       "suffix": "\n\nCustomers will not notice the "
+      },
+      "words": 9
+     }
+    ],
+    "thread": 2,
+    "writer": "plain"
+   },
+   {
+    "char_end": 446,
+    "char_start": 410,
+    "composed_at": "2026-12-08T17:11:14.057426+00:00",
+    "fingerprint": "23c2e90e64f1bc7a4534106b842c7a7f7571f7fda029a776fa19b6e07d4b6b4d",
+    "id": "p_pt_d33fdd1d3346",
+    "owner_id": "pt_d33fdd1d3346",
+    "role": "body",
+    "sentences": [
+     {
+      "added": [],
+      "id": "p_pt_d33fdd1d3346.s1",
+      "link_lost": false,
+      "links": [],
+      "node_id": "pt_d33fdd1d3346",
+      "placeholders": [],
+      "selector": {
+       "char_end": 446,
+       "char_start": 410,
+       "exact": "Customers will not notice the delay.",
+       "kind": "sentence",
+       "paragraph_id": "p_pt_d33fdd1d3346",
+       "prefix": "n took finance 6 working days.\n\n",
+       "revision_id": "rev_dcafe1a36ef5",
+       "sentence_id": "p_pt_d33fdd1d3346.s1",
+       "suffix": "\n\nPlease approve the 28 January "
+      },
+      "words": 6
+     }
+    ],
+    "thread": 3,
+    "writer": "plain"
+   },
+   {
+    "char_end": 503,
+    "char_start": 448,
+    "composed_at": "2026-12-08T17:11:14.057426+00:00",
+    "fingerprint": "900e36953f74729c96a7af4e869f9d5481e9ea5533517f74150f8a7612160110",
+    "id": "p_ask_b6b830741ef2",
+    "owner_id": "ask_b6b830741ef2",
+    "role": "closing",
+    "sentences": [
+     {
+      "added": [],
+      "id": "p_ask_b6b830741ef2.s1",
+      "link_lost": false,
+      "links": [],
+      "node_id": "ask_b6b830741ef2",
+      "placeholders": [
+       "gap_d5a7f36422cd"
+      ],
+      "selector": {
+       "char_end": 503,
+       "char_start": 448,
+       "exact": "Please approve the 28 January date [missing: deadline].",
+       "kind": "sentence",
+       "paragraph_id": "p_ask_b6b830741ef2",
+       "prefix": "ers will not notice the delay.\n\n",
+       "revision_id": "rev_dcafe1a36ef5",
+       "sentence_id": "p_ask_b6b830741ef2.s1",
+       "suffix": "\n\nThanks,\nSam"
+      },
+      "words": 8
+     }
+    ],
+    "thread": null,
+    "writer": "plain"
+   },
+   {
+    "char_end": 516,
+    "char_start": 505,
+    "composed_at": "2026-12-08T17:11:14.057426+00:00",
+    "fingerprint": "9ebb0250abc66c0f7aae4f106b53946b2926167d390af40e3d63364b85dce53d",
+    "id": "p_signoff",
+    "owner_id": null,
+    "role": "sign_off",
+    "sentences": [
+     {
+      "added": [],
+      "id": "p_signoff.s1",
+      "link_lost": false,
+      "links": [],
+      "node_id": null,
+      "placeholders": [],
+      "selector": {
+       "char_end": 516,
+       "char_start": 505,
+       "exact": "Thanks,\nSam",
+       "kind": "sentence",
+       "paragraph_id": "p_signoff",
+       "prefix": "uary date [missing: deadline].\n\n",
+       "revision_id": "rev_dcafe1a36ef5",
+       "sentence_id": "p_signoff.s1",
+       "suffix": ""
+      },
+      "words": 2
+     }
+    ],
+    "thread": null,
+    "writer": "system"
+   }
+  ],
+  "previous": {},
+  "revision_id": "rev_dcafe1a36ef5",
+  "text": "Hi Dana,\n\nWe should move the Atlas cutover from 14 January to 28 January.\n\nThe billing data is not ready for a 14 January cutover. In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation. The vendor's ledger fix ships on 9 January.\n\nCutting over on the original date would cost more than waiting [missing: cost of delay]. The last manual reconciliation took finance 6 working days.\n\nCustomers will not notice the delay.\n\nPlease approve the 28 January date [missing: deadline].\n\nThanks,\nSam"
+ },
+ "draft_status": {
+  "manual": [],
+  "overall": "in_sync",
+  "paragraphs": {
+   "p_ask_b6b830741ef2": "fresh",
+   "p_greeting": "fresh",
+   "p_mp_dca09f0fd5a8": "fresh",
+   "p_pt_5dd60ed619f4": "fresh",
+   "p_pt_d33fdd1d3346": "fresh",
+   "p_pt_ed0ce401cb56": "fresh",
+   "p_signoff": "fresh"
+  }
+ },
+ "findings": [
+  {
+   "action": "Add support",
+   "code": "no_support",
+   "message": "Nothing backs this yet.",
+   "node_id": "pt_d33fdd1d3346",
+   "paragraph_id": null,
+   "sentence_id": null,
+   "severity": "problem"
+  },
+  {
+   "action": null,
+   "code": "open_gap",
+   "message": "Missing: cost of delay. What would two more weeks cost?",
+   "node_id": "gap_80a79cfa0e26",
+   "paragraph_id": null,
+   "sentence_id": null,
+   "severity": "open"
+  },
+  {
+   "action": null,
+   "code": "open_gap",
+   "message": "Missing: deadline. By when do you need an answer?",
+   "node_id": "gap_d5a7f36422cd",
+   "paragraph_id": null,
+   "sentence_id": null,
+   "severity": "open"
+  }
+ ],
+ "graph": {
+  "doc_type": "email",
+  "edges": [
+   {
+    "id": "e_eed1194c20d4",
+    "producer": "model",
+    "relation": "leads_to",
+    "source": "mp_dca09f0fd5a8",
+    "target": "ask_b6b830741ef2"
+   },
+   {
+    "id": "e_134252e119de",
+    "producer": "model",
+    "relation": "supports",
+    "source": "pt_5dd60ed619f4",
+    "target": "mp_dca09f0fd5a8"
+   },
+   {
+    "id": "e_afe43241efd2",
+    "producer": "model",
+    "relation": "supports",
+    "source": "ev_bdb0a361d7d5",
+    "target": "pt_5dd60ed619f4"
+   },
+   {
+    "id": "e_c8db5153cca9",
+    "producer": "model",
+    "relation": "supports",
+    "source": "ev_db5d3487a371",
+    "target": "pt_5dd60ed619f4"
+   },
+   {
+    "id": "e_fec65d4012ad",
+    "producer": "model",
+    "relation": "supports",
+    "source": "pt_ed0ce401cb56",
+    "target": "mp_dca09f0fd5a8"
+   },
+   {
+    "id": "e_8129c63bd356",
+    "producer": "model",
+    "relation": "supports",
+    "source": "ev_77a2652e56eb",
+    "target": "pt_ed0ce401cb56"
+   },
+   {
+    "id": "e_5b2ddd4614d9",
+    "producer": "model",
+    "relation": "needs",
+    "source": "pt_ed0ce401cb56",
+    "target": "gap_80a79cfa0e26"
+   },
+   {
+    "id": "e_e38ebfdc5c28",
+    "producer": "model",
+    "relation": "supports",
+    "source": "pt_d33fdd1d3346",
+    "target": "mp_dca09f0fd5a8"
+   },
+   {
+    "id": "e_5dc7ea26069b",
+    "producer": "system",
+    "relation": "needs",
+    "source": "ask_b6b830741ef2",
+    "target": "gap_d5a7f36422cd"
+   }
+  ],
+  "nodes": [
+   {
+    "basis": null,
+    "created_at": "2026-12-08T17:11:14.055110+00:00",
+    "doc_role": "auto",
+    "id": "mp_dca09f0fd5a8",
+    "kind": "main_point",
+    "label": "",
+    "position": 0,
+    "producer": "model",
+    "quote": null,
+    "style": {
+     "emphasis": null,
+     "note": "",
+     "sentences": null,
+     "support": null,
+     "words_per_sentence": null
+    },
+    "text": "We should move the Atlas cutover from 14 January to 28 January.",
+    "thread": null,
+    "updated_at": "2026-12-08T17:11:14.055119+00:00"
+   },
+   {
+    "basis": null,
+    "created_at": "2026-12-08T17:11:14.055134+00:00",
+    "doc_role": "auto",
+    "id": "ask_b6b830741ef2",
+    "kind": "ask",
+    "label": "",
+    "position": 0,
+    "producer": "model",
+    "quote": null,
+    "style": {
+     "emphasis": null,
+     "note": "",
+     "sentences": null,
+     "support": null,
+     "words_per_sentence": null
+    },
+    "text": "Please approve the 28 January date.",
+    "thread": null,
+    "updated_at": "2026-12-08T17:11:14.055136+00:00"
+   },
+   {
+    "basis": null,
+    "created_at": "2026-12-08T17:11:14.055507+00:00",
+    "doc_role": "auto",
+    "id": "pt_5dd60ed619f4",
+    "kind": "point",
+    "label": "",
+    "position": 0,
+    "producer": "model",
+    "quote": null,
+    "style": {
+     "emphasis": null,
+     "note": "",
+     "sentences": null,
+     "support": null,
+     "words_per_sentence": null
+    },
+    "text": "The billing data is not ready for a 14 January cutover.",
+    "thread": 1,
+    "updated_at": "2026-12-08T17:11:14.056514+00:00"
+   },
+   {
+    "basis": "quoted",
+    "created_at": "2026-12-08T17:11:14.055607+00:00",
+    "doc_role": "auto",
+    "id": "ev_bdb0a361d7d5",
+    "kind": "evidence",
+    "label": "",
+    "position": 0,
+    "producer": "model",
+    "quote": {
+     "char_end": 125,
+     "char_start": 73,
+     "exact": "11 of 38 merchant accounts still fail reconciliation",
+     "prefix": "liation test run on 4 December: ",
+     "source_id": "src_628c71be1161",
+     "span_sha256": "64936d97a2dc362e73c5b92762b795c7669f6386a124ff45464e65cc4ea48ce9",
+     "suffix": ".\n- Vendor says the ledger fix s"
+    },
+    "style": {
+     "emphasis": null,
+     "note": "",
+     "sentences": null,
+     "support": null,
+     "words_per_sentence": null
+    },
+    "text": "In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation.",
+    "thread": null,
+    "updated_at": "2026-12-08T17:11:14.056514+00:00"
+   },
+   {
+    "basis": "quoted",
+    "created_at": "2026-12-08T17:11:14.055756+00:00",
+    "doc_role": "auto",
+    "id": "ev_db5d3487a371",
+    "kind": "evidence",
+    "label": "",
+    "position": 1,
+    "producer": "model",
+    "quote": {
+     "char_end": 174,
+     "char_start": 141,
+     "exact": "the ledger fix ships on 9 January",
+     "prefix": "l reconciliation.\n- Vendor says ",
+     "source_id": "src_628c71be1161",
+     "span_sha256": "ffff10ddc5fd72d67ca4b3a181111bda8c16afe0c209522627519676d08ce9c2",
+     "suffix": ". No earlier build is available."
+    },
+    "style": {
+     "emphasis": null,
+     "note": "",
+     "sentences": null,
+     "support": null,
+     "words_per_sentence": null
+    },
+    "text": "The vendor's ledger fix ships on 9 January.",
+    "thread": null,
+    "updated_at": "2026-12-08T17:11:14.056514+00:00"
+   },
+   {
+    "basis": null,
+    "created_at": "2026-12-08T17:11:14.055906+00:00",
+    "doc_role": "auto",
+    "id": "pt_ed0ce401cb56",
+    "kind": "point",
+    "label": "",
+    "position": 1,
+    "producer": "model",
+    "quote": null,
+    "style": {
+     "emphasis": null,
+     "note": "",
+     "sentences": null,
+     "support": null,
+     "words_per_sentence": null
+    },
+    "text": "Cutting over on the original date would cost more than waiting.",
+    "thread": 2,
+    "updated_at": "2026-12-08T17:11:14.056514+00:00"
+   },
+   {
+    "basis": "quoted",
+    "created_at": "2026-12-08T17:11:14.056021+00:00",
+    "doc_role": "auto",
+    "id": "ev_77a2652e56eb",
+    "kind": "evidence",
+    "label": "",
+    "position": 0,
+    "producer": "model",
+    "quote": {
+     "char_end": 329,
+     "char_start": 295,
+     "exact": "Last time that took 6 working days",
+     "prefix": "nance has to reconcile by hand. ",
+     "source_id": "src_628c71be1161",
+     "span_sha256": "0fc7c96a90f491256d9187adc7aaff93957c9de17eae6b943f38b2e916c80ef6",
+     "suffix": ".\n- Support has no trained cover"
+    },
+    "style": {
+     "emphasis": null,
+     "note": "",
+     "sentences": null,
+     "support": null,
+     "words_per_sentence": null
+    },
+    "text": "The last manual reconciliation took finance 6 working days.",
+    "thread": null,
+    "updated_at": "2026-12-08T17:11:14.056514+00:00"
+   },
+   {
+    "basis": null,
+    "created_at": "2026-12-08T17:11:14.056155+00:00",
+    "doc_role": "auto",
+    "id": "gap_80a79cfa0e26",
+    "kind": "gap",
+    "label": "cost of delay",
+    "position": 1,
+    "producer": "model",
+    "quote": null,
+    "style": {
+     "emphasis": null,
+     "note": "",
+     "sentences": null,
+     "support": null,
+     "words_per_sentence": null
+    },
+    "text": "What would two more weeks cost?",
+    "thread": null,
+    "updated_at": "2026-12-08T17:11:14.056514+00:00"
+   },
+   {
+    "basis": null,
+    "created_at": "2026-12-08T17:11:14.056278+00:00",
+    "doc_role": "auto",
+    "id": "pt_d33fdd1d3346",
+    "kind": "point",
+    "label": "",
+    "position": 2,
+    "producer": "model",
+    "quote": null,
+    "style": {
+     "emphasis": null,
+     "note": "",
+     "sentences": null,
+     "support": null,
+     "words_per_sentence": null
+    },
+    "text": "Customers will not notice the delay.",
+    "thread": 3,
+    "updated_at": "2026-12-08T17:11:14.056514+00:00"
+   },
+   {
+    "basis": null,
+    "created_at": "2026-12-08T17:11:14.056572+00:00",
+    "doc_role": "auto",
+    "id": "gap_d5a7f36422cd",
+    "kind": "gap",
+    "label": "deadline",
+    "position": 0,
+    "producer": "system",
+    "quote": null,
+    "style": {
+     "emphasis": null,
+     "note": "",
+     "sentences": null,
+     "support": null,
+     "words_per_sentence": null
+    },
+    "text": "By when do you need an answer?",
+    "thread": null,
+    "updated_at": "2026-12-08T17:11:14.056574+00:00"
+   }
+  ],
+  "reader": "Dana Okafor, VP Operations",
+  "schema_version": 1,
+  "sources": [
+   {
+    "added_by": "model",
+    "created_at": "2026-12-08T17:11:14.055330+00:00",
+    "id": "src_628c71be1161",
+    "kind": "notes",
+    "label": "Cutover notes",
+    "text": "Atlas cutover notes, 7 December\n- Reconciliation test run on 4 December: 11 of 38 merchant accounts still fail reconciliation.\n- Vendor says the ledger fix ships on 9 January. No earlier build is available.\n- If we cut over on 14 January with failing accounts, finance has to reconcile by hand. Last time that took 6 working days.\n- Support has no trained cover for the week of 11 January.\n- New date we can hold: 28 January.\n",
+    "text_sha256": "20040c2095ef54745832a945d715762c7709ba4298a6120ed828be0316b1b23c"
+   }
+  ],
+  "style": {
+   "brief": "",
+   "greeting": "Hi Dana,",
+   "paragraphs_max": 6,
+   "person": "first_singular",
+   "sentences_per_paragraph": {
+    "max": 4,
+    "min": 1
+   },
+   "sign_off": "Thanks,\nSam",
+   "support_per_point": {
+    "max": 3,
+    "min": 1
+   },
+   "target_words": {
+    "max": 140,
+    "min": 80
+   },
+   "words_per_sentence": {
+    "max": 24,
+    "min": 6
+   }
+  },
+  "title": "Move the Atlas cutover to 28 January",
+  "version": 1
+ },
+ "labels": {
+  "ask": "Ask",
+  "requirements": "Reader needs"
+ },
+ "outline": {
+  "paragraphs": [
+   {
+    "becomes": "Greeting",
+    "emphasis": "medium",
+    "fingerprint": "7927add84e9b8d0166b3ea94d72f82cf955878a4c40ae4fc241af6b6995b6432",
+    "id": "p_greeting",
+    "literal": "Hi Dana,",
+    "notes": [],
+    "owner_id": null,
+    "planned_words": 0,
+    "role": "greeting",
+    "sentences": {
+     "max": 0,
+     "min": 0
+    },
+    "thread": null,
+    "units": [],
+    "words_per_sentence": {
+     "max": 24,
+     "min": 6
+    }
+   },
+   {
+    "becomes": "Paragraph 1 of 5",
+    "emphasis": "medium",
+    "fingerprint": "19a69cbe9e1378bae36676599a5de6ac88a035a98b9d6ba99f63ea3756821f12",
+    "id": "p_mp_dca09f0fd5a8",
+    "literal": null,
+    "notes": [],
+    "owner_id": "mp_dca09f0fd5a8",
+    "planned_words": 12,
+    "role": "opening",
+    "sentences": {
+     "max": 4,
+     "min": 1
+    },
+    "thread": null,
+    "units": [
+     {
+      "addresses": [],
+      "evidence_ids": [],
+      "gap_ids": [],
+      "gap_labels": [],
+      "kind": "main_point",
+      "node_id": "mp_dca09f0fd5a8",
+      "note": "",
+      "quotes": [],
+      "role": "lead",
+      "sentences": {
+       "max": 4,
+       "min": 1
+      },
+      "text": "We should move the Atlas cutover from 14 January to 28 January.",
+      "words_per_sentence": {
+       "max": 24,
+       "min": 6
+      }
+     }
+    ],
+    "words_per_sentence": {
+     "max": 24,
+     "min": 6
+    }
+   },
+   {
+    "becomes": "Paragraph 2 of 5",
+    "emphasis": "medium",
+    "fingerprint": "cd38cbfd00a79a5621a0d97d2d495e0471ef9d3435e13242aee195f0efaa8e3d",
+    "id": "p_pt_5dd60ed619f4",
+    "literal": null,
+    "notes": [],
+    "owner_id": "pt_5dd60ed619f4",
+    "planned_words": 33,
+    "role": "body",
+    "sentences": {
+     "max": 4,
+     "min": 1
+    },
+    "thread": 1,
+    "units": [
+     {
+      "addresses": [],
+      "evidence_ids": [
+       "ev_bdb0a361d7d5",
+       "ev_db5d3487a371"
+      ],
+      "gap_ids": [],
+      "gap_labels": [],
+      "kind": "point",
+      "node_id": "pt_5dd60ed619f4",
+      "note": "",
+      "quotes": [
+       "11 of 38 merchant accounts still fail reconciliation",
+       "the ledger fix ships on 9 January"
+      ],
+      "role": "lead",
+      "sentences": {
+       "max": 2,
+       "min": 1
+      },
+      "text": "The billing data is not ready for a 14 January cutover.",
+      "words_per_sentence": {
+       "max": 24,
+       "min": 6
+      }
+     },
+     {
+      "addresses": [],
+      "evidence_ids": [
+       "ev_bdb0a361d7d5"
+      ],
+      "gap_ids": [],
+      "gap_labels": [],
+      "kind": "evidence",
+      "node_id": "ev_bdb0a361d7d5",
+      "note": "",
+      "quotes": [
+       "11 of 38 merchant accounts still fail reconciliation"
+      ],
+      "role": "sentence",
+      "sentences": {
+       "max": 1,
+       "min": 1
+      },
+      "text": "In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation.",
+      "words_per_sentence": {
+       "max": 24,
+       "min": 6
+      }
+     },
+     {
+      "addresses": [],
+      "evidence_ids": [
+       "ev_db5d3487a371"
+      ],
+      "gap_ids": [],
+      "gap_labels": [],
+      "kind": "evidence",
+      "node_id": "ev_db5d3487a371",
+      "note": "",
+      "quotes": [
+       "the ledger fix ships on 9 January"
+      ],
+      "role": "sentence",
+      "sentences": {
+       "max": 1,
+       "min": 1
+      },
+      "text": "The vendor's ledger fix ships on 9 January.",
+      "words_per_sentence": {
+       "max": 24,
+       "min": 6
+      }
+     }
+    ],
+    "words_per_sentence": {
+     "max": 24,
+     "min": 6
+    }
+   },
+   {
+    "becomes": "Paragraph 3 of 5",
+    "emphasis": "medium",
+    "fingerprint": "7f402af51447515c56806c667188330281e4fc8f9a5ab47e8f7fbc49ea46c488",
+    "id": "p_pt_ed0ce401cb56",
+    "literal": null,
+    "notes": [],
+    "owner_id": "pt_ed0ce401cb56",
+    "planned_words": 24,
+    "role": "body",
+    "sentences": {
+     "max": 4,
+     "min": 1
+    },
+    "thread": 2,
+    "units": [
+     {
+      "addresses": [],
+      "evidence_ids": [
+       "ev_77a2652e56eb"
+      ],
+      "gap_ids": [
+       "gap_80a79cfa0e26"
+      ],
+      "gap_labels": [
+       "cost of delay"
+      ],
+      "kind": "point",
+      "node_id": "pt_ed0ce401cb56",
+      "note": "",
+      "quotes": [
+       "Last time that took 6 working days"
+      ],
+      "role": "lead",
+      "sentences": {
+       "max": 3,
+       "min": 1
+      },
+      "text": "Cutting over on the original date would cost more than waiting.",
+      "words_per_sentence": {
+       "max": 24,
+       "min": 6
+      }
+     },
+     {
+      "addresses": [],
+      "evidence_ids": [
+       "ev_77a2652e56eb"
+      ],
+      "gap_ids": [],
+      "gap_labels": [],
+      "kind": "evidence",
+      "node_id": "ev_77a2652e56eb",
+      "note": "",
+      "quotes": [
+       "Last time that took 6 working days"
+      ],
+      "role": "sentence",
+      "sentences": {
+       "max": 1,
+       "min": 1
+      },
+      "text": "The last manual reconciliation took finance 6 working days.",
+      "words_per_sentence": {
+       "max": 24,
+       "min": 6
+      }
+     }
+    ],
+    "words_per_sentence": {
+     "max": 24,
+     "min": 6
+    }
+   },
+   {
+    "becomes": "Paragraph 4 of 5",
+    "emphasis": "medium",
+    "fingerprint": "23c2e90e64f1bc7a4534106b842c7a7f7571f7fda029a776fa19b6e07d4b6b4d",
+    "id": "p_pt_d33fdd1d3346",
+    "literal": null,
+    "notes": [],
+    "owner_id": "pt_d33fdd1d3346",
+    "planned_words": 6,
+    "role": "body",
+    "sentences": {
+     "max": 4,
+     "min": 1
+    },
+    "thread": 3,
+    "units": [
+     {
+      "addresses": [],
+      "evidence_ids": [],
+      "gap_ids": [],
+      "gap_labels": [],
+      "kind": "point",
+      "node_id": "pt_d33fdd1d3346",
+      "note": "",
+      "quotes": [],
+      "role": "lead",
+      "sentences": {
+       "max": 4,
+       "min": 1
+      },
+      "text": "Customers will not notice the delay.",
+      "words_per_sentence": {
+       "max": 24,
+       "min": 6
+      }
+     }
+    ],
+    "words_per_sentence": {
+     "max": 24,
+     "min": 6
+    }
+   },
+   {
+    "becomes": "Paragraph 5 of 5",
+    "emphasis": "medium",
+    "fingerprint": "900e36953f74729c96a7af4e869f9d5481e9ea5533517f74150f8a7612160110",
+    "id": "p_ask_b6b830741ef2",
+    "literal": null,
+    "notes": [],
+    "owner_id": "ask_b6b830741ef2",
+    "planned_words": 8,
+    "role": "closing",
+    "sentences": {
+     "max": 4,
+     "min": 1
+    },
+    "thread": null,
+    "units": [
+     {
+      "addresses": [],
+      "evidence_ids": [],
+      "gap_ids": [
+       "gap_d5a7f36422cd"
+      ],
+      "gap_labels": [
+       "deadline"
+      ],
+      "kind": "ask",
+      "node_id": "ask_b6b830741ef2",
+      "note": "",
+      "quotes": [],
+      "role": "lead",
+      "sentences": {
+       "max": 4,
+       "min": 1
+      },
+      "text": "Please approve the 28 January date.",
+      "words_per_sentence": {
+       "max": 24,
+       "min": 6
+      }
+     }
+    ],
+    "words_per_sentence": {
+     "max": 24,
+     "min": 6
+    }
+   },
+   {
+    "becomes": "Sign-off",
+    "emphasis": "medium",
+    "fingerprint": "9ebb0250abc66c0f7aae4f106b53946b2926167d390af40e3d63364b85dce53d",
+    "id": "p_signoff",
+    "literal": "Thanks,\nSam",
+    "notes": [],
+    "owner_id": null,
+    "planned_words": 0,
+    "role": "sign_off",
+    "sentences": {
+     "max": 0,
+     "min": 0
+    },
+    "thread": null,
+    "units": [],
+    "words_per_sentence": {
+     "max": 24,
+     "min": 6
+    }
+   }
+  ],
+  "parked": [],
+  "planned_words": 83,
+  "unplaced": []
+ },
+ "roles": {
+  "ask_b6b830741ef2": "Closing paragraph",
+  "ev_77a2652e56eb": "One sentence in paragraph 3",
+  "ev_bdb0a361d7d5": "One sentence in paragraph 2",
+  "ev_db5d3487a371": "One sentence in paragraph 2",
+  "gap_80a79cfa0e26": "Placeholder in paragraph 3",
+  "gap_d5a7f36422cd": "Placeholder in paragraph 5",
+  "mp_dca09f0fd5a8": "Opening paragraph",
+  "pt_5dd60ed619f4": "Paragraph 2 of 5",
+  "pt_d33fdd1d3346": "Paragraph 4 of 5",
+  "pt_ed0ce401cb56": "Paragraph 3 of 5"
+ },
+ "session_id": "s-email",
+ "source_use": {
+  "src_628c71be1161": {
+   "paragraphs": [
+    "Paragraph 2 of 5",
+    "Paragraph 3 of 5"
+   ],
+   "quotes": 3
+  }
+ },
+ "status": {
+  "pt_5dd60ed619f4": "backed",
+  "pt_d33fdd1d3346": "bare",
+  "pt_ed0ce401cb56": "backed"
+ },
+ "summary": {
+  "ask": {
+   "open": 1,
+   "text": "Please approve the 28 January date."
+  },
+  "doc_type": "email",
+  "draft": {
+   "out_of_date": 0,
+   "status": "in_sync",
+   "target": {
+    "max": 140,
+    "min": 80
+   },
+   "words": 83
+  },
+  "findings": {
+   "by_code": {
+    "no_support": 1,
+    "open_gap": 2
+   },
+   "hints": 0,
+   "open": 2,
+   "problems": 1,
+   "top": [
+    "Nothing backs this yet.",
+    "Missing: cost of delay. What would two more weeks cost?",
+    "Missing: deadline. By when do you need an answer?"
+   ]
+  },
+  "main_point": "We should move the Atlas cutover from 14 January to 28 January.",
+  "mode": null,
+  "points": [
+   {
+    "becomes": "Paragraph 2 of 5",
+    "id": "pt_5dd60ed619f4",
+    "status": "backed",
+    "support": {
+     "have": 2,
+     "open": 0,
+     "want_max": 3,
+     "want_min": 1
+    },
+    "text": "The billing data is not ready for a 14 January cutover.",
+    "thread": 1
+   },
+   {
+    "becomes": "Paragraph 3 of 5",
+    "id": "pt_ed0ce401cb56",
+    "status": "backed",
+    "support": {
+     "have": 1,
+     "open": 1,
+     "want_max": 3,
+     "want_min": 1
+    },
+    "text": "Cutting over on the original date would cost more than waiting.",
+    "thread": 2
+   },
+   {
+    "becomes": "Paragraph 4 of 5",
+    "id": "pt_d33fdd1d3346",
+    "status": "bare",
+    "support": {
+     "have": 0,
+     "open": 0,
+     "want_max": 3,
+     "want_min": 1
+    },
+    "text": "Customers will not notice the delay.",
+    "thread": 3
+   }
+  ],
+  "reader": "Dana Okafor, VP Operations",
+  "requirements": null,
+  "session_id": "wg_QDzvqbl0dLz8QTTOm_Orvg",
+  "title": "Move the Atlas cutover to 28 January",
+  "version": 1
+ },
+ "support": {
+  "pt_5dd60ed619f4": {
+   "have": 2,
+   "open": 0,
+   "want_max": 3,
+   "want_min": 1
+  },
+  "pt_d33fdd1d3346": {
+   "have": 0,
+   "open": 0,
+   "want_max": 3,
+   "want_min": 1
+  },
+  "pt_ed0ce401cb56": {
+   "have": 1,
+   "open": 1,
+   "want_max": 3,
+   "want_min": 1
+  }
+ },
+ "version": 1,
+ "writers": [
+  "plain"
+ ]
+}

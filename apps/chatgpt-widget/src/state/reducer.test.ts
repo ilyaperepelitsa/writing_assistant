@@ -94,6 +94,66 @@ describe("board state", () => {
     expect(state.ui.notice).toBeNull();
   });
 
+  it("an edit that did not save keeps the words the writer typed, and says where it failed", () => {
+    let state = reducer(initialState(HOST), { type: "board", view: view(1) });
+    state = reducer(state, { type: "pending", edit: { id: "A1", text: "A longer wording" } });
+    state = reducer(state, {
+      type: "failed",
+      error: { code: "text_too_long", message: "text_too_long: 612 characters", at: "A1" },
+      unsent: { id: "A1", text: "A longer wording" },
+    });
+    expect(state.ui.pending).toEqual([]);
+    expect(state.ui.unsent).toEqual([{ id: "A1", text: "A longer wording" }]);
+    expect(state.ui.error?.at).toBe("A1");
+  });
+
+  it("a version conflict shows the latest view and still keeps the unsent text", () => {
+    let state = reducer(initialState(HOST), { type: "board", view: view(4) });
+    state = reducer(state, { type: "pending", edit: { id: "A1", text: "My wording" } });
+    // What the action dispatches: the reloaded board, then the failure with the text.
+    state = reducer(state, { type: "board", view: view(6) });
+    state = reducer(state, {
+      type: "failed",
+      error: { code: "version_conflict", message: "expected 4, current 6", at: "A1" },
+      unsent: { id: "A1", text: "My wording" },
+    });
+    expect(state.view?.version).toBe(6);
+    expect(state.summary?.version).toBe(6);
+    expect(state.ui.pending).toEqual([]);
+    expect(state.ui.unsent).toEqual([{ id: "A1", text: "My wording" }]);
+    expect(state.ui.error?.code).toBe("version_conflict");
+  });
+
+  it("the next board from the server clears the unsent text", () => {
+    let state = reducer(initialState(HOST), { type: "board", view: view(1) });
+    state = reducer(state, {
+      type: "failed",
+      error: { code: "text_too_long", message: "x", at: "A1" },
+      unsent: { id: "A1", text: "long" },
+    });
+    state = reducer(state, { type: "board", view: view(2) });
+    expect(state.ui.unsent).toEqual([]);
+  });
+
+  it("a change that is not a text edit marks its node busy until the board or a failure comes", () => {
+    let state = reducer(initialState(HOST), { type: "busy", id: "G1" });
+    expect(state.ui.busy).toBe("G1");
+    state = reducer(state, { type: "board", view: view(2) });
+    expect(state.ui.busy).toBeNull();
+    state = reducer(state, { type: "busy", id: "G1" });
+    state = reducer(state, { type: "failed", error: { code: "network", message: "offline" } });
+    expect(state.ui.busy).toBeNull();
+  });
+
+  it("starts on the structure pane and switches to the draft and back", () => {
+    let state = initialState(HOST);
+    expect(state.ui.pane).toBe("structure");
+    state = reducer(state, { type: "pane", pane: "draft" });
+    expect(state.ui.pane).toBe("draft");
+    state = reducer(state, { type: "board", view: view(1) });
+    expect(state.ui.pane).toBe("draft");
+  });
+
   it("merges a change of host facts", () => {
     const state = reducer(initialState(HOST), { type: "host", change: { theme: "dark" } });
     expect(state.host).toEqual({ ...HOST, theme: "dark" });

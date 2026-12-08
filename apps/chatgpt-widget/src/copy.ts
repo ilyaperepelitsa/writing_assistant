@@ -10,6 +10,25 @@ export const NAMES = {
   point: "Point",
   support: "Support",
   ask: "Ask",
+  becomes: "Becomes",
+  youSay: "You say",
+  because: "Because",
+  structure: "Structure",
+  draft: "Draft",
+  addPoint: "Add a point",
+  addSupport: "Add support",
+  confirm: "Confirm",
+  remove: "Remove",
+  keep: "Keep",
+  moveUp: "Move up",
+  moveDown: "Move down",
+  moreActions: "More actions",
+  tryAgain: "Try again",
+  saving: "Saving…",
+  changedSinceDraft: "Changed since the draft was written",
+  nothingBacks: "Nothing backs this yet.",
+  firstReason: "What is the first reason?",
+  noDraft: "There is no draft yet.",
 } as const;
 
 export const SAVE_FAILED = "That did not save. Check your connection and try again.";
@@ -26,6 +45,7 @@ const ERRORS: Record<string, string> = {
   cannot_remove_required: "Every document needs a main point and an ask. Edit it instead.",
   quote_not_found: "Those words are not in the source. Select them in Sources instead.",
   quote_ambiguous: "Those words appear more than once. Select the one you mean in Sources.",
+  empty_text: "Write something, or press Escape to keep what was there.",
   copy_failed: "Copying did not work here. Open the editor and copy the draft from there.",
 };
 
@@ -52,3 +72,25 @@ export const LOADING = "Opening the graph.";
 export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
+
+/** The line under a piece of support: where it is from (5.7). */
+export const EVIDENCE_FROM = {
+  source: (label: string | undefined) => `From ${label ?? "a source"}`,
+  stated: "You said this",
+  suggested: "Suggested by ChatGPT",
+  none: "Not tied to a source",
+  backing: "Not written out",
+  omitted: "Left out of this draft",
+} as const;
+
+/** The question under the confirm line when a point is removed. */
+export function removePointLine(pieces: number): string {
+  return pieces === 0
+    ? "Remove this point?"
+    : `Remove this point? Its ${plural(pieces, "piece", "pieces")} of support will be unconnected.`;
+}
+
+export const REMOVE_SUPPORT_LINE = "Remove this piece of support?";
+
+/** The counter under a field close to the limit. */
+export const fieldCount = (length: number) => `${length} of 600`;

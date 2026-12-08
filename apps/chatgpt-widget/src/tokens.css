@@ -93,6 +93,24 @@
   --wg-press: 120ms;
 }
 
+/* Set by main.tsx when the host's colours leave text under 4.5:1. `initial` makes the host's
+   variable unset, so every token falls back to the value chosen above. `!important` is needed
+   because a host sets its variables inline on the root. */
+:root[data-wg-safe] {
+  --color-background-primary: initial !important;
+  --color-background-secondary: initial !important;
+  --color-background-tertiary: initial !important;
+  --color-background-inverse: initial !important;
+  --color-border-secondary: initial !important;
+  --color-border-tertiary: initial !important;
+  --color-ring-primary: initial !important;
+  --color-text-primary: initial !important;
+  --color-text-secondary: initial !important;
+  --color-text-tertiary: initial !important;
+  --color-text-danger: initial !important;
+  --color-text-inverse: initial !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --wg-press: 0ms;

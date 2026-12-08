@@ -1,4 +1,4 @@
-/* Page, buttons and the inline card (05 §5.6). The board's own layouts join this file in S13. */
+/* Page, buttons, the inline card (05 §5.6) and the full-screen editor. */
 
 *,
 *::before,
@@ -188,5 +188,630 @@ button {
     grid-column: 3 / -1;
     grid-row: 2;
     padding-top: 0;
+  }
+}
+
+/* The full-screen editor (05 §5.6) */
+
+.wg-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+}
+
+.wg-topbar {
+  display: flex;
+  flex: none;
+  gap: var(--wg-space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--wg-space-2) var(--wg-space-4);
+  border-bottom: 1px solid var(--wg-rule);
+}
+
+.wg-topbar-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wg-space-1) var(--wg-space-4);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.wg-topbar-title {
+  margin: 0;
+  font-size: var(--wg-text-lg);
+  line-height: var(--wg-lh-lg);
+  font-weight: var(--wg-weight-title);
+}
+
+.wg-topbar-reader {
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+}
+
+.wg-switch {
+  display: none;
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--wg-rule-strong);
+  border-radius: var(--wg-radius-pill);
+}
+
+.wg-switch-button {
+  border-radius: var(--wg-radius-pill);
+}
+
+.wg-switch-button[aria-pressed="true"] {
+  background: var(--wg-pill-bg);
+  color: var(--wg-pill-ink);
+}
+
+.wg-banner {
+  display: flex;
+  flex: none;
+  gap: var(--wg-space-3);
+  align-items: center;
+  padding: 0 var(--wg-space-4);
+  background: var(--wg-surface-1);
+  color: var(--wg-danger);
+  font-size: var(--wg-text-sm);
+}
+
+.wg-banner p {
+  margin: var(--wg-space-2) 0;
+}
+
+/* The board takes 60% and the draft 40%, never under 380 px. Each pane scrolls by itself. */
+.wg-panes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 3fr) minmax(380px, 2fr);
+  min-height: 0;
+}
+
+.wg-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.wg-pane-draft {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid var(--wg-rule);
+}
+
+.wg-board {
+  padding: var(--wg-space-3);
+}
+
+/* One grid for the whole spine, so every row's columns line up. Each row is a subgrid of it. */
+.wg-spine {
+  display: grid;
+  grid-template-columns: var(--wg-rail) 132px minmax(260px, 1fr) minmax(260px, 1fr);
+  column-gap: var(--wg-space-2);
+  row-gap: var(--wg-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wg-spine-head,
+.wg-spine-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
+}
+
+.wg-spine-head {
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+}
+
+.wg-head-becomes {
+  grid-column: 2;
+}
+
+.wg-head-say {
+  grid-column: 3;
+}
+
+.wg-head-because {
+  grid-column: 4;
+}
+
+.wg-spine-row > .wg-rail {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  border-radius: 2px;
+  background: var(--wg-row-colour, transparent);
+}
+
+.wg-gutter {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding-top: var(--wg-space-3);
+}
+
+.wg-gutter p {
+  margin: 0;
+}
+
+.wg-gutter-becomes {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--wg-text-sm);
+  line-height: var(--wg-lh-sm);
+  font-weight: var(--wg-weight-label);
+}
+
+.wg-gutter-length {
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+.wg-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wg-ink);
+}
+
+.wg-say {
+  grid-column: 3;
+  grid-row: 1;
+  display: grid;
+  gap: var(--wg-space-1);
+  align-content: start;
+  min-width: 0;
+}
+
+.wg-say-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  min-width: 0;
+}
+
+.wg-because {
+  grid-column: 4;
+  grid-row: 1;
+  display: grid;
+  gap: var(--wg-space-2);
+  align-content: start;
+  min-width: 0;
+}
+
+.wg-because:empty {
+  display: none;
+}
+
+.wg-support {
+  display: flex;
+  gap: var(--wg-space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+}
+
+.wg-support[data-danger] {
+  color: var(--wg-danger);
+}
+
+.wg-limit {
+  margin: 0;
+  padding-block: var(--wg-space-3);
+  color: var(--wg-ink-2);
+}
+
+/* Text that becomes a field when it is clicked */
+
+.wg-node-text,
+.wg-new-text {
+  min-width: 0;
+}
+
+.wg-text {
+  display: block;
+  width: calc(100% + 2 * var(--wg-space-2));
+  min-height: var(--wg-target);
+  margin-inline: calc(-1 * var(--wg-space-2));
+  padding: var(--wg-space-3) var(--wg-space-2);
+  border: 0;
+  border-radius: var(--wg-radius-chip);
+  background: transparent;
+  font-size: var(--wg-text-md);
+  line-height: var(--wg-lh-md);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.wg-text:hover {
+  background: var(--wg-surface-1);
+}
+
+[data-wg-fixed="main_point"] .wg-text {
+  font-size: var(--wg-text-lg);
+  line-height: var(--wg-lh-lg);
+  font-weight: var(--wg-weight-label);
+}
+
+[data-parked] .wg-text {
+  color: var(--wg-ink-3);
+}
+
+.wg-saving {
+  margin-left: var(--wg-space-2);
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+}
+
+.wg-field {
+  display: block;
+  width: 100%;
+  min-height: var(--wg-target);
+  padding: var(--wg-space-3) var(--wg-space-2);
+  border: 1px solid var(--wg-rule-strong);
+  border-radius: var(--wg-radius-chip);
+  background: var(--wg-bg);
+  color: var(--wg-ink);
+  font: inherit;
+  line-height: var(--wg-lh-md);
+  resize: none;
+  overflow: hidden;
+}
+
+.wg-field[aria-invalid="true"] {
+  border-color: var(--wg-danger);
+}
+
+.wg-field::placeholder {
+  color: var(--wg-ink-2);
+}
+
+.wg-field-error {
+  margin: var(--wg-space-1) 0 0;
+  color: var(--wg-danger);
+  font-size: var(--wg-text-sm);
+}
+
+.wg-count {
+  display: block;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  text-align: right;
+}
+
+.wg-count[data-over] {
+  color: var(--wg-danger);
+}
+
+/* Evidence chips and sockets */
+
+.wg-chip {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  column-gap: var(--wg-space-2);
+  align-items: start;
+  padding: 0 var(--wg-space-1) var(--wg-space-2) var(--wg-space-2);
+  border: 1px solid var(--wg-rule-strong);
+  border-radius: var(--wg-radius-chip);
+  background: var(--wg-bg);
+}
+
+.wg-chip-icon {
+  padding-top: var(--wg-space-3);
+  color: var(--wg-ink-2);
+}
+
+.wg-chip-icon svg {
+  display: block;
+}
+
+.wg-chip-from {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+.wg-chip-actions,
+.wg-chip .wg-confirm {
+  grid-column: 1 / -1;
+}
+
+.wg-chip-actions {
+  display: flex;
+  gap: var(--wg-space-2);
+}
+
+.wg-socket {
+  display: grid;
+  gap: var(--wg-space-1);
+  padding: var(--wg-space-2) var(--wg-space-3);
+  border: 1px dashed var(--wg-socket);
+  border-radius: var(--wg-radius-chip);
+}
+
+.wg-chip.wg-socket {
+  display: grid;
+  gap: 0 var(--wg-space-2);
+  padding: 0 var(--wg-space-1) var(--wg-space-2) var(--wg-space-2);
+}
+
+.wg-socket-label {
+  margin: 0;
+  font-size: var(--wg-text-sm);
+  font-weight: var(--wg-weight-label);
+}
+
+.wg-socket-question {
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+}
+
+.wg-socket-button {
+  display: inline-flex;
+  gap: var(--wg-space-1);
+  align-items: center;
+  justify-self: start;
+  margin-inline: calc(-1 * var(--wg-space-2));
+}
+
+.wg-socket .wg-field {
+  min-height: var(--wg-target);
+}
+
+[data-busy] {
+  pointer-events: none;
+}
+
+/* Row menu and the in-place confirmation */
+
+.wg-menu-root {
+  position: relative;
+}
+
+.wg-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wg-target);
+  height: var(--wg-target);
+  border: 0;
+  border-radius: var(--wg-radius-chip);
+  background: transparent;
+  color: var(--wg-ink-2);
+  cursor: pointer;
+}
+
+.wg-icon-button:hover {
+  background: var(--wg-surface-1);
+}
+
+.wg-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  min-width: 168px;
+  margin: 0;
+  padding: var(--wg-space-1);
+  border: 1px solid var(--wg-rule-strong);
+  border-radius: var(--wg-radius-popover);
+  background: var(--wg-bg);
+  box-shadow: var(--wg-shadow);
+  list-style: none;
+}
+
+.wg-menu-item {
+  display: block;
+  width: 100%;
+  min-height: var(--wg-target);
+  padding: 0 var(--wg-space-3);
+  border: 0;
+  border-radius: var(--wg-radius-chip);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wg-menu-item:hover {
+  background: var(--wg-surface-1);
+}
+
+.wg-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wg-space-1) var(--wg-space-2);
+  align-items: center;
+}
+
+.wg-confirm-question {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--wg-text-sm);
+}
+
+.wg-button-danger {
+  color: var(--wg-danger);
+}
+
+/* A point under a point: no gutter of its own, indented by its rail. */
+.wg-subpoints {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wg-spine-row[data-nested] {
+  grid-column: auto;
+  grid-template-columns: var(--wg-rail) minmax(0, 1fr);
+}
+
+.wg-spine-row[data-nested] .wg-gutter {
+  display: none;
+}
+
+.wg-spine-row[data-nested] .wg-say {
+  grid-column: 2;
+}
+
+.wg-spine-row[data-nested] .wg-because {
+  grid-column: 2;
+  grid-row: 2;
+  padding-left: 0;
+}
+
+/* The draft, read only until S14 */
+
+.wg-draft-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wg-draft-head {
+  flex: none;
+  padding: var(--wg-space-3) var(--wg-space-4);
+  border-bottom: 1px solid var(--wg-rule);
+}
+
+.wg-draft-body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--wg-space-4);
+  overflow: auto;
+}
+
+.wg-draft-paragraph {
+  margin: 0 0 var(--wg-space-4);
+  padding-left: var(--wg-space-3);
+  border-left: var(--wg-rail) solid var(--wg-row-colour, transparent);
+  white-space: pre-wrap;
+}
+
+/* The one live region */
+
+.wg-toast-region {
+  position: fixed;
+  inset-inline: 0;
+  bottom: var(--wg-space-4);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.wg-toast {
+  margin: 0;
+}
+
+.wg-toast:not(.wg-visually-hidden) {
+  padding: var(--wg-space-2) var(--wg-space-4);
+  border-radius: var(--wg-radius-pill);
+  background: var(--wg-pill-bg);
+  color: var(--wg-pill-ink);
+  font-size: var(--wg-text-sm);
+}
+
+.wg-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Medium: 860 to 1179 px. "Because" folds under "You say". */
+@container (max-width: 1179px) {
+  .wg-spine {
+    grid-template-columns: var(--wg-rail) 132px minmax(0, 1fr);
+  }
+
+  .wg-head-because {
+    display: none;
+  }
+
+  .wg-because {
+    grid-column: 3;
+    grid-row: 2;
+    padding-left: var(--wg-space-4);
+  }
+}
+
+/* Narrow: one pane at a time, everything stacked. */
+@container (max-width: 859px) {
+  .wg-switch {
+    display: flex;
+  }
+
+  .wg-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wg-shell[data-pane="structure"] .wg-pane-draft,
+  .wg-shell[data-pane="draft"] .wg-pane-board {
+    display: none;
+  }
+
+  .wg-pane-draft {
+    border-left: 0;
+  }
+
+  .wg-spine {
+    grid-template-columns: var(--wg-rail) minmax(0, 1fr);
+  }
+
+  .wg-spine-head {
+    display: none;
+  }
+
+  .wg-spine-row > .wg-rail {
+    grid-row: 1 / span 3;
+  }
+
+  .wg-gutter {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--wg-space-3);
+    align-items: baseline;
+    padding-top: 0;
+  }
+
+  .wg-say {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .wg-because {
+    grid-column: 2;
+    grid-row: 3;
+    padding-left: var(--wg-space-4);
+  }
+
+  .wg-spine-row[data-nested] .wg-say {
+    grid-row: 1;
+  }
+
+  .wg-spine-row[data-nested] .wg-because {
+    grid-row: 2;
   }
 }

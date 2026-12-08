@@ -1,0 +1,112 @@
+import { useState } from "react";
+import { NAMES, removePointLine } from "../copy";
+import { moveChange, threadColour, type SpineEntry } from "../state/selectors";
+import { marksAreDanger, supportWords } from "../viz/marks";
+import { SupportMap } from "../viz/SupportMap";
+import { useBoard } from "./BoardContext";
+import { ConfirmInline } from "./ConfirmInline";
+import { EvidenceChip } from "./EvidenceChip";
+import { AddSupport, GapSocket } from "./GapSocket";
+import { Gutter } from "./Gutter";
+import { InlineEditor } from "./InlineEditor";
+import { moveItems, RowMenu } from "./RowMenu";
+
+type Props = {
+  entry: SpineEntry;
+  /** The ids of the points beside it, in order. */
+  siblings: string[];
+  /** The text of the position it holds: "Point 2". */
+  label: string;
+  /** A point under a point: no gutter, no thread rail of its own. */
+  nested?: boolean;
+};
+
+// One point and what backs it. The row is a grid of its own so the rail runs its whole height.
+export function PointRow({ entry, siblings, label, nested = false }: Props) {
+  const { actions, ui } = useBoard();
+  const [confirming, setConfirming] = useState(false);
+  const pieces = entry.children.filter((c) => c.kind === "evidence" || c.kind === "suggestion");
+  const chips = pieces.map((c) => c.id);
+  const busy = ui.busy === entry.id;
+
+  const moveBy = (event: React.KeyboardEvent) => {
+    if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+    const target = event.target as HTMLElement;
+    if (target.dataset.wgRowText !== entry.id) return;
+    event.preventDefault();
+    const change = moveChange(siblings, entry.id, event.key === "ArrowUp" ? "up" : "down");
+    if (change) void actions.move(change);
+  };
+
+  return (
+    <li
+      className="wg-spine-row"
+      data-wg-point={entry.id}
+      data-parked={entry.parked || undefined}
+      data-busy={busy || undefined}
+      data-nested={nested || undefined}
+      style={{ "--wg-row-colour": threadColour(entry.thread) } as React.CSSProperties}
+      onKeyDown={moveBy}
+    >
+      <span className="wg-rail" aria-hidden="true" />
+      {nested ? <span className="wg-gutter" /> : <Gutter entry={entry} />}
+      <div className="wg-say">
+        <div className="wg-say-text">
+          <InlineEditor
+            id={entry.id}
+            text={entry.text}
+            label={label}
+            saving={entry.unsent}
+            rowText
+            onSave={(raw) => void actions.edit(entry.id, raw)}
+          />
+          {!confirming && (
+            <RowMenu
+              id={entry.id}
+              label={`${NAMES.moreActions}: ${entry.text}`}
+              items={[
+                ...moveItems(siblings, entry.id, actions),
+                { label: NAMES.remove, onSelect: () => setConfirming(true) },
+              ]}
+            />
+          )}
+        </div>
+        {confirming && (
+          <ConfirmInline
+            question={removePointLine(pieces.length)}
+            onKeep={() => setConfirming(false)}
+            onConfirm={() => {
+              setConfirming(false);
+              void actions.remove(entry.id);
+            }}
+          />
+        )}
+        {entry.support && (
+          <p className="wg-support" data-danger={marksAreDanger(entry.support) || undefined}>
+            <SupportMap support={entry.support} />
+            <span>{supportWords(entry.support)}</span>
+          </p>
+        )}
+      </div>
+      <div className="wg-because">
+        {entry.children.map((child) => {
+          if (child.kind === "gap") return <GapSocket key={child.id} gap={child} />;
+          if (child.kind === "point") {
+            return (
+              <ol className="wg-subpoints" key={child.id}>
+                <PointRow
+                  entry={child.entry}
+                  siblings={entry.children.filter((c) => c.kind === "point").map((c) => c.id)}
+                  label={`${label}, sub-point`}
+                  nested
+                />
+              </ol>
+            );
+          }
+          return <EvidenceChip key={child.id} chip={child} siblings={chips} />;
+        })}
+        <AddSupport pointId={entry.id} bare={entry.status === "bare"} />
+      </div>
+    </li>
+  );
+}

@@ -6,8 +6,20 @@ import { createActions } from "./actions";
 import type { Action } from "./reducer";
 
 const SUMMARY = { session_id: "s1", version: 4 } as GraphSummary;
+const VIEW = {
+  session_id: "s1",
+  version: 4,
+  summary: SUMMARY,
+  graph: {
+    nodes: [
+      { id: "M1", kind: "main_point", text: "Move the date." },
+      { id: "A1", kind: "point", text: "Old wording" },
+    ],
+  },
+} as unknown as BoardView;
+const AFTER = { ...VIEW, version: 5 } as BoardView;
 
-function setup(callTool: Bridge["callTool"], extra: Partial<Bridge> = {}) {
+function setup(callTool: Bridge["callTool"], extra: Partial<Bridge> = {}, view: BoardView | null = VIEW) {
   const dispatched: Action[] = [];
   const bridge: Bridge = {
     kind: "dev",
@@ -19,7 +31,7 @@ function setup(callTool: Bridge["callTool"], extra: Partial<Bridge> = {}) {
     copy: async () => true,
     ...extra,
   };
-  const actions = createActions(bridge, (a) => dispatched.push(a), () => SUMMARY);
+  const actions = createActions(bridge, (a) => dispatched.push(a), () => SUMMARY, () => view);
   return { actions, dispatched };
 }
 
@@ -88,5 +100,197 @@ describe("card actions", () => {
       { type: "summary", summary: latest },
       { type: "failed", error: { code: "version_conflict", message: "version_conflict: expected 4, current 6" } },
     ]);
+  });
+});
+
+function boardTool(result: BoardView | Error) {
+  return vi.fn(async () => {
+    if (result instanceof Error) throw result;
+    return result;
+  }) as unknown as Bridge["callTool"];
+}
+
+describe("board edits (5.8)", () => {
+  it("loads the board", async () => {
+    const callTool = boardTool(VIEW);
+    const { actions, dispatched } = setup(callTool);
+    await actions.loadBoard();
+    expect(callTool).toHaveBeenCalledWith("board_load", { session_id: "s1" });
+    expect(dispatched).toEqual([{ type: "board", view: VIEW }]);
+  });
+
+  it("rewording shows the new text at once, sends one edit at the view's version, then takes the view that returns", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions, dispatched } = setup(callTool);
+    await actions.edit("A1", "New wording");
+    expect(dispatched).toEqual([
+      { type: "pending", edit: { id: "A1", text: "New wording" } },
+      { type: "board", view: AFTER },
+    ]);
+    expect(callTool).toHaveBeenCalledTimes(1);
+    expect(callTool).toHaveBeenCalledWith("board_edit", {
+      session_id: "s1",
+      expected_version: 4,
+      changes: [{ op: "edit", id: "A1", text: "New wording" }],
+    });
+  });
+
+  it("sends the text without the spaces round it", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions } = setup(callTool);
+    await actions.edit("A1", "  New wording \n");
+    expect(callTool).toHaveBeenCalledWith("board_edit", expect.objectContaining({
+      changes: [{ op: "edit", id: "A1", text: "New wording" }],
+    }));
+  });
+
+  it("does nothing when the words did not change", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions, dispatched } = setup(callTool);
+    await actions.edit("A1", "Old wording ");
+    expect(callTool).not.toHaveBeenCalled();
+    expect(dispatched).toEqual([]);
+  });
+
+  it("will not send empty words and keeps what was typed", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions, dispatched } = setup(callTool);
+    await actions.edit("A1", "   ");
+    expect(callTool).not.toHaveBeenCalled();
+    expect(dispatched).toEqual([
+      {
+        type: "failed",
+        error: { code: "empty_text", message: "A point needs words.", at: "A1" },
+        unsent: { id: "A1", text: "   " },
+      },
+    ]);
+  });
+
+  it("when the server refuses, the failure carries the code, the place and the unsent text", async () => {
+    const refusal = new BridgeError("text_too_long", "Error executing tool board_edit: text_too_long: 612");
+    const { actions, dispatched } = setup(boardTool(refusal));
+    await actions.edit("A1", "A very long wording");
+    expect(dispatched).toEqual([
+      { type: "pending", edit: { id: "A1", text: "A very long wording" } },
+      {
+        type: "failed",
+        error: { code: "text_too_long", message: refusal.message, at: "A1" },
+        unsent: { id: "A1", text: "A very long wording" },
+      },
+    ]);
+  });
+
+  it("on a version conflict it reloads the board and keeps the unsent text", async () => {
+    const latest = { ...VIEW, version: 6 } as BoardView;
+    const conflict = new BridgeError("version_conflict", "version_conflict: expected 4, current 6");
+    const callTool = vi.fn(async (name: string) => {
+      if (name === "board_edit") throw conflict;
+      return latest;
+    }) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool);
+    await actions.edit("A1", "My wording");
+    expect(callTool).toHaveBeenLastCalledWith("board_load", { session_id: "s1" });
+    expect(dispatched).toEqual([
+      { type: "pending", edit: { id: "A1", text: "My wording" } },
+      { type: "board", view: latest },
+      {
+        type: "failed",
+        error: { code: "version_conflict", message: conflict.message, at: "A1" },
+        unsent: { id: "A1", text: "My wording" },
+      },
+    ]);
+  });
+
+  it("does nothing while there is no board", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions, dispatched } = setup(callTool, {}, null);
+    await actions.edit("A1", "New wording");
+    expect(callTool).not.toHaveBeenCalled();
+    expect(dispatched).toEqual([]);
+  });
+
+  it("filling a gap marks it busy, then takes the view that returns", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions, dispatched } = setup(callTool);
+    await actions.fillGap("G1", "Friday 5 pm");
+    expect(dispatched).toEqual([{ type: "busy", id: "G1" }, { type: "board", view: AFTER }]);
+    expect(callTool).toHaveBeenCalledWith("board_edit", {
+      session_id: "s1",
+      expected_version: 4,
+      changes: [{ op: "fill_gap", id: "G1", text: "Friday 5 pm" }],
+    });
+  });
+
+  it("confirming and removing send their one change", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions } = setup(callTool);
+    await actions.confirm("E1");
+    await actions.remove("E1");
+    expect(callTool).toHaveBeenNthCalledWith(1, "board_edit", expect.objectContaining({
+      changes: [{ op: "confirm", id: "E1" }],
+    }));
+    expect(callTool).toHaveBeenNthCalledWith(2, "board_edit", expect.objectContaining({
+      changes: [{ op: "remove", id: "E1", children: "detach" }],
+    }));
+  });
+
+  it("a new point goes under the main point, and support goes under its point", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions } = setup(callTool);
+    await actions.addPoint("Support is staffed");
+    await actions.addSupport("A1", "Two analysts are free");
+    expect(callTool).toHaveBeenNthCalledWith(1, "board_edit", expect.objectContaining({
+      changes: [{ op: "add_point", text: "Support is staffed", parent: "M1" }],
+    }));
+    expect(callTool).toHaveBeenNthCalledWith(2, "board_edit", expect.objectContaining({
+      changes: [{ op: "add_evidence", text: "Two analysts are free", supports: ["A1"] }],
+    }));
+  });
+
+  it("support typed for a point is kept under its own key, never the point's text", async () => {
+    const refused = new BridgeError("text_too_long", "text_too_long: over 600");
+    const callTool = boardTool(refused);
+    const { actions, dispatched } = setup(callTool);
+    await actions.addSupport("A1", "A".repeat(700));
+    expect(dispatched[0]).toEqual({ type: "busy", id: "support:A1" });
+    expect(dispatched[1]).toMatchObject({
+      type: "failed",
+      error: { code: "text_too_long", at: "support:A1" },
+      unsent: { id: "support:A1" },
+    });
+  });
+
+  it("empty support says so at the support field, not at the point", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions, dispatched } = setup(callTool);
+    await actions.addSupport("A1", "   ");
+    expect(callTool).not.toHaveBeenCalled();
+    expect(dispatched).toEqual([
+      {
+        type: "failed",
+        error: { code: "empty_text", message: "A point needs words.", at: "support:A1" },
+        unsent: { id: "support:A1", text: "   " },
+      },
+    ]);
+  });
+
+  it("moving sends the change it is given", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions, dispatched } = setup(callTool);
+    await actions.move({ op: "move", id: "A1", first: true });
+    expect(dispatched[0]).toEqual({ type: "busy", id: "A1" });
+    expect(callTool).toHaveBeenCalledWith("board_edit", expect.objectContaining({
+      changes: [{ op: "move", id: "A1", first: true }],
+    }));
+  });
+
+  it("a refused change that is not a text edit reloads on conflict and says where", async () => {
+    const callTool = boardTool(new BridgeError("not_a_sibling", "not_a_sibling: X is not beside A1"));
+    const { actions, dispatched } = setup(callTool);
+    await actions.move({ op: "move", id: "A1", after: "X" });
+    expect(dispatched.at(-1)).toEqual({
+      type: "failed",
+      error: { code: "not_a_sibling", message: "not_a_sibling: X is not beside A1", at: "A1" },
+    });
   });
 });

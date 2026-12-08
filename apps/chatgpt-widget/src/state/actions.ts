@@ -1,10 +1,13 @@
-import type { BoardView, DraftResult, GraphSummary } from "@writing-assistant/contracts";
+import type { BoardView, Change, DraftResult, GraphSummary } from "@writing-assistant/contracts";
 import type { Bridge } from "../bridge/types";
 import { NOTICES } from "../copy";
 import { asBridgeError } from "../lib/codes";
-import type { Action } from "./reducer";
+import type { Action, PendingEdit } from "./reducer";
 
 export type Dispatch = (action: Action) => void;
+
+/** Where "add support" for a point keeps its busy state, its errors and its unsent words. */
+export const supportKey = (pointId: string) => `support:${pointId}`;
 
 // Each action does one thing against the server and says what happened through the reducer.
 // Components call these and never see a tool name.
@@ -12,6 +15,7 @@ export function createActions(
   bridge: Bridge,
   dispatch: Dispatch,
   getSummary: () => GraphSummary | null,
+  getView: () => BoardView | null = () => null,
 ) {
   async function run(task: (summary: GraphSummary) => Promise<void>): Promise<void> {
     const summary = getSummary();
@@ -35,7 +39,111 @@ export function createActions(
     }
   }
 
+  // Every change to the graph goes through here: send one change set at the version of the view
+  // the writer is looking at, and let the view that comes back replace what is on the screen.
+  async function send(view: BoardView, changes: Change[], at: string, unsent?: PendingEdit) {
+    try {
+      const next = await bridge.callTool<BoardView>("board_edit", {
+        session_id: view.session_id,
+        expected_version: view.version,
+        changes,
+      });
+      dispatch({ type: "board", view: next });
+    } catch (thrown) {
+      const error = asBridgeError(thrown);
+      if (error.code === "version_conflict") {
+        // Somebody else moved the graph on: show the latest, then say so.
+        try {
+          const latest = await bridge.callTool<BoardView>("board_load", {
+            session_id: view.session_id,
+          });
+          dispatch({ type: "board", view: latest });
+        } catch {
+          // The failure below is the one worth showing.
+        }
+      }
+      dispatch({
+        type: "failed",
+        error: { code: error.code, message: error.message, at },
+        ...(unsent ? { unsent } : {}),
+      });
+    }
+  }
+
+  /** Words the writer typed: trimmed, and never empty. Says so itself when they are. */
+  function words(raw: string, at: string): string | null {
+    const text = raw.trim();
+    if (text !== "") return text;
+    dispatch({
+      type: "failed",
+      error: { code: "empty_text", message: "A point needs words.", at },
+      unsent: { id: at, text: raw },
+    });
+    return null;
+  }
+
+  /** A change that waits for the server: the node shows it is busy until the view comes back. */
+  async function busy(changes: Change[], at: string, unsent?: PendingEdit) {
+    const view = getView();
+    if (!view) return;
+    dispatch({ type: "busy", id: at });
+    await send(view, changes, at, unsent);
+  }
+
   return {
+    loadBoard: async () => {
+      const summary = getSummary();
+      if (!summary) return;
+      try {
+        const view = await bridge.callTool<BoardView>("board_load", {
+          session_id: summary.session_id,
+        });
+        dispatch({ type: "board", view });
+      } catch (thrown) {
+        const error = asBridgeError(thrown);
+        dispatch({ type: "failed", error: { code: error.code, message: error.message } });
+      }
+    },
+
+    /** Reword a node. The new words show at once; the server's view replaces them. */
+    edit: async (id: string, raw: string) => {
+      const view = getView();
+      if (!view) return;
+      const text = words(raw, id);
+      if (text === null) return;
+      if (text === view.graph.nodes.find((node) => node.id === id)?.text) return;
+      dispatch({ type: "pending", edit: { id, text } });
+      await send(view, [{ op: "edit", id, text }], id, { id, text });
+    },
+
+    fillGap: async (id: string, raw: string) => {
+      const text = words(raw, id);
+      if (text !== null) await busy([{ op: "fill_gap", id, text }], id, { id, text });
+    },
+
+    confirm: (id: string) => busy([{ op: "confirm", id }], id),
+
+    remove: (id: string) => busy([{ op: "remove", id, children: "detach" }], id),
+
+    move: (change: Extract<Change, { op: "move" }>) => busy([change], change.id),
+
+    addPoint: async (raw: string) => {
+      const main = getView()?.graph.nodes.find((node) => node.kind === "main_point");
+      const text = words(raw, "add-point");
+      if (main && text !== null) {
+        await busy([{ op: "add_point", text, parent: main.id }], "add-point", { id: "add-point", text });
+      }
+    },
+
+    /** The key is not the point's id: the point's own text editor must not pick this text up. */
+    addSupport: async (pointId: string, raw: string) => {
+      const at = supportKey(pointId);
+      const text = words(raw, at);
+      if (text !== null) {
+        await busy([{ op: "add_evidence", text, supports: [pointId] }], at, { id: at, text });
+      }
+    },
+
     openEditor: () =>
       run(async () => {
         const displayMode = await bridge.setDisplayMode("fullscreen");
