@@ -713,6 +713,13 @@ def trace_sentence(
         return trace
     outline = build_outline(graph)
     reach = mark_reachability(graph)
+    written_from = node
+    if node.kind == "evidence":
+        # A sentence written from evidence shows the point it backs; the evidence itself is
+        # listed below from the sentence's own unit (3.6 table, 6.3 E2).
+        owner = index.parent(node.id)
+        if owner is not None and owner in index.nodes:
+            node = index.nodes[owner]
     if node.kind in ("point", "main_point", "ask"):
         status = point_status(graph, node.id, index=index, reach=reach)
     elif node.kind == "requirement":
@@ -735,7 +742,7 @@ def trace_sentence(
             for p in outline.paragraphs
             if p.id == paragraph.id
             for u in p.units
-            if u.node_id == node.id
+            if u.node_id == written_from.id
         ),
         None,
     )

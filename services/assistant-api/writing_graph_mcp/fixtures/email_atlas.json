@@ -1,0 +1,74 @@
+{
+  "doc_type": "email",
+  "title": "Move the Atlas cutover to 28 January",
+  "reader": "Dana Okafor, VP Operations",
+  "sources": [
+    {
+      "ref": "notes",
+      "label": "Cutover notes",
+      "kind": "notes",
+      "text": "Atlas cutover notes, 7 December\n- Reconciliation test run on 4 December: 11 of 38 merchant accounts still fail reconciliation.\n- Vendor says the ledger fix ships on 9 January. No earlier build is available.\n- If we cut over on 14 January with failing accounts, finance has to reconcile by hand. Last time that took 6 working days.\n- Support has no trained cover for the week of 11 January.\n- New date we can hold: 28 January.\n"
+    }
+  ],
+  "main_point": "We should move the Atlas cutover from 14 January to 28 January.",
+  "points": [
+    {
+      "ref": "A",
+      "text": "The billing data is not ready for a 14 January cutover.",
+      "evidence": [
+        {
+          "ref": "A1",
+          "text": "In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation.",
+          "quote": {
+            "source": "notes",
+            "exact": "11 of 38 merchant accounts still fail reconciliation"
+          }
+        },
+        {
+          "ref": "A2",
+          "text": "The vendor's ledger fix ships on 9 January.",
+          "quote": {
+            "source": "notes",
+            "exact": "the ledger fix ships on 9 January"
+          }
+        }
+      ]
+    },
+    {
+      "ref": "B",
+      "text": "Cutting over on the original date would cost more than waiting.",
+      "evidence": [
+        {
+          "ref": "B1",
+          "text": "The last manual reconciliation took finance 6 working days.",
+          "quote": {
+            "source": "notes",
+            "exact": "Last time that took 6 working days"
+          }
+        }
+      ],
+      "gaps": [
+        {
+          "ref": "G1",
+          "label": "cost of delay",
+          "question": "What would two more weeks cost?"
+        }
+      ]
+    },
+    {
+      "ref": "C",
+      "text": "Customers will not notice the delay."
+    }
+  ],
+  "ask": {
+    "text": "Please approve the 28 January date."
+  },
+  "style": {
+    "target_words": {
+      "min": 80,
+      "max": 140
+    }
+  },
+  "greeting": "Hi Dana,",
+  "sign_off": "Thanks,\nSam"
+}

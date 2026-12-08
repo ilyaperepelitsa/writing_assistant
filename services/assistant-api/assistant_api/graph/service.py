@@ -14,7 +14,8 @@ from typing import Any, Literal
 from pydantic import Field
 
 from assistant_api.graph.compose import Composer
-from assistant_api.graph.draft import regenerate
+from assistant_api.graph import draft as _draft
+from assistant_api.graph.draft import NodeTrace, SentenceTrace, regenerate
 from assistant_api.graph.evidence import Channel
 from assistant_api.graph.models import (
     DocRole,
@@ -371,3 +372,21 @@ async def update_draft(
 def load_board(session_id: str, *, store: SessionStore | None = None) -> BoardView:
     session = _load(_store(store), session_id)
     return build_board(session_id, _graph_of(session), session.graph_draft, writers())
+
+
+def trace_sentence(
+    session_id: str,
+    sentence_id: str | None = None,
+    *,
+    text: str | None = None,
+    store: SessionStore | None = None,
+) -> SentenceTrace:
+    """From a stored sentence (by id, or a fragment matching exactly one) to what backs it (3.6)."""
+    session = _load(_store(store), session_id)
+    return _draft.trace_sentence(_graph_of(session), session.graph_draft, sentence_id, text=text)
+
+
+def trace_node(session_id: str, node_id: str, *, store: SessionStore | None = None) -> NodeTrace:
+    """From a stored node to the sentences written from it and those that link it (3.6)."""
+    session = _load(_store(store), session_id)
+    return _draft.trace_node(_graph_of(session), session.graph_draft, node_id)

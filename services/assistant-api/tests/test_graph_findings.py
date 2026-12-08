@@ -1,6 +1,7 @@
 from fixtures_text import NOTES, RESUME
 from graph_helpers import GraphBuilder
 
+from demo_helpers import Email, do_e2, do_e3
 from assistant_api.graph.evidence import make_quote_ref
 from assistant_api.graph.findings import (
     compute_findings,
@@ -284,3 +285,31 @@ def test_summarise_counts_by_severity_and_code_and_keeps_three_messages():
         "Missing: cost of delay. What would two more weeks cost?",
         "Missing: deadline. By when do you need an answer?",
     ]
+
+
+# The 6.3 finding tables on the email fixture, code by code (6.5 layer 1)
+
+EMAIL_E1_FINDINGS = [
+    ("no_support", "problem", "C", "Nothing backs this yet."),
+    ("open_gap", "open", "G1", "Missing: cost of delay. What would two more weeks cost?"),
+    ("open_gap", "open", "deadline", "Missing: deadline. By when do you need an answer?"),
+]
+
+
+def _email_rows(email):
+    names = {v: k for k, v in email.ids.items()}
+    found = compute_findings(email.graph, draft=email.draft)
+    counts = summarise(found)
+    rows = [(f.code, f.severity, names.get(f.node_id), f.message) for f in found]
+    return rows, (counts.problems, counts.open, counts.hints)
+
+
+def test_email_fixture_e1_and_e3_finding_tables(tmp_path):
+    from assistant_api.storage import SessionStore
+
+    email = Email(SessionStore(tmp_path / "sessions.json"))
+    assert _email_rows(email) == (EMAIL_E1_FINDINGS, (1, 2, 0))
+    do_e2(email)
+    do_e3(email)
+    email.update(5)
+    assert _email_rows(email) == ([EMAIL_E1_FINDINGS[1]], (0, 1, 0))

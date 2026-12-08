@@ -3,6 +3,7 @@ import asyncio
 import pytest
 from graph_helpers import E1_TEXTS, GraphBuilder, e1_like
 
+from demo_helpers import Email, do_e2, do_e3
 from assistant_api.graph.compose import (
     RULES,
     ComposedLink,
@@ -576,3 +577,38 @@ def test_added_word_spans_marks_content_words_and_names_not_in_the_material():
 def test_composed_paragraph_round_trips():
     par = ComposedParagraph(id="p_x", sentences=[sentence("A.", "pt_x")])
     assert ComposedParagraph.model_validate(par.model_dump()) == par
+
+
+# The outline of the 6.2 email fixture (6.5 layer 1)
+
+
+def test_email_fixture_outline_labels_and_planned_words(tmp_path):
+    from assistant_api.graph.draft import body_words
+    from assistant_api.storage import SessionStore
+
+    email = Email(SessionStore(tmp_path / "sessions.json"))
+    outline = build_outline(email.graph)
+    assert [p.id for p in outline.paragraphs] == [
+        email.p(r) for r in ("greeting", "main", "A", "B", "C", "ask", "signoff")
+    ]
+    roles = describe_roles(email.graph, outline)
+    assert {ref: roles[i] for ref, i in email.ids.items() if i in roles} == {
+        "main": "Opening paragraph",
+        "A": "Paragraph 2 of 5",
+        "A1": "One sentence in paragraph 2",
+        "A2": "One sentence in paragraph 2",
+        "B": "Paragraph 3 of 5",
+        "B1": "One sentence in paragraph 3",
+        "G1": "Placeholder in paragraph 3",
+        "C": "Paragraph 4 of 5",
+        "ask": "Closing paragraph",
+        "deadline": "Placeholder in paragraph 5",
+    }
+    # planned_words equals the plain draft's body words: 83, then 81 (E2) and 105 (E3).
+    assert outline.planned_words == body_words(email.draft) == 83
+    do_e2(email)
+    assert build_outline(email.graph).planned_words == body_words(email.draft) == 81
+    do_e3(email)
+    assert build_outline(email.graph).planned_words == 105
+    email.update(5)
+    assert body_words(email.draft) == 105

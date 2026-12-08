@@ -402,6 +402,9 @@ def test_trace_by_id_gives_the_point_its_stated_evidence_and_the_paragraph_label
     assert trace.note is None and trace.gaps == [] and trace.added_words == []
     own = trace_sentence(g, draft, f"p_{a}.s2")
     assert [(e.id, e.phrase) for e in own.evidence] == [(a1, A1_OLD[:-1])]
+    # A sentence written from evidence shows the point it backs (3.6 table, 6.3 E2).
+    assert (own.node.id, own.node.kind, own.node.status) == (a, "point", "backed")
+    assert own.paragraph == "Paragraph 2 of 5" and own.note is None
 
 
 def test_trace_honest_texts_for_a_bare_point_a_placeholder_and_a_fixed_line():

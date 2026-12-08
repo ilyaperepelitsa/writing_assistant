@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
+from demo_helpers import Email
 from assistant_api.graph.models import GraphEdge, GraphNode, IntRange, NodeStyle, WritingGraph
 from assistant_api.graph.profiles import get_profile
 from assistant_api.graph.rules import GraphError, check_graph, validate_graph
@@ -386,3 +387,13 @@ def test_profiles_match_table_2_7():
         "Sincerely,",
     )
     assert email.default_style() is not email.default_style()
+
+
+# The 6.2 email fixture (6.5 layer 1; the cover letter's row comes with S16)
+
+
+def test_email_fixture_builds_and_passes_validate_graph(tmp_path):
+    from assistant_api.storage import SessionStore
+
+    email = Email(SessionStore(tmp_path / "sessions.json"))
+    assert validate_graph(email.graph) == []

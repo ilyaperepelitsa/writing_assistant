@@ -11,7 +11,9 @@ Ids are generated; tests read them from the builder's return values.
 from __future__ import annotations
 
 import hashlib
+import json
 from collections.abc import Iterable
+from pathlib import Path
 
 from assistant_api.graph.models import (
     GraphEdge,
@@ -23,7 +25,18 @@ from assistant_api.graph.models import (
 )
 from assistant_api.graph.profiles import ID_PREFIX, default_style
 from assistant_api.graph.rules import assign_threads, renumber_positions
+from assistant_api.graph.service import CreatePayload
+
+
 from assistant_api.primitives import new_id
+
+FIXTURES = Path(__file__).resolve().parents[1] / "writing_graph_mcp" / "fixtures"
+
+
+def load_fixture(name: str) -> CreatePayload:
+    """A 6.2 fixture as the create payload ChatGPT would send."""
+    raw = json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
+    return CreatePayload.model_validate(raw)
 
 
 class GraphBuilder:
