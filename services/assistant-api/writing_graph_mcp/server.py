@@ -1,4 +1,4 @@
-"""The MCP server: five tools for the first loop, the board resource and the plain routes (4.2-4.5).
+"""The MCP server: the thirteen tools of 4.4, the board resource and the plain routes (4.2-4.5).
 
 No `from __future__ import annotations` here: FastMCP reads each tool's signature at registration
 and the annotations must already be real types, including those of the closures below.
@@ -25,16 +25,38 @@ from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, R
 from starlette.types import ASGIApp
 
 from assistant_api.graph import service
-from assistant_api.graph.models import Change
+from assistant_api.graph.compose import ComposedParagraph
+from assistant_api.graph.draft import SentenceTrace
+from assistant_api.graph.history import HistoryRead
+from assistant_api.graph.models import AddChange, Change, EditChange
 from assistant_api.graph.rules import GraphError
 from assistant_api.graph.service import CreatePayload
-from assistant_api.graph.views import BoardView, DraftResult, GraphResult, GraphSummary, Mode
+from assistant_api.graph.views import (
+    BoardView,
+    DraftResult,
+    GraphRead,
+    GraphResult,
+    GraphSummary,
+    Mode,
+    ReadPart,
+)
 from assistant_api.storage import SessionStore
 from writing_graph_mcp import __version__
 from writing_graph_mcp.seeds import fixture_names, load_fixture
 from writing_graph_mcp.instructions import INSTRUCTIONS
 from writing_graph_mcp.settings import Settings
-from writing_graph_mcp.text import describe, describe_update, missing_labels
+from writing_graph_mcp.text import (
+    describe,
+    describe_history,
+    describe_named,
+    describe_read,
+    describe_restore,
+    describe_submit,
+    describe_trace,
+    describe_update,
+    missing_labels,
+    with_issues,
+)
 
 BOARD_URI = "ui://writing-graph/v1/board.html"
 BOARD_MIME = "text/html;profile=mcp-app"
@@ -47,6 +69,43 @@ evidence behind each point, and the ask. Put the pasted material into `sources` 
 Quote the writer's exact words in `quote`. Leave `quote` out if no source says it; never invent one.
 Add a gap, with a question, for anything the material does not say.
 """
+ADD_DESCRIPTION = """\
+Add to the writing graph without changing anything in it: points, evidence, reader needs, gaps, \
+sources and links. Quote the writer's exact words in `quote`. Leave `quote` out if no source says \
+it; never invent one. A quote that is not found keeps the detail, marked unconfirmed, and says why.
+Several changes go in one call, and a `ref` names a new node for the later changes of the same call.
+"""
+CHANGE_DESCRIPTION = """\
+Change what is already in the writing graph: edit a text, set the style or role of a node or of \
+the document, move a point, fill a gap, remove or disconnect something. The writer's \
+confirmation of a detail is not here; only the board gives it. Several changes go in one call.
+"""
+GET_DESCRIPTION = """\
+Read the writing graph. `include` picks the parts: outline, findings, graph, draft, brief and \
+draft_with_sources (the draft with each sentence numbered and its sources listed). The brief lists \
+only the paragraphs that need writing, with the rules for each; it carries no full source text.
+"""
+SUBMIT_DESCRIPTION = """\
+Hand in paragraphs you wrote from the brief. Send only paragraphs the brief lists. Keep every \
+[missing: ...] placeholder and every number as the brief gives it; add no number the graph does \
+not back. A paragraph with any error is rejected whole and left as it was; the others are kept. \
+If one is rejected, fix what the error says and send it once more; if it is rejected again, call \
+update_draft.
+"""
+TRACE_DESCRIPTION = """\
+Say what one sentence of the draft rests on: the point it says, the evidence behind it, and the \
+writer's own words with the source each came from. Give `sentence_id`, or a fragment of the \
+sentence in `text` that matches exactly one.
+"""
+HISTORY_DESCRIPTION = """\
+List the saved versions of the writing graph, newest first. With `compare_from`, say what changed \
+between that version and `compare_to` (or the current state).
+"""
+RESTORE_DESCRIPTION = """\
+Make an earlier saved version current again. It becomes a new version, so nothing is lost and \
+this can be undone.
+"""
+NAME_DESCRIPTION = "Give a saved version a name of up to 40 characters; an empty name removes it."
 OPEN_DESCRIPTION = "Show the writing graph as an editable board next to its draft."
 UPDATE_DESCRIPTION = (
     "Rewrite the paragraphs of the draft that are out of date, and keep the others as they are."
@@ -205,6 +264,143 @@ def register_tools(mcp: FastMCP, settings: Settings) -> None:
             result = await service.update_draft(session_id, expected_version, scope, store=store)
             entry.after = result.summary.version
         return _text(describe_update(result.update), result)
+
+    def apply(
+        tool: str, session_id: str, expected_version: int, changes: list[Any], lead: str
+    ) -> types.CallToolResult:
+        """The one implementation behind `add_to_writing_graph` and `change_writing_graph` (4.4).
+
+        They differ only in the operations their schemas let through and in their annotations.
+        """
+        with _call(tool, session_id, expected_version, len(changes)) as entry:
+            result = service.change_graph(
+                session_id, expected_version, changes, channel="model", store=store
+            )
+            entry.after = result.summary.version
+            _, missing = gaps_of(session_id)
+        return _text(with_issues(describe(result.summary, missing, lead), result.issues), result)
+
+    @mcp.tool(
+        name="add_to_writing_graph",
+        description=ADD_DESCRIPTION,
+        annotations=types.ToolAnnotations(
+            readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+        ),
+        meta={INVOKING: "Adding to the graph", INVOKED: "Added"},
+    )
+    async def add_to_writing_graph(
+        session_id: str, expected_version: int, changes: list[AddChange]
+    ) -> Annotated[types.CallToolResult, GraphResult]:
+        return apply(
+            "add_to_writing_graph", session_id, expected_version, changes, "Added to the graph"
+        )
+
+    @mcp.tool(
+        name="change_writing_graph",
+        description=CHANGE_DESCRIPTION,
+        annotations=types.ToolAnnotations(
+            readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False
+        ),
+        meta={INVOKING: "Changing the graph", INVOKED: "Changed"},
+    )
+    async def change_writing_graph(
+        session_id: str, expected_version: int, changes: list[EditChange]
+    ) -> Annotated[types.CallToolResult, GraphResult]:
+        return apply("change_writing_graph", session_id, expected_version, changes, "Graph changed")
+
+    @mcp.tool(
+        name="get_writing_graph",
+        description=GET_DESCRIPTION,
+        annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False),
+    )
+    async def get_writing_graph(
+        session_id: str,
+        include: list[ReadPart] = ["outline", "findings"],  # noqa: B006
+    ) -> Annotated[types.CallToolResult, GraphRead]:
+        with _call("get_writing_graph", session_id) as entry:
+            read = service.get(session_id, tuple(include), store=store)
+            entry.after = read.summary.version
+            _, missing = gaps_of(session_id)
+        return _text(describe_read(read, missing), read)
+
+    @mcp.tool(
+        name="submit_draft",
+        description=SUBMIT_DESCRIPTION,
+        annotations=types.ToolAnnotations(
+            readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+        ),
+        meta={INVOKING: "Checking the draft", INVOKED: "Draft checked"},
+    )
+    async def submit_draft(
+        session_id: str, expected_version: int, paragraphs: list[ComposedParagraph]
+    ) -> Annotated[types.CallToolResult, DraftResult]:
+        with _call("submit_draft", session_id, expected_version, len(paragraphs)) as entry:
+            result = await service.submit_draft(
+                session_id, expected_version, paragraphs, store=store
+            )
+            entry.after = result.summary.version
+        return _text(describe_submit(result.update), result)
+
+    @mcp.tool(
+        name="trace_sentence",
+        description=TRACE_DESCRIPTION,
+        annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False),
+    )
+    async def trace_sentence(
+        session_id: str, sentence_id: str | None = None, text: str | None = None
+    ) -> Annotated[types.CallToolResult, SentenceTrace]:
+        with _call("trace_sentence", session_id):
+            trace = service.trace_sentence(session_id, sentence_id, text=text, store=store)
+        return _text(describe_trace(trace), trace)
+
+    history_meta = {"ui": {"visibility": ["model", "app"]}, "openai/widgetAccessible": True}
+
+    @mcp.tool(
+        name="get_writing_graph_history",
+        description=HISTORY_DESCRIPTION,
+        annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False),
+        meta={**history_meta, INVOKING: "Reading the history", INVOKED: "History read"},
+    )
+    async def get_writing_graph_history(
+        session_id: str,
+        compare_from: int | None = None,
+        compare_to: int | None = None,
+        limit: int = 30,
+    ) -> Annotated[types.CallToolResult, HistoryRead]:
+        with _call("get_writing_graph_history", session_id):
+            read = service.history(session_id, compare_from, compare_to, limit, store=store)
+        return _text(describe_history(read), read)
+
+    @mcp.tool(
+        name="restore_writing_graph",
+        description=RESTORE_DESCRIPTION,
+        annotations=types.ToolAnnotations(
+            readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False
+        ),
+        meta={**history_meta, INVOKING: "Restoring", INVOKED: "Restored"},
+    )
+    async def restore_writing_graph(
+        session_id: str, expected_version: int, seq: int
+    ) -> Annotated[types.CallToolResult, DraftResult]:
+        with _call("restore_writing_graph", session_id, expected_version) as entry:
+            result = service.restore(session_id, seq, expected_version, store=store)
+            entry.after = result.summary.version
+        return _text(describe_restore(seq, result.update, result.summary.version), result)
+
+    @mcp.tool(
+        name="name_writing_graph_version",
+        description=NAME_DESCRIPTION,
+        annotations=types.ToolAnnotations(
+            readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False
+        ),
+        meta={**history_meta, INVOKING: "Naming the version", INVOKED: "Named"},
+    )
+    async def name_writing_graph_version(
+        session_id: str, seq: int, label: str
+    ) -> Annotated[types.CallToolResult, HistoryRead]:
+        with _call("name_writing_graph_version", session_id):
+            read = service.name_version(session_id, seq, label, store=store)
+        return _text(describe_named(seq, label), read)
 
     @mcp.tool(
         name="board_load",

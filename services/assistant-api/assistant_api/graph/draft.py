@@ -17,6 +17,7 @@ from assistant_api.graph.compose import (
     ComposedParagraph,
     ComposeIssue,
     Composer,
+    HandedComposer,
     PlainComposer,
     added_word_spans,
     build_brief,
@@ -465,6 +466,50 @@ async def regenerate(
         ],
         words=body_words(new),
         findings=compute_findings(graph, draft=new),
+    )
+    return new, update
+
+
+async def accept_submitted(
+    graph: WritingGraph, draft: GraphDraft | None, submitted: Sequence[ComposedParagraph]
+) -> tuple[GraphDraft, DraftUpdate]:
+    """Take the paragraphs the host wrote (3.3). Only a paragraph that needs writing is taken: out
+    of date, or still in plain wording. Each is checked by the one validator and a paragraph with
+    any error is refused whole, while the others in the same call are taken. A paragraph the
+    writer edited by hand is refused too. Taken paragraphs are stored with writer `host`; nothing
+    is saved here."""
+    ids = [p.id for p in submitted]
+    twice = sorted({pid for pid in ids if ids.count(pid) > 1})
+    if twice:
+        raise GraphError("invalid_change", f"{', '.join(twice)} is sent more than once.")
+    outline = build_outline(graph)
+    body = [p.id for p in outline.body()]
+    wanted = set(needs_writing(graph, draft, outline=outline))
+    stored = {p.id: p for p in draft.paragraphs} if draft else {}
+    refused: dict[str, list[ComposeIssue]] = {}
+    allowed: list[ComposedParagraph] = []
+    for paragraph in submitted:
+        pid = paragraph.id
+        reason = None
+        if pid not in body:
+            code, reason = "unknown_paragraph", f"{pid} is not a paragraph that can be written."
+        elif pid not in wanted:
+            code = "unknown_paragraph"
+            reason = f"{pid} is up to date and already written, so it is not asked for."
+        elif pid in stored and stored[pid].writer == "manual":
+            code, reason = "edited_by_hand", EDITED_BY_HAND
+        if reason is None:
+            allowed.append(paragraph)
+            continue
+        owner = stored[pid].owner_id if pid in stored else None
+        refused[pid] = [ComposeIssue(code=code, paragraph_id=pid, node_id=owner, message=reason)]  # type: ignore[arg-type]
+
+    new, update = await regenerate(graph, draft, [p.id for p in allowed], HandedComposer(allowed))
+    order = {pid: i for i, pid in enumerate(body)}
+    update.kept = [pid for pid in update.kept if pid not in refused]
+    update.rejected = sorted(
+        [*update.rejected, *(RejectedParagraph(id=pid, errors=e) for pid, e in refused.items())],
+        key=lambda r: order.get(r.id, len(order)),
     )
     return new, update
 

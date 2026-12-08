@@ -1,4 +1,4 @@
-"""S11: the MCP server over JSON-RPC (6.5, layer 2), limited to the five tools of the loop.
+"""S11-S15: the MCP server over JSON-RPC (6.5, layer 2): the thirteen tools of 4.4.
 
 Every request is a `POST /mcp` through Starlette's `TestClient` (never `GET /mcp`, which is a
 stream); stateless mode needs no `initialize` first (4.3, probe C). Ids come from `created`.
@@ -22,9 +22,11 @@ from demo_helpers import A1_NEW  # noqa: E402
 from graph_helpers import FIXTURES  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
 from test_graph_demo import GREETING, MAIN, P_A, P_A_E2, P_ASK, P_B, P_C, SIGN_OFF  # noqa: E402
+from test_graph_sources import E1_SOURCES  # noqa: E402
 
 from assistant_api.graph.service import CreatePayload  # noqa: E402
-from assistant_api.storage import default_data_dir  # noqa: E402
+from assistant_api.graph.sources import draft_with_sources  # noqa: E402
+from assistant_api.storage import SessionStore, default_data_dir  # noqa: E402
 from writing_graph_mcp import __version__, cli  # noqa: E402
 from writing_graph_mcp.instructions import INSTRUCTIONS  # noqa: E402
 from writing_graph_mcp.server import BOARD_MIME, BOARD_URI, build_app  # noqa: E402
@@ -33,6 +35,18 @@ from writing_graph_mcp.settings import Settings  # noqa: E402
 H = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
 LOCAL = "http://127.0.0.1:8811"
 FIVE = {"create_writing_graph", "open_writing_graph", "board_load", "board_edit", "update_draft"}
+ALL = FIVE | {
+    "add_to_writing_graph",
+    "change_writing_graph",
+    "get_writing_graph",
+    "submit_draft",
+    "trace_sentence",
+    "get_writing_graph_history",
+    "restore_writing_graph",
+    "name_writing_graph_version",
+}
+ADD_OPS = {"add_source", "add_point", "add_evidence", "add_requirement", "add_gap", "connect"}
+EDIT_OPS = {"edit", "set_style", "move", "fill_gap", "remove", "disconnect", "set_document"}
 INVOKING, INVOKED = "openai/toolInvocation/invoking", "openai/toolInvocation/invoked"
 
 E1_DRAFT = "\n\n".join([GREETING, MAIN, P_A, P_B, P_C, P_ASK, SIGN_OFF])
@@ -97,54 +111,93 @@ def wire(settings):
 # tools/list
 
 
-def test_tools_list_names_hints_metadata_and_schemas(wire):
-    tools = {t["name"]: t for t in wire.rpc("tools/list")["tools"]}
-    assert set(tools) == FIVE
-
-    assert {name: tools[name]["annotations"] for name in FIVE} == {
-        "create_writing_graph": {
-            "readOnlyHint": False,
-            "destructiveHint": False,
-            "idempotentHint": False,
-            "openWorldHint": False,
-        },
-        "open_writing_graph": {"readOnlyHint": True, "openWorldHint": False},
-        "update_draft": {
-            "readOnlyHint": False,
-            "destructiveHint": False,
-            "idempotentHint": True,
-            "openWorldHint": False,
-        },
-        "board_load": {"readOnlyHint": True, "openWorldHint": False},
-        "board_edit": {
-            "readOnlyHint": False,
-            "destructiveHint": True,
-            "idempotentHint": False,
-            "openWorldHint": False,
-        },
+def ops_of(schema: dict) -> set[str]:
+    """The `op` values a tool's input schema allows, read from its change definitions."""
+    return {
+        d["properties"]["op"]["const"]
+        for d in schema.get("$defs", {}).values()
+        if "const" in d.get("properties", {}).get("op", {})
     }
 
-    meta = {name: tools[name].get("_meta", {}) for name in FIVE}
+
+def test_tools_list_names_hints_metadata_and_schemas(wire):
+    tools = {t["name"]: t for t in wire.rpc("tools/list")["tools"]}
+    assert set(tools) == ALL and len(tools) == 13
+
+    def hints(read_only: bool, destructive=None, idempotent=None) -> dict:
+        out = {"readOnlyHint": read_only, "openWorldHint": False}
+        if destructive is not None:
+            out |= {"destructiveHint": destructive, "idempotentHint": idempotent}
+        return out
+
+    assert {name: tools[name]["annotations"] for name in ALL} == {
+        "create_writing_graph": hints(False, False, False),
+        "add_to_writing_graph": hints(False, False, False),
+        "change_writing_graph": hints(False, True, False),
+        "get_writing_graph": hints(True),
+        "open_writing_graph": hints(True),
+        "submit_draft": hints(False, False, False),
+        "trace_sentence": hints(True),
+        "update_draft": hints(False, False, True),
+        "get_writing_graph_history": hints(True),
+        "restore_writing_graph": hints(False, True, False),
+        "name_writing_graph_version": hints(False, False, True),
+        "board_load": hints(True),
+        "board_edit": hints(False, True, False),
+    }
+
+    meta = {name: tools[name].get("_meta", {}) for name in ALL}
     for name in ("board_load", "board_edit"):
         assert meta[name]["ui"] == {"visibility": ["app"]}
         assert meta[name]["openai/widgetAccessible"] is True
-    assert meta["update_draft"]["ui"] == {"visibility": ["model", "app"]}
-    assert meta["update_draft"]["openai/widgetAccessible"] is True
+    for name in (
+        "update_draft",
+        "get_writing_graph_history",
+        "restore_writing_graph",
+        "name_writing_graph_version",
+    ):
+        assert meta[name]["ui"] == {"visibility": ["model", "app"]}
+        assert meta[name]["openai/widgetAccessible"] is True
+    for name in (
+        "create_writing_graph",
+        "add_to_writing_graph",
+        "change_writing_graph",
+        "get_writing_graph",
+        "submit_draft",
+        "trace_sentence",
+    ):
+        assert "ui" not in meta[name] and "openai/widgetAccessible" not in meta[name]
     assert meta["open_writing_graph"]["ui"] == {"resourceUri": BOARD_URI}
     assert meta["open_writing_graph"]["openai/outputTemplate"] == BOARD_URI
     assert {name: (m.get(INVOKING), m.get(INVOKED)) for name, m in meta.items()} == {
         "create_writing_graph": ("Building the graph", "Graph ready"),
+        "add_to_writing_graph": ("Adding to the graph", "Added"),
+        "change_writing_graph": ("Changing the graph", "Changed"),
+        "get_writing_graph": (None, None),
         "open_writing_graph": ("Opening the board", "Board open"),
+        "submit_draft": ("Checking the draft", "Draft checked"),
+        "trace_sentence": (None, None),
         "update_draft": ("Writing", "Draft updated"),
+        "get_writing_graph_history": ("Reading the history", "History read"),
+        "restore_writing_graph": ("Restoring", "Restored"),
+        "name_writing_graph_version": ("Naming the version", "Named"),
         "board_load": (None, None),
         "board_edit": (None, None),
     }
 
     # Every tool returns a model, so every tool has an output schema (4.4).
-    assert {name: tools[name]["outputSchema"]["title"] for name in FIVE} == {
+    assert {name: tools[name]["outputSchema"]["title"] for name in ALL} == {
         "create_writing_graph": "GraphResult",
+        "add_to_writing_graph": "GraphResult",
+        "change_writing_graph": "GraphResult",
+        "get_writing_graph": "GraphRead",
         "open_writing_graph": "GraphSummary",
+        "submit_draft": "DraftResult",
+        "trace_sentence": "SentenceTrace",
         "update_draft": "DraftResult",
+        "get_writing_graph_history": "HistoryRead",
+        "restore_writing_graph": "DraftResult",
+        "name_writing_graph_version": "HistoryRead",
         "board_load": "BoardView",
         "board_edit": "BoardView",
     }
@@ -156,16 +209,31 @@ def test_tools_list_names_hints_metadata_and_schemas(wire):
         name for name, field in CreatePayload.model_fields.items() if field.is_required()
     )
     assert "Leave `quote` out if no source says it; never invent one." in create["description"]
-    # Only the board's tool can express "confirm".
-    assert '"confirm"' in json.dumps(tools["board_edit"]["inputSchema"])
+
+    # The model's tools cannot even say "confirm"; the board's can (4.4, D-6). The tool that
+    # only adds cannot say "edit" or "remove" either.
+    assert ops_of(tools["add_to_writing_graph"]["inputSchema"]) == ADD_OPS
+    assert ops_of(tools["change_writing_graph"]["inputSchema"]) == EDIT_OPS
+    assert ops_of(tools["board_edit"]["inputSchema"]) == ADD_OPS | EDIT_OPS | {"confirm"}
     assert '"confirm"' not in json.dumps(create["inputSchema"])
+    for name in ("add_to_writing_graph", "change_writing_graph"):
+        assert tools[name]["inputSchema"]["required"] == [
+            "session_id",
+            "expected_version",
+            "changes",
+        ]
+    assert tools["submit_draft"]["inputSchema"]["required"] == [
+        "session_id",
+        "expected_version",
+        "paragraphs",
+    ]
 
 
 def test_unknown_arguments_are_refused_at_every_level(wire):
     """4.4: strict about unknown fields. A misspelt optional field must not be dropped quietly."""
     tools = wire.rpc("tools/list")["tools"]
     assert {t["name"]: t["inputSchema"].get("additionalProperties") for t in tools} == {
-        name: False for name in FIVE
+        name: False for name in ALL
     }
 
     typo = wire.call("create_writing_graph", **{**email_args(), "gretting": "Hi Dana,"})
@@ -250,6 +318,324 @@ def test_board_edit_confirms_what_the_model_could_not_quote(wire):
         "board_edit", session_id=sid, expected_version=1, changes=[{"op": "confirm", "id": c1}]
     )["structuredContent"]
     assert confirmed["version"] == 2 and basis(confirmed) == "stated"
+
+
+# The other eight tools (S15)
+
+
+def brief_of(wire: Wire, sid: str) -> dict:
+    result = wire.ok("get_writing_graph", session_id=sid, include=["brief"])
+    return result["structuredContent"]["brief"]
+
+
+def rewrite_a(ids: dict, *, extra: str = "") -> dict:
+    """Paragraph 2 (A, with A1 and A2) in new words, as the host would send it."""
+    a, a1, a2 = ids["A"], ids["A1"], ids["A2"]
+    return {
+        "id": f"p_{a}",
+        "sentences": [
+            {"node_id": a, "text": "The billing data is not ready for the 14 January cutover."},
+            {
+                "node_id": a1,
+                "text": f"In the 4 December test, 11 of 38 merchant accounts failed reconciliation{extra}.",
+                "links": [{"evidence_id": a1, "phrase": "11 of 38 merchant accounts"}],
+            },
+            {
+                "node_id": a2,
+                "text": "The vendor says its ledger fix ships on 9 January.",
+                "links": [{"evidence_id": a2, "phrase": "ledger fix ships on 9 January"}],
+            },
+        ],
+    }
+
+
+def edited_email(wire: Wire) -> tuple[str, dict]:
+    """The E2 state before `update_draft`: version 2, paragraph 2 out of date."""
+    created = wire.create()
+    sid, ids = created["summary"]["session_id"], created["created"]
+    wire.ok(
+        "board_edit",
+        session_id=sid,
+        expected_version=1,
+        changes=[{"op": "edit", "id": ids["A1"], "text": A1_NEW}],
+    )
+    return sid, ids
+
+
+def stored_text(settings: Settings, sid: str) -> str:
+    return SessionStore(settings.store_path()).get(sid).source_markdown
+
+
+def test_add_refuses_an_edit_and_change_refuses_a_confirm(wire):
+    created = wire.create()
+    sid, ids = created["summary"]["session_id"], created["created"]
+    edit = {"op": "edit", "id": ids["A1"], "text": A1_NEW}
+    refused = wire.call("add_to_writing_graph", session_id=sid, expected_version=1, changes=[edit])
+    assert refused["isError"] is True
+    confirm = {"op": "confirm", "id": ids["A1"]}
+    refused = wire.call(
+        "change_writing_graph", session_id=sid, expected_version=1, changes=[confirm]
+    )
+    assert refused["isError"] is True
+    # Neither refusal changed the graph; the same edit goes through the tool that allows it.
+    assert wire.ok("board_load", session_id=sid)["structuredContent"]["version"] == 1
+    done = wire.ok("change_writing_graph", session_id=sid, expected_version=1, changes=[edit])
+    assert done["structuredContent"]["summary"]["version"] == 2
+    assert done["structuredContent"]["out_of_date"] == ["Paragraph 2 of 5"]
+    assert text(done) == E2_EDITED_TEXT.replace("Graph saved", "Graph changed")
+
+
+def test_add_to_the_graph_adds_a_point_with_its_evidence_in_one_set(wire):
+    sid = wire.create()["summary"]["session_id"]
+    main = next(
+        n["id"]
+        for n in wire.ok("board_load", session_id=sid)["structuredContent"]["graph"]["nodes"]
+        if n["kind"] == "main_point"
+    )
+    result = wire.ok(
+        "add_to_writing_graph",
+        session_id=sid,
+        expected_version=1,
+        changes=[
+            {
+                "op": "add_point",
+                "ref": "D",
+                "text": "Finance can sign off in time.",
+                "parent": main,
+            },
+            {"op": "add_evidence", "text": "Finance signs off on 21 December.", "supports": ["D"]},
+        ],
+    )
+    created = result["structuredContent"]
+    assert created["summary"]["version"] == 2 and created["issues"] == []
+    assert len(created["summary"]["points"]) == 4
+    assert text(result).startswith("Added to the graph, version 2.")
+
+
+def test_an_invented_quote_is_kept_unconfirmed_with_its_reason(wire):
+    created = wire.create()
+    sid, ids = created["summary"]["session_id"], created["created"]
+    result = wire.ok(
+        "add_to_writing_graph",
+        session_id=sid,
+        expected_version=1,
+        changes=[
+            {
+                "op": "add_evidence",
+                "ref": "C2",
+                "text": "Customers were told in November.",
+                "supports": [ids["C"]],
+                "quote": {"source": ids["notes"], "exact": "customers were told in November"},
+            }
+        ],
+    )["structuredContent"]
+    assert result["summary"]["version"] == 2
+    assert [i["code"] for i in result["issues"]] == ["quote_not_found"]
+    view = wire.ok("board_load", session_id=sid)["structuredContent"]
+    node = next(n for n in view["graph"]["nodes"] if n["id"] == result["created"]["C2"])
+    assert node["basis"] == "unconfirmed"
+
+
+def test_get_writing_graph_reads_the_parts_asked_for(wire):
+    sid = wire.create()["summary"]["session_id"]
+    default = wire.ok("get_writing_graph", session_id=sid)["structuredContent"]
+    assert default["outline"] is not None and default["findings"] is not None
+    assert default["graph"] is None and default["draft"] is None and default["brief"] is None
+    assert default["draft_with_sources"] is None
+    refused = wire.call("get_writing_graph", session_id=sid, include=["everything"])
+    assert refused["isError"] is True
+
+
+def test_the_brief_lists_what_needs_writing_and_no_source_text(wire):
+    created = wire.create()
+    sid, ids = created["summary"]["session_id"], created["created"]
+    result = wire.ok("get_writing_graph", session_id=sid, include=["brief", "graph"])
+    read = result["structuredContent"]
+    # Right after create every body paragraph is still in plain wording, so all five need writing.
+    assert len(read["brief"]["paragraphs"]) == 5
+    assert f"p_{ids['A']}" in [p["id"] for p in read["brief"]["paragraphs"]]
+    notes = next(src for src in read["graph"]["sources"] if src["id"] == ids["notes"])
+    assert notes["label"] == "Cutover notes" and notes["text"] == ""
+    assert "Atlas cutover notes, 7 December" not in json.dumps(read)
+    assert "Atlas cutover notes, 7 December" not in text(result)
+
+
+def test_submit_draft_accepts_a_clean_rewrite_as_the_hosts(wire, settings):
+    sid, ids = edited_email(wire)
+    before = brief_of(wire, sid)
+    assert f"p_{ids['A']}" in [p["id"] for p in before["paragraphs"]]
+
+    sent = wire.ok("submit_draft", session_id=sid, expected_version=2, paragraphs=[rewrite_a(ids)])
+    result = sent["structuredContent"]
+    assert result["update"]["changed"] == [f"p_{ids['A']}"]
+    assert result["update"]["rejected"] == []
+    assert result["text"].count("The billing data is not ready for the 14 January cutover.") == 1
+    assert (
+        "In the 4 December test, 11 of 38 merchant accounts failed reconciliation."
+        in result["text"]
+    )
+    assert stored_text(settings, sid) == result["text"]
+
+    draft = wire.ok("get_writing_graph", session_id=sid, include=["draft"])["structuredContent"][
+        "draft"
+    ]
+    writers = {p["id"]: p["writer"] for p in draft["paragraphs"]}
+    assert writers[f"p_{ids['A']}"] == "host"
+    # What the host wrote is no longer waiting: the brief now lists four paragraphs.
+    after = brief_of(wire, sid)
+    assert f"p_{ids['A']}" not in [p["id"] for p in after["paragraphs"]]
+    assert len(after["paragraphs"]) == len(before["paragraphs"]) - 1
+    # The host's paragraph is a saved version of its own, made by the model's call.
+    newest = wire.ok("get_writing_graph_history", session_id=sid)["structuredContent"]["entries"][0]
+    assert (newest["seq"], newest["cause"], newest["channel"]) == (3, "draft", "model")
+
+
+def test_submit_draft_rejects_a_number_the_graph_does_not_back(wire, settings):
+    sid, ids = edited_email(wire)
+    before_text = stored_text(settings, sid)
+    before = wire.ok("get_writing_graph", session_id=sid, include=["draft"])["structuredContent"][
+        "draft"
+    ]
+
+    sent = wire.ok(
+        "submit_draft",
+        session_id=sid,
+        expected_version=2,
+        paragraphs=[rewrite_a(ids, extra=" and 12 more were flagged")],
+    )
+    update = sent["structuredContent"]["update"]
+    assert update["changed"] == []
+    (rejected,) = update["rejected"]
+    assert rejected["id"] == f"p_{ids['A']}"
+    assert [e["code"] for e in rejected["errors"]] == ["number_not_backed"]
+    assert "12" in rejected["errors"][0]["message"]
+    # The stored text, the revision and the history are what they were.
+    assert stored_text(settings, sid) == before_text
+    after = wire.ok("get_writing_graph", session_id=sid, include=["draft"])["structuredContent"][
+        "draft"
+    ]
+    assert after["revision_id"] == before["revision_id"]
+    entries = wire.ok("get_writing_graph_history", session_id=sid)["structuredContent"]["entries"]
+    assert [e["seq"] for e in entries] == [2, 1]
+
+
+def test_submit_draft_takes_the_good_paragraph_and_refuses_the_rest(wire, settings):
+    sid, ids = edited_email(wire)
+    stale = wire.ok("get_writing_graph", session_id=sid, include=["draft"])["structuredContent"][
+        "draft"
+    ]
+    greeting = next(p for p in stale["paragraphs"] if p["id"] == "p_greeting")
+    sent = wire.ok(
+        "submit_draft",
+        session_id=sid,
+        expected_version=2,
+        paragraphs=[
+            rewrite_a(ids),
+            {"id": "p_greeting", "sentences": []},
+        ],
+    )["structuredContent"]["update"]
+    assert sent["changed"] == [f"p_{ids['A']}"]
+    (rejected,) = sent["rejected"]
+    assert rejected["id"] == "p_greeting"
+    assert [e["code"] for e in rejected["errors"]] == ["unknown_paragraph"]
+    assert greeting["writer"] != "host"
+    assert stored_text(settings, sid).startswith(GREETING)
+
+    # Paragraph 2 is now up to date and in the host's words: it is not asked for again.
+    again = wire.ok(
+        "submit_draft", session_id=sid, expected_version=2, paragraphs=[rewrite_a(ids)]
+    )["structuredContent"]["update"]
+    assert again["changed"] == []
+    assert [e["code"] for r in again["rejected"] for e in r["errors"]] == ["unknown_paragraph"]
+
+
+def test_submit_draft_refuses_a_stale_version_and_an_unknown_session(wire, settings):
+    sid, ids = edited_email(wire)
+    stale = wire.call(
+        "submit_draft", session_id=sid, expected_version=1, paragraphs=[rewrite_a(ids)]
+    )
+    assert stale["isError"] is True and "version_conflict: expected 1, current 2" in text(stale)
+    unknown = wire.call(
+        "submit_draft", session_id="wg_" + "a" * 22, expected_version=1, paragraphs=[]
+    )
+    assert "unknown_session: " in text(unknown)
+    assert stored_text(settings, sid) == E1_DRAFT
+
+
+def test_trace_sentence_by_text_returns_the_quote_and_its_source(wire):
+    sid, ids = edited_email(wire)
+    wire.ok("update_draft", session_id=sid, expected_version=2)
+    result = wire.ok("trace_sentence", session_id=sid, text="11 of 38")
+    trace = result["structuredContent"]
+    assert trace["paragraph"] == "Paragraph 2 of 5"
+    assert trace["node"]["id"] == ids["A"]
+    (evidence,) = trace["evidence"]
+    assert evidence["id"] == ids["A1"] and evidence["basis"] == "quoted"
+    assert evidence["quote"]["exact"] == "11 of 38 merchant accounts still fail reconciliation"
+    assert evidence["quote"]["source_label"] == "Cutover notes"
+    assert "Cutover notes" in text(result) and "11 of 38 merchant accounts still fail" in text(
+        result
+    )
+
+    by_id = wire.ok("trace_sentence", session_id=sid, sentence_id=trace["sentence_id"])
+    assert by_id["structuredContent"] == trace
+    nothing = wire.call("trace_sentence", session_id=sid)
+    assert nothing["isError"] is True and "sentence_not_found: " in text(nothing)
+    missing = wire.call("trace_sentence", session_id=sid, text="no such words")
+    assert "sentence_not_found: " in text(missing)
+
+
+def test_history_over_the_wire_compare_restore_and_name(wire, settings):
+    sid, ids = edited_email(wire)
+    wire.ok("update_draft", session_id=sid, expected_version=2)
+
+    history = wire.ok("get_writing_graph_history", session_id=sid, compare_from=1)
+    read = history["structuredContent"]
+    assert read["current_seq"] == 3
+    assert [(e["seq"], e["cause"]) for e in read["entries"]] == [
+        (3, "draft"),
+        (2, "change"),
+        (1, "create"),
+    ]
+    changed = [p for p in read["compare"]["paragraphs"] if p["change"] != "unchanged"]
+    assert [(p["paragraph_id"], p["change"]) for p in changed] == [(f"p_{ids['A']}", "rewritten")]
+    assert "Paragraph 2 of 5" in text(history)
+
+    restored = wire.ok("restore_writing_graph", session_id=sid, expected_version=2, seq=1)
+    result = restored["structuredContent"]
+    assert result["text"] == E1_DRAFT and stored_text(settings, sid) == E1_DRAFT
+    assert result["summary"]["version"] == 3
+    assert result["update"]["changed"] == [f"p_{ids['A']}"]
+
+    named = wire.ok(
+        "name_writing_graph_version", session_id=sid, seq=1, label="Before the new test run"
+    )
+    entries = {e["seq"]: e for e in named["structuredContent"]["entries"]}
+    assert entries[1]["label"] == "Before the new test run"
+    assert entries[4]["cause"] == "restore" and entries[4]["restored_from"] == 1
+    assert "Before the new test run" in text(named)
+
+
+def test_history_tools_refuse_what_cannot_be_done(wire):
+    sid, _ = edited_email(wire)
+    unknown = wire.call("get_writing_graph_history", session_id=sid, compare_from=9)
+    assert unknown["isError"] is True and "unknown_checkpoint: " in text(unknown)
+    stale = wire.call("restore_writing_graph", session_id=sid, expected_version=1, seq=1)
+    assert "version_conflict: expected 1, current 2" in text(stale)
+    current = wire.call("restore_writing_graph", session_id=sid, expected_version=2, seq=2)
+    assert "already_current: " in text(current)
+    gone = wire.call("name_writing_graph_version", session_id=sid, seq=7, label="x")
+    assert "unknown_checkpoint: " in text(gone)
+
+
+def test_get_with_sources_returns_the_numbered_draft(wire, settings):
+    sid = wire.create()["summary"]["session_id"]
+    result = wire.ok("get_writing_graph", session_id=sid, include=["draft_with_sources"])
+    numbered = result["structuredContent"]["draft_with_sources"]
+    session = SessionStore(settings.store_path()).get(sid)
+    assert numbered == draft_with_sources(session.graph_draft, session.graph)
+    assert numbered.endswith("\n".join(E1_SOURCES))
+    assert "Cutover notes" in numbered and "[1]" in numbered
 
 
 # Errors

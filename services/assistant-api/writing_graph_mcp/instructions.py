@@ -14,5 +14,6 @@ After any change, call open_writing_graph so the writer sees it. Do not describe
 "Shorter" or "more direct" is set_style on the document or the node; do not cut their points.
 To write, read the brief (get_writing_graph with include ["brief"]) and follow its rules exactly.
 Send paragraphs with submit_draft; keep each [missing: ...] placeholder and every number unchanged.
+If submit_draft rejects a paragraph, fix what the error says and send it once; if it fails again, call update_draft.
 Do not paste the draft into the conversation unless they ask. It is on the board.
 """

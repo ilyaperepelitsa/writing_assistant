@@ -13,7 +13,7 @@ from typing import Any, Literal, get_args
 
 from pydantic import Field
 
-from assistant_api.graph.compose import Composer, build_brief
+from assistant_api.graph.compose import ComposedParagraph, Composer, build_brief
 from assistant_api.graph import draft as _draft
 from assistant_api.graph import history as _history
 from assistant_api.graph.draft import DraftUpdate, NodeTrace, SentenceTrace, regenerate
@@ -359,6 +359,49 @@ async def update_draft(
     if graph.version != expected_version:
         raise _conflict(expected_version, graph.version)
     draft, update = await regenerate(graph, session.graph_draft, scope, composer)
+    return _save_draft(store, session_id, session, graph, expected_version, draft, update)
+
+
+async def submit_draft(
+    session_id: str,
+    expected_version: int,
+    paragraphs: Sequence[ComposedParagraph],
+    *,
+    store: SessionStore | None = None,
+) -> DraftResult:
+    """Store the paragraphs the host wrote for the ones that need writing (3.3).
+
+    A paragraph with any validator error is refused whole and the others are taken. When nothing is
+    taken, nothing is saved: the text, the revision and the history stay as they were.
+    """
+    store = _store(store)
+    session = _load(store, session_id)
+    graph = _graph_of(session)
+    if graph.version != expected_version:
+        raise _conflict(expected_version, graph.version)
+    draft, update = await _draft.accept_submitted(graph, session.graph_draft, paragraphs)
+    if not update.changed:
+        return DraftResult(
+            summary=build_summary(session_id, graph, session.graph_draft),
+            update=update,
+            text=session.source_markdown,
+        )
+    return _save_draft(
+        store, session_id, session, graph, expected_version, draft, update, channel="model"
+    )
+
+
+def _save_draft(
+    store: SessionStore,
+    session_id: str,
+    session: WritingSession,
+    graph: WritingGraph,
+    expected_version: int,
+    draft: GraphDraft,
+    update: DraftUpdate,
+    channel: _history.HistoryChannel = "server",
+) -> DraftResult:
+    """Store a draft made from `session`'s graph, unless the graph or the draft moved meanwhile."""
 
     def save(current: WritingSession | None) -> WritingSession:
         stored = _graph_of(current)
@@ -378,7 +421,7 @@ async def update_draft(
         current.graph_draft = draft
         current.content_plan = outline_to_content_plan(build_outline(stored))
         if changed:
-            _history.record(store.path.parent, current, cause="draft", channel="server")
+            _history.record(store.path.parent, current, cause="draft", channel=channel)
         return current
 
     saved = store.update_session(session_id, save)

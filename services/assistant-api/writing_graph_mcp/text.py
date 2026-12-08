@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from assistant_api.graph.draft import DraftUpdate
+from assistant_api.graph.draft import DraftUpdate, SentenceTrace
 from assistant_api.graph.findings import Finding
-from assistant_api.graph.models import WritingGraph
-from assistant_api.graph.views import GraphSummary
+from assistant_api.graph.history import HistoryRead
+from assistant_api.graph.models import Issue, WritingGraph
+from assistant_api.graph.views import GraphRead, GraphSummary
 
 _WORDS = "no one two three four five six seven eight nine ten eleven twelve".split()
 
@@ -98,3 +99,98 @@ def describe_update(update: DraftUpdate) -> str:
     if update.removed:
         text += f", {len(update.removed)} removed"
     return text + "."
+
+
+def with_issues(text: str, issues: Sequence[Issue]) -> str:
+    """The problems a change set went through with (a quote that was not found), said in words so
+    the model can fix them: the set was saved, the quoted detail is kept unconfirmed."""
+    if not issues:
+        return text
+    shown = " ".join(issue.message for issue in issues[:3])
+    more = len(issues) - 3
+    tail = f" And {more} more." if more > 0 else ""
+    return f"{text} Check: {shown}{tail}"
+
+
+def describe_read(read: GraphRead, missing: Sequence[str]) -> str:
+    """'Graph read, version 2.' and the summary, and how much of the draft still needs writing."""
+    text = describe(read.summary, missing, "Graph read")
+    if read.brief is not None:
+        n = len(read.brief.paragraphs)
+        if n:
+            text += f" {_cap(_n(n))} {_plural(n, 'paragraph needs', 'paragraphs need')} writing."
+        else:
+            text += " No paragraph needs writing."
+    return text
+
+
+def describe_submit(update: DraftUpdate) -> str:
+    """What was taken and, for each paragraph that was not, the reasons, so one fix can be sent."""
+    taken = len(update.changed)
+    text = (
+        f"Draft checked. {taken} {_plural(taken, 'paragraph', 'paragraphs')} accepted, "
+        f"{len(update.kept)} unchanged."
+    )
+    if not update.rejected:
+        return text
+    n = len(update.rejected)
+    text += f" {n} {_plural(n, 'paragraph', 'paragraphs')} rejected and left as {_plural(n, 'it was', 'they were')}:"
+    for rejected in update.rejected:
+        reasons = "; ".join(f"{e.code} ({e.message})" for e in rejected.errors[:3])
+        text += f" {rejected.id}: {reasons}."
+    return text
+
+
+def describe_trace(trace: SentenceTrace) -> str:
+    """The sentence, what it says in the graph, and what backs it, with each quote in its source."""
+    text = f'{trace.paragraph}: "{trace.sentence}"'
+    if trace.node is not None:
+        text += f' It says "{trace.node.text}" ({trace.node.becomes}).'
+    for e in trace.evidence:
+        text += f' Backed by "{e.text}" ({e.basis})'
+        if e.quote is not None:
+            text += f', quoting "{e.quote.exact}" from {e.quote.source_label}'
+        text += "."
+    if trace.requirements:
+        text += f" Answers: {'; '.join(trace.requirements)}."
+    if trace.gaps:
+        text += f" Still missing: {'; '.join(trace.gaps)}."
+    if trace.added_words:
+        text += f" Words the graph does not hold: {', '.join(trace.added_words)}."
+    if trace.note:
+        text += f" {trace.note}"
+    if trace.node is None and not trace.evidence:
+        text += " Nothing in the graph backs it."
+    return text
+
+
+def describe_history(read: HistoryRead) -> str:
+    """The newest version, or what changed between the two compared."""
+    if read.compare is not None:
+        c = read.compare
+        text = f"History read. Version {c.from_seq} compared with version {c.to_seq}: {c.summary}"
+        changed = [f"{p.label} {p.change}" for p in c.paragraphs if p.change != "unchanged"]
+        if changed:
+            text += f" Draft: {', '.join(changed)}."
+        return text
+    n = len(read.entries)
+    text = f"History read. {_cap(_n(n))} saved {_plural(n, 'version', 'versions')}"
+    if read.entries:
+        newest = read.entries[0]
+        text += f"; the newest is version {newest.seq}: {newest.summary}"
+    else:
+        text += "."
+    return text
+
+
+def describe_restore(seq: int, update: DraftUpdate, version: int) -> str:
+    n = len(update.changed)
+    return (
+        f"Restored version {seq} as graph version {version}. "
+        f"{_cap(_n(n))} {_plural(n, 'paragraph', 'paragraphs')} of the draft changed."
+    )
+
+
+def describe_named(seq: int, label: str) -> str:
+    label = label.strip()
+    return f'Named version {seq} "{label}".' if label else f"Removed the name of version {seq}."

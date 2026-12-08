@@ -153,6 +153,19 @@ class PlainComposer:
         return out
 
 
+class HandedComposer:
+    """The paragraphs the host wrote itself, handed over as they are. It composes nothing: the one
+    validator checks them like any other writer's (3.3)."""
+
+    name: Literal["host"] = "host"
+
+    def __init__(self, paragraphs: Sequence[ComposedParagraph]) -> None:
+        self.paragraphs = list(paragraphs)
+
+    async def compose(self, brief: WritingBrief) -> list[ComposedParagraph]:
+        return list(self.paragraphs)
+
+
 def sentence_material(paragraph: OutlineParagraph, sentence: ComposedSentence) -> list[str]:
     """What a sentence may rest on: its unit's text, the requirements the unit answers, and the
     text and quote of each piece of evidence it links (and its own quote, for evidence)."""

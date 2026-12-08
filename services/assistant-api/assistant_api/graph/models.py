@@ -260,6 +260,17 @@ Change = Annotated[
     Field(discriminator="op"),
 ]
 
+# The model's two writing tools take narrower unions than the board does (4.4, D-6): one only
+# adds, the other only reshapes, and neither can say "confirm", which is the writer's alone.
+AddChange = Annotated[
+    AddSource | AddPoint | AddEvidence | AddRequirement | AddGap | Connect,
+    Field(discriminator="op"),
+]
+EditChange = Annotated[
+    Edit | SetStyle | Move | FillGap | Remove | Disconnect | SetDocument,
+    Field(discriminator="op"),
+]
+
 
 class Issue(_Strict):
     """A non-fatal problem with one change: the set still went through."""
