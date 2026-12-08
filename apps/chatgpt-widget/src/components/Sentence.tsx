@@ -6,6 +6,8 @@ type Props = {
   selected: boolean;
   onSelect: (id: string) => void;
   onGo: (gapId: string) => void;
+  /** Underline the words the writer added that no part of the graph holds (3.4). */
+  showAdded?: boolean;
 };
 
 type Run = { kind: "words"; parts: DraftPart[] } | { kind: "pill"; gapId: string; label: string };
@@ -30,7 +32,7 @@ function runsOf(parts: DraftPart[]): Run[] {
 // came from. A span with a button role, not a button element: a real button is drawn as an
 // inline block and does not wrap across lines (checked in Chromium), and a target inside a
 // line of text is exempt from the 44 px minimum (WCAG 2.5.8).
-export function Sentence({ sentence, selected, onSelect, onGo }: Props) {
+export function Sentence({ sentence, selected, onSelect, onGo, showAdded = false }: Props) {
   const runs = runsOf(sentence.parts);
   const first = runs.findIndex((run) => run.kind === "words");
   const choose = () => onSelect(sentence.id);
@@ -61,6 +63,10 @@ export function Sentence({ sentence, selected, onSelect, onGo }: Props) {
             {run.parts.map((part, j) =>
               part.kind === "link" ? (
                 <span key={j} className="wg-link" data-wg-link={part.evidenceId}>
+                  {part.text}
+                </span>
+              ) : part.kind === "added" && showAdded ? (
+                <span key={j} className="wg-added" data-wg-added>
                   {part.text}
                 </span>
               ) : (

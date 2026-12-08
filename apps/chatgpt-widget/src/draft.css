@@ -88,14 +88,20 @@
 
 .wg-draft-tools {
   display: flex;
-  gap: var(--wg-space-3);
+  flex-wrap: wrap;
+  gap: var(--wg-space-2) var(--wg-space-3);
   align-items: center;
-  justify-content: space-between;
 }
 
+/* Copy draft stays at the right edge, the two toggles at the left. */
+.wg-draft-tools > :last-child {
+  margin-inline-start: auto;
+}
+
+/* One line is always reserved, so a message appearing or going moves nothing. */
 .wg-draft-status {
-  flex: 1;
-  margin: 0;
+  min-height: 1.4em;
+  margin: var(--wg-space-2) 0 0;
   color: var(--wg-ink-2);
   font-size: var(--wg-text-sm);
 }
@@ -402,4 +408,29 @@
   .wg-traceline {
     display: none;
   }
+}
+
+/* "Show changes": what the last update took out and what it put in (5.8). */
+.wg-diff-removed {
+  color: var(--wg-ink-3);
+  text-decoration: line-through;
+}
+
+.wg-diff-added {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* "Show words not in your graph": words the writer added (3.4). A wavy line, so it is not the
+   solid line of a backed phrase, the dotted one of a bare sentence or the dashed one of a lost link. */
+.wg-added {
+  text-decoration: underline wavy var(--wg-ink-2);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+/* A bar of the rhythm strip is being pointed at or has the keyboard: its sentence is marked. */
+.wg-sentence[data-peek] {
+  background: var(--wg-surface-2);
 }

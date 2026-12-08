@@ -16,6 +16,8 @@ import type {
   SupportCount,
 } from "@writing-assistant/contracts";
 import { DOC_TYPE_NAMES, EVIDENCE_FROM, NAMES, NOTICES, REFUSED, REQUIREMENT_COPY, TRACE_NOTES, plural } from "../copy";
+import { type DiffRun, diffText } from "../lib/diff";
+import { codePointLength, sliceByCodePoints } from "../lib/offsets";
 import type { PendingEdit } from "./reducer";
 
 export type CardAction = "copy" | "update" | "write";
@@ -499,7 +501,9 @@ export function trace(view: BoardView, sentenceId: string): SentenceTrace | null
 export type DraftPart =
   | { kind: "text"; text: string }
   | { kind: "link"; evidenceId: string; text: string }
-  | { kind: "pill"; gapId: string; label: string; text: string };
+  | { kind: "pill"; gapId: string; label: string; text: string }
+  /** Words the writer added that no part of the graph holds (3.4). Shown only on request. */
+  | { kind: "added"; text: string };
 
 /** backed: some words rest on evidence; plain: the point's own claim; bare: nothing behind it. */
 export type SentenceState = "backed" | "plain" | "bare" | "fixed" | "lost";
@@ -530,7 +534,13 @@ type RowBase = {
 };
 
 export type DraftRow =
-  | (RowBase & { kind: "paragraph"; pieces: DraftPiece[]; sentences: SentenceRow[] })
+  | (RowBase & {
+      kind: "paragraph";
+      pieces: DraftPiece[];
+      sentences: SentenceRow[];
+      /** What the last update changed in this paragraph, word by word; null when it kept it. */
+      diff: DiffRun[] | null;
+    })
   | (RowBase & { kind: "new"; text: string });
 
 const MISSING = /\[missing: ([^\]]+)\]/g;
@@ -564,6 +574,10 @@ function sentenceRow(view: BoardView, sentence: DraftSentence): SentenceRow {
       end: match.index + match[0].length,
       part: { kind: "pill", gapId: gap.id, label: gap.label, text: match[0] },
     });
+  }
+  for (const [from, to] of sentence.added) {
+    if (from < 0 || to > text.length || to <= from) continue;
+    ranges.push({ start: from, end: to, part: { kind: "added", text: text.slice(from, to) } });
   }
   ranges.sort((a, b) => a.start - b.start);
 
@@ -642,8 +656,21 @@ export function draftRows(view: BoardView, changed: string[]): DraftRow[] {
       at = sentence.selector.char_end;
     });
     if (at < written.char_end) pieces.push({ kind: "space", text: draft.text.slice(at, written.char_end) });
-    return { ...base, kind: "paragraph", pieces, sentences };
+    const old = draft.previous[id];
+    const text = draft.text.slice(written.char_start, written.char_end);
+    const runs = old === undefined || old === text ? null : diffText(old, text);
+    return { ...base, kind: "paragraph", pieces, sentences, diff: runs };
   });
+}
+
+/**
+ * What the draft will weigh after an update, for the length bar's tick (5.9): the outline's count,
+ * and only while the draft is out of date. A reordered draft has the same words, and none
+ * written has nothing to compare with.
+ */
+export function plannedWords(view: BoardView): number | null {
+  if (!view.draft || view.draft_status.overall !== "out_of_date") return null;
+  return view.outline.planned_words;
 }
 
 export type UpdateButton = {
@@ -687,7 +714,13 @@ export function updateNotice(update: DraftUpdate, view: BoardView): string {
 }
 
 /** A stretch of a source: plain, or the words one piece of evidence quotes. */
-export type SourceSegment = { text: string; evidenceId: string | null; active: boolean };
+export type SourceSegment = {
+  text: string;
+  evidenceId: string | null;
+  active: boolean;
+  /** The code point of the whole source at which this segment starts. */
+  start: number;
+};
 
 /**
  * A source's whole text in order, with each quoted span set apart. `active` marks the spans of the
@@ -696,26 +729,38 @@ export type SourceSegment = { text: string; evidenceId: string | null; active: b
 export function sourceSegments(view: BoardView, sourceId: string, active: string[]): SourceSegment[] {
   const source = view.graph.sources.find((s) => s.id === sourceId);
   if (!source) return [];
+  const total = codePointLength(source.text);
   const spans = view.graph.nodes
     .flatMap((n) => (n.quote && n.quote.source_id === sourceId ? [{ id: n.id, ...n.quote }] : []))
-    .filter((q) => q.char_start >= 0 && q.char_end > q.char_start && q.char_end <= source.text.length)
+    .filter((q) => q.char_start >= 0 && q.char_end > q.char_start && q.char_end <= total)
     .sort((a, b) => a.char_start - b.char_start);
   const segments: SourceSegment[] = [];
   let cursor = 0;
   for (const span of spans) {
     if (span.char_start < cursor) continue;
     if (span.char_start > cursor) {
-      segments.push({ text: source.text.slice(cursor, span.char_start), evidenceId: null, active: false });
+      segments.push({
+        text: sliceByCodePoints(source.text, cursor, span.char_start),
+        evidenceId: null,
+        active: false,
+        start: cursor,
+      });
     }
     segments.push({
-      text: source.text.slice(span.char_start, span.char_end),
+      text: sliceByCodePoints(source.text, span.char_start, span.char_end),
       evidenceId: span.id,
       active: active.includes(span.id),
+      start: span.char_start,
     });
     cursor = span.char_end;
   }
-  if (cursor < source.text.length) {
-    segments.push({ text: source.text.slice(cursor), evidenceId: null, active: false });
+  if (cursor < total) {
+    segments.push({
+      text: sliceByCodePoints(source.text, cursor, total),
+      evidenceId: null,
+      active: false,
+      start: cursor,
+    });
   }
   return segments;
 }

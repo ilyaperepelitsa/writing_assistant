@@ -91,3 +91,86 @@
     grid-row: 2;
   }
 }
+
+/* The rhythm strip (5.9): a bar for each sentence, 6 px wide with a 2 px gap and 8 px between
+   paragraphs, in a strip 44 px high. The band a paragraph's sentences should fall in is the
+   pale block behind its bars. */
+.wg-rhythm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wg-space-2) var(--wg-space-3);
+  align-items: flex-end;
+  margin-top: var(--wg-space-3);
+}
+
+.wg-rhythm-strip {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: flex-end;
+  max-width: 100%;
+  border-radius: 2px;
+}
+
+.wg-rhythm-group {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 100%;
+}
+
+.wg-rhythm-band {
+  position: absolute;
+  right: 0;
+  left: 0;
+  background: var(--wg-surface-2);
+}
+
+.wg-rhythm-slot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 6px;
+  height: 100%;
+  cursor: pointer;
+}
+
+.wg-rhythm-bar {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  background: var(--wg-ink-2);
+}
+
+.wg-rhythm-slot[data-hollow] .wg-rhythm-bar {
+  border: 1.5px solid var(--wg-ink);
+  background: transparent;
+}
+
+.wg-rhythm-slot[data-selected] .wg-rhythm-bar {
+  background: var(--wg-ink);
+}
+
+.wg-rhythm-slot[data-selected][data-hollow] .wg-rhythm-bar {
+  background: transparent;
+  outline: 2px solid var(--wg-ink);
+}
+
+.wg-rhythm-slot[data-active]::after {
+  position: absolute;
+  right: -2px;
+  bottom: -3px;
+  left: -2px;
+  height: 2px;
+  background: var(--wg-ink);
+  content: "";
+}
+
+.wg-rhythm-words {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+}

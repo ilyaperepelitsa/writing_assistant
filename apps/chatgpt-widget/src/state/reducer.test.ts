@@ -252,3 +252,26 @@ describe("the draft pane's state (5.6)", () => {
     expect(state.ui.sources).toBe(false);
   });
 });
+
+describe("the draft's two views of the words (5.8, 3.4)", () => {
+  it("starts with both off", () => {
+    const { ui } = initialState(HOST);
+    expect(ui.showChanges).toBe(false);
+    expect(ui.showAdded).toBe(false);
+  });
+
+  it("turns each on and off by itself", () => {
+    let state = reducer(initialState(HOST), { type: "show", what: "changes", on: true });
+    expect([state.ui.showChanges, state.ui.showAdded]).toEqual([true, false]);
+    state = reducer(state, { type: "show", what: "added", on: true });
+    expect([state.ui.showChanges, state.ui.showAdded]).toEqual([true, true]);
+    state = reducer(state, { type: "show", what: "changes", on: false });
+    expect([state.ui.showChanges, state.ui.showAdded]).toEqual([false, true]);
+  });
+
+  it("keeps them on through the next board, which is the writer's choice and not the server's", () => {
+    let state = reducer(initialState(HOST), { type: "show", what: "changes", on: true });
+    state = reducer(state, { type: "board", view: view(2) });
+    expect(state.ui.showChanges).toBe(true);
+  });
+});

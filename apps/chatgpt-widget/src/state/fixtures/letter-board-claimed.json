@@ -5,7 +5,7 @@
       {
         "char_end": 20,
         "char_start": 0,
-        "composed_at": "2026-12-08T18:22:24.246718+00:00",
+        "composed_at": "2026-12-08T18:43:12.208409+00:00",
         "fingerprint": "0f2e67a12222ad11b7f38564909559d5646836294828d57276359ebe0e3d1f3f",
         "id": "p_greeting",
         "owner_id": null,
@@ -25,7 +25,7 @@
               "kind": "sentence",
               "paragraph_id": "p_greeting",
               "prefix": "",
-              "revision_id": "rev_f4968340899c",
+              "revision_id": "rev_89c4f58e855a",
               "sentence_id": "p_greeting.s1",
               "suffix": "\n\nI am a strong fit for the Seni"
             },
@@ -38,30 +38,30 @@
       {
         "char_end": 113,
         "char_start": 22,
-        "composed_at": "2026-12-08T18:22:24.246718+00:00",
-        "fingerprint": "b7f05c99be591f10aec225bfe07c8ed78948ccc4d8ab332a3bab05632430c5dd",
-        "id": "p_mp_d045922da429",
-        "owner_id": "mp_d045922da429",
+        "composed_at": "2026-12-08T18:43:12.208409+00:00",
+        "fingerprint": "4ed11d49188c997f96875d125ea9e07eb9ff4380551db68b5a45957505d007a7",
+        "id": "p_mp_938f2942e71b",
+        "owner_id": "mp_938f2942e71b",
         "role": "opening",
         "sentences": [
           {
             "added": [],
-            "id": "p_mp_d045922da429.s1",
+            "id": "p_mp_938f2942e71b.s1",
             "link_lost": false,
             "links": [],
-            "node_id": "mp_d045922da429",
+            "node_id": "mp_938f2942e71b",
             "placeholders": [
-              "gap_429be14f6fb1"
+              "gap_11ca9df91ee5"
             ],
             "selector": {
               "char_end": 113,
               "char_start": 22,
               "exact": "I am a strong fit for the Senior Data Engineer role at Halden Energy [missing: why Halden].",
               "kind": "sentence",
-              "paragraph_id": "p_mp_d045922da429",
+              "paragraph_id": "p_mp_938f2942e71b",
               "prefix": "Dear Hiring Manager,\n\n",
-              "revision_id": "rev_f4968340899c",
-              "sentence_id": "p_mp_d045922da429.s1",
+              "revision_id": "rev_89c4f58e855a",
+              "sentence_id": "p_mp_938f2942e71b.s1",
               "suffix": "\n\nI have spent seven years build"
             },
             "words": 17
@@ -73,55 +73,55 @@
       {
         "char_end": 239,
         "char_start": 115,
-        "composed_at": "2026-12-08T18:22:24.246718+00:00",
-        "fingerprint": "627f3855766285288b294aa32dcfe5bffa8560d33cd995d39f6c3d1ba26c5f61",
-        "id": "p_pt_e7f4e38d790f",
-        "owner_id": "pt_e7f4e38d790f",
+        "composed_at": "2026-12-08T18:43:12.208409+00:00",
+        "fingerprint": "9ec3258ca1764e79ef5b29db9f3d3fb913df49f30d40448e8b7c571fb4f5e985",
+        "id": "p_pt_ca27a90713a2",
+        "owner_id": "pt_ca27a90713a2",
         "role": "body",
         "sentences": [
           {
             "added": [],
-            "id": "p_pt_e7f4e38d790f.s1",
+            "id": "p_pt_ca27a90713a2.s1",
             "link_lost": false,
             "links": [],
-            "node_id": "pt_e7f4e38d790f",
+            "node_id": "pt_ca27a90713a2",
             "placeholders": [],
             "selector": {
               "char_end": 175,
               "char_start": 115,
               "exact": "I have spent seven years building production data pipelines.",
               "kind": "sentence",
-              "paragraph_id": "p_pt_e7f4e38d790f",
+              "paragraph_id": "p_pt_ca27a90713a2",
               "prefix": " Energy [missing: why Halden].\n\n",
-              "revision_id": "rev_f4968340899c",
-              "sentence_id": "p_pt_e7f4e38d790f.s1",
+              "revision_id": "rev_89c4f58e855a",
+              "sentence_id": "p_pt_ca27a90713a2.s1",
               "suffix": " I have been a data engineer at "
             },
             "words": 9
           },
           {
             "added": [],
-            "id": "p_pt_e7f4e38d790f.s2",
+            "id": "p_pt_ca27a90713a2.s2",
             "link_lost": false,
             "links": [
               {
                 "char_end": 238,
                 "char_start": 176,
-                "evidence_id": "ev_abcd6a9bcbce",
+                "evidence_id": "ev_a7c9f0ada4a2",
                 "phrase": "I have been a data engineer at Brightline Logistics since 2019"
               }
             ],
-            "node_id": "ev_abcd6a9bcbce",
+            "node_id": "ev_a7c9f0ada4a2",
             "placeholders": [],
             "selector": {
               "char_end": 239,
               "char_start": 176,
               "exact": "I have been a data engineer at Brightline Logistics since 2019.",
               "kind": "sentence",
-              "paragraph_id": "p_pt_e7f4e38d790f",
+              "paragraph_id": "p_pt_ca27a90713a2",
               "prefix": "ding production data pipelines. ",
-              "revision_id": "rev_f4968340899c",
-              "sentence_id": "p_pt_e7f4e38d790f.s2",
+              "revision_id": "rev_89c4f58e855a",
+              "sentence_id": "p_pt_ca27a90713a2.s2",
               "suffix": "\n\nI have used Spark and Airflow "
             },
             "words": 11
@@ -133,109 +133,109 @@
       {
         "char_end": 506,
         "char_start": 241,
-        "composed_at": "2026-12-08T18:22:24.246718+00:00",
-        "fingerprint": "e4dcfbc4d0945b106d1ef4789a04a7c25be0910b4c5f7b2a80f0736842ec068f",
-        "id": "p_pt_57500aed9834",
-        "owner_id": "pt_57500aed9834",
+        "composed_at": "2026-12-08T18:43:12.208409+00:00",
+        "fingerprint": "1e83711d18b7ff66a823aa25a276919800a9cde76a767dec5075eb842235b0f6",
+        "id": "p_pt_3f4a3a73b7e4",
+        "owner_id": "pt_3f4a3a73b7e4",
         "role": "body",
         "sentences": [
           {
             "added": [],
-            "id": "p_pt_57500aed9834.s1",
+            "id": "p_pt_3f4a3a73b7e4.s1",
             "link_lost": false,
             "links": [],
-            "node_id": "pt_57500aed9834",
+            "node_id": "pt_3f4a3a73b7e4",
             "placeholders": [],
             "selector": {
               "char_end": 294,
               "char_start": 241,
               "exact": "I have used Spark and Airflow on the pipelines I own.",
               "kind": "sentence",
-              "paragraph_id": "p_pt_57500aed9834",
+              "paragraph_id": "p_pt_3f4a3a73b7e4",
               "prefix": "ightline Logistics since 2019.\n\n",
-              "revision_id": "rev_f4968340899c",
-              "sentence_id": "p_pt_57500aed9834.s1",
+              "revision_id": "rev_89c4f58e855a",
+              "sentence_id": "p_pt_3f4a3a73b7e4.s1",
               "suffix": " I rebuilt the nightly routing p"
             },
             "words": 11
           },
           {
             "added": [],
-            "id": "p_pt_57500aed9834.s2",
+            "id": "p_pt_3f4a3a73b7e4.s2",
             "link_lost": false,
             "links": [
               {
                 "char_end": 389,
                 "char_start": 295,
-                "evidence_id": "ev_4c4579359219",
+                "evidence_id": "ev_d5173453fe76",
                 "phrase": "I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes"
               }
             ],
-            "node_id": "ev_4c4579359219",
+            "node_id": "ev_d5173453fe76",
             "placeholders": [],
             "selector": {
               "char_end": 390,
               "char_start": 295,
               "exact": "I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes.",
               "kind": "sentence",
-              "paragraph_id": "p_pt_57500aed9834",
+              "paragraph_id": "p_pt_3f4a3a73b7e4",
               "prefix": "Airflow on the pipelines I own. ",
-              "revision_id": "rev_f4968340899c",
-              "sentence_id": "p_pt_57500aed9834.s2",
+              "revision_id": "rev_89c4f58e855a",
+              "sentence_id": "p_pt_3f4a3a73b7e4.s2",
               "suffix": " I moved 120 scheduled jobs from"
             },
             "words": 18
           },
           {
             "added": [],
-            "id": "p_pt_57500aed9834.s3",
+            "id": "p_pt_3f4a3a73b7e4.s3",
             "link_lost": false,
             "links": [
               {
                 "char_end": 438,
                 "char_start": 391,
-                "evidence_id": "ev_3d449ad13c63",
+                "evidence_id": "ev_d9e4d3373ed0",
                 "phrase": "I moved 120 scheduled jobs from cron to Airflow"
               }
             ],
-            "node_id": "ev_3d449ad13c63",
+            "node_id": "ev_d9e4d3373ed0",
             "placeholders": [],
             "selector": {
               "char_end": 439,
               "char_start": 391,
               "exact": "I moved 120 scheduled jobs from cron to Airflow.",
               "kind": "sentence",
-              "paragraph_id": "p_pt_57500aed9834",
+              "paragraph_id": "p_pt_3f4a3a73b7e4",
               "prefix": "ime from 6 hours to 50 minutes. ",
-              "revision_id": "rev_f4968340899c",
-              "sentence_id": "p_pt_57500aed9834.s3",
+              "revision_id": "rev_89c4f58e855a",
+              "sentence_id": "p_pt_3f4a3a73b7e4.s3",
               "suffix": " I mentored 4 junior engineers, "
             },
             "words": 9
           },
           {
             "added": [],
-            "id": "p_pt_57500aed9834.s4",
+            "id": "p_pt_3f4a3a73b7e4.s4",
             "link_lost": false,
             "links": [
               {
                 "char_end": 505,
                 "char_start": 440,
-                "evidence_id": "ev_4b3b872ef191",
+                "evidence_id": "ev_b71572d22ef7",
                 "phrase": "I mentored 4 junior engineers, and two were promoted to mid-level"
               }
             ],
-            "node_id": "ev_4b3b872ef191",
+            "node_id": "ev_b71572d22ef7",
             "placeholders": [],
             "selector": {
               "char_end": 506,
               "char_start": 440,
               "exact": "I mentored 4 junior engineers, and two were promoted to mid-level.",
               "kind": "sentence",
-              "paragraph_id": "p_pt_57500aed9834",
+              "paragraph_id": "p_pt_3f4a3a73b7e4",
               "prefix": "uled jobs from cron to Airflow. ",
-              "revision_id": "rev_f4968340899c",
-              "sentence_id": "p_pt_57500aed9834.s4",
+              "revision_id": "rev_89c4f58e855a",
+              "sentence_id": "p_pt_3f4a3a73b7e4.s4",
               "suffix": "\n\nI would welcome a conversation"
             },
             "words": 11
@@ -247,28 +247,28 @@
       {
         "char_end": 582,
         "char_start": 508,
-        "composed_at": "2026-12-08T18:22:24.246718+00:00",
-        "fingerprint": "02368352239eef7729fafa2cd10391d8ba92d0cd64d9ebacfeb0d713143738e5",
-        "id": "p_ask_585da757fd5b",
-        "owner_id": "ask_585da757fd5b",
+        "composed_at": "2026-12-08T18:43:12.208409+00:00",
+        "fingerprint": "233e12c9767b9c9c8414395df052f84b62b635dd9d7fd3d50ab65c98b2329a97",
+        "id": "p_ask_c2c02964ac21",
+        "owner_id": "ask_c2c02964ac21",
         "role": "closing",
         "sentences": [
           {
             "added": [],
-            "id": "p_ask_585da757fd5b.s1",
+            "id": "p_ask_c2c02964ac21.s1",
             "link_lost": false,
             "links": [],
-            "node_id": "ask_585da757fd5b",
+            "node_id": "ask_c2c02964ac21",
             "placeholders": [],
             "selector": {
               "char_end": 582,
               "char_start": 508,
               "exact": "I would welcome a conversation about how I can help your forecasting team.",
               "kind": "sentence",
-              "paragraph_id": "p_ask_585da757fd5b",
+              "paragraph_id": "p_ask_c2c02964ac21",
               "prefix": "wo were promoted to mid-level.\n\n",
-              "revision_id": "rev_f4968340899c",
-              "sentence_id": "p_ask_585da757fd5b.s1",
+              "revision_id": "rev_89c4f58e855a",
+              "sentence_id": "p_ask_c2c02964ac21.s1",
               "suffix": "\n\nSincerely,\nMaya Chen"
             },
             "words": 13
@@ -280,7 +280,7 @@
       {
         "char_end": 604,
         "char_start": 584,
-        "composed_at": "2026-12-08T18:22:24.246718+00:00",
+        "composed_at": "2026-12-08T18:43:12.208409+00:00",
         "fingerprint": "f6e7eda3c34424a812adcebecf4bf5106058c70469fc315efe2c8df7a8aa8be9",
         "id": "p_signoff",
         "owner_id": null,
@@ -300,7 +300,7 @@
               "kind": "sentence",
               "paragraph_id": "p_signoff",
               "prefix": "an help your forecasting team.\n\n",
-              "revision_id": "rev_f4968340899c",
+              "revision_id": "rev_89c4f58e855a",
               "sentence_id": "p_signoff.s1",
               "suffix": ""
             },
@@ -312,19 +312,19 @@
       }
     ],
     "previous": {},
-    "revision_id": "rev_f4968340899c",
+    "revision_id": "rev_89c4f58e855a",
     "text": "Dear Hiring Manager,\n\nI am a strong fit for the Senior Data Engineer role at Halden Energy [missing: why Halden].\n\nI have spent seven years building production data pipelines. I have been a data engineer at Brightline Logistics since 2019.\n\nI have used Spark and Airflow on the pipelines I own. I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes. I moved 120 scheduled jobs from cron to Airflow. I mentored 4 junior engineers, and two were promoted to mid-level.\n\nI would welcome a conversation about how I can help your forecasting team.\n\nSincerely,\nMaya Chen"
   },
   "draft_status": {
     "manual": [],
     "overall": "out_of_date",
     "paragraphs": {
-      "p_ask_585da757fd5b": "fresh",
+      "p_ask_c2c02964ac21": "fresh",
       "p_greeting": "fresh",
-      "p_mp_d045922da429": "fresh",
-      "p_pt_57500aed9834": "fresh",
-      "p_pt_66cbc1c7de7e": "new",
-      "p_pt_e7f4e38d790f": "fresh",
+      "p_mp_938f2942e71b": "fresh",
+      "p_pt_3f4a3a73b7e4": "fresh",
+      "p_pt_466218c6230c": "new",
+      "p_pt_ca27a90713a2": "fresh",
       "p_signoff": "fresh"
     }
   },
@@ -333,7 +333,7 @@
       "action": "Add support",
       "code": "no_support",
       "message": "Nothing backs this yet.",
-      "node_id": "pt_66cbc1c7de7e",
+      "node_id": "pt_466218c6230c",
       "paragraph_id": null,
       "sentence_id": null,
       "severity": "problem"
@@ -342,7 +342,7 @@
       "action": null,
       "code": "open_gap",
       "message": "Missing: why Halden. Why this company?",
-      "node_id": "gap_429be14f6fb1",
+      "node_id": "gap_11ca9df91ee5",
       "paragraph_id": null,
       "sentence_id": null,
       "severity": "open"
@@ -351,7 +351,7 @@
       "action": "Confirm",
       "code": "unconfirmed_evidence",
       "message": "ChatGPT suggested this. Confirm it or remove it.",
-      "node_id": "ev_f245dcf467e0",
+      "node_id": "ev_d14912b27d8d",
       "paragraph_id": null,
       "sentence_id": null,
       "severity": "open"
@@ -370,103 +370,103 @@
     "doc_type": "cover_letter",
     "edges": [
       {
-        "id": "e_7990ba2ec569",
+        "id": "e_b72df1927df9",
         "producer": "model",
         "relation": "leads_to",
-        "source": "mp_d045922da429",
-        "target": "ask_585da757fd5b"
+        "source": "mp_938f2942e71b",
+        "target": "ask_c2c02964ac21"
       },
       {
-        "id": "e_ea490f143dfb",
+        "id": "e_e2822b0ab6a1",
         "producer": "model",
         "relation": "needs",
-        "source": "mp_d045922da429",
-        "target": "gap_429be14f6fb1"
+        "source": "mp_938f2942e71b",
+        "target": "gap_11ca9df91ee5"
       },
       {
-        "id": "e_6b02d6af340d",
+        "id": "e_ab59401d54bb",
         "producer": "model",
         "relation": "supports",
-        "source": "pt_e7f4e38d790f",
-        "target": "mp_d045922da429"
+        "source": "pt_ca27a90713a2",
+        "target": "mp_938f2942e71b"
       },
       {
-        "id": "e_22fdb26bb0a4",
+        "id": "e_6a08b1aacb3c",
         "producer": "model",
         "relation": "addresses",
-        "source": "pt_e7f4e38d790f",
-        "target": "rq_dc22a4f31e5b"
+        "source": "pt_ca27a90713a2",
+        "target": "rq_31389d1e1e23"
       },
       {
-        "id": "e_95c6259856ab",
+        "id": "e_0c39826bac3b",
         "producer": "model",
         "relation": "supports",
-        "source": "ev_abcd6a9bcbce",
-        "target": "pt_e7f4e38d790f"
+        "source": "ev_a7c9f0ada4a2",
+        "target": "pt_ca27a90713a2"
       },
       {
-        "id": "e_c8796ebec7e4",
+        "id": "e_128e66f51c1a",
         "producer": "model",
         "relation": "supports",
-        "source": "pt_57500aed9834",
-        "target": "mp_d045922da429"
+        "source": "pt_3f4a3a73b7e4",
+        "target": "mp_938f2942e71b"
       },
       {
-        "id": "e_4e06cc878d0a",
+        "id": "e_9a240b018db8",
         "producer": "model",
         "relation": "addresses",
-        "source": "pt_57500aed9834",
-        "target": "rq_9431023de3da"
+        "source": "pt_3f4a3a73b7e4",
+        "target": "rq_c897d180167a"
       },
       {
-        "id": "e_2d5082545706",
+        "id": "e_b0ccda491dba",
         "producer": "model",
         "relation": "supports",
-        "source": "ev_4c4579359219",
-        "target": "pt_57500aed9834"
+        "source": "ev_d5173453fe76",
+        "target": "pt_3f4a3a73b7e4"
       },
       {
-        "id": "e_c62bf2bee9e6",
+        "id": "e_e321007c1dc4",
         "producer": "model",
         "relation": "supports",
-        "source": "ev_3d449ad13c63",
-        "target": "pt_57500aed9834"
+        "source": "ev_d9e4d3373ed0",
+        "target": "pt_3f4a3a73b7e4"
       },
       {
-        "id": "e_2bb51ba07ecb",
+        "id": "e_9a7b7dae4c72",
         "producer": "model",
         "relation": "supports",
-        "source": "ev_4b3b872ef191",
-        "target": "pt_57500aed9834"
+        "source": "ev_b71572d22ef7",
+        "target": "pt_3f4a3a73b7e4"
       },
       {
-        "id": "e_2b66a76b8a89",
+        "id": "e_b483d050c284",
         "producer": "model",
         "relation": "supports",
-        "source": "ev_f245dcf467e0",
-        "target": "pt_57500aed9834"
+        "source": "ev_d14912b27d8d",
+        "target": "pt_3f4a3a73b7e4"
       },
       {
-        "id": "e_63e8614c5d5c",
+        "id": "e_015d782493dc",
         "producer": "writer",
         "relation": "supports",
-        "source": "pt_66cbc1c7de7e",
-        "target": "mp_d045922da429"
+        "source": "pt_466218c6230c",
+        "target": "mp_938f2942e71b"
       },
       {
-        "id": "e_253578c65d2a",
+        "id": "e_6c4fc09e516d",
         "producer": "writer",
         "relation": "addresses",
-        "source": "pt_66cbc1c7de7e",
-        "target": "rq_b4b12f5f5a91"
+        "source": "pt_466218c6230c",
+        "target": "rq_25dea0987f8c"
       }
     ],
     "nodes": [
       {
         "basis": null,
-        "created_at": "2026-12-08T18:22:24.244000+00:00",
+        "created_at": "2026-12-08T18:43:12.205052+00:00",
         "doc_role": "auto",
-        "id": "mp_d045922da429",
+        "id": "mp_938f2942e71b",
         "kind": "main_point",
         "label": "",
         "position": 0,
@@ -481,13 +481,13 @@
         },
         "text": "I am a strong fit for the Senior Data Engineer role at Halden Energy.",
         "thread": null,
-        "updated_at": "2026-12-08T18:22:24.244011+00:00"
+        "updated_at": "2026-12-08T18:43:12.205062+00:00"
       },
       {
         "basis": null,
-        "created_at": "2026-12-08T18:22:24.244028+00:00",
+        "created_at": "2026-12-08T18:43:12.205072+00:00",
         "doc_role": "auto",
-        "id": "ask_585da757fd5b",
+        "id": "ask_c2c02964ac21",
         "kind": "ask",
         "label": "",
         "position": 0,
@@ -502,13 +502,13 @@
         },
         "text": "I would welcome a conversation about how I can help your forecasting team.",
         "thread": null,
-        "updated_at": "2026-12-08T18:22:24.244030+00:00"
+        "updated_at": "2026-12-08T18:43:12.205074+00:00"
       },
       {
         "basis": "quoted",
-        "created_at": "2026-12-08T18:22:24.244395+00:00",
+        "created_at": "2026-12-08T18:43:12.205413+00:00",
         "doc_role": "auto",
-        "id": "rq_dc22a4f31e5b",
+        "id": "rq_31389d1e1e23",
         "kind": "requirement",
         "label": "",
         "position": 0,
@@ -518,8 +518,8 @@
           "char_start": 199,
           "exact": "5+ years building production data pipelines",
           "prefix": "orecasting team.\nWhat we need\n- ",
-          "source_id": "src_07d7de4dbd26",
-          "span_sha256": "e4e9795adc168d72bbfb2590d8c166110b0461ad6d90aab7bea000e5a27dddb6",
+          "source_id": "src_1278c55d3fa4",
+          "span_sha256": "cb54c56ef90ccf444403af179a8002f86ac0459fa7a4a78fe2faf60e5b62dc5d",
           "suffix": ".\n- Hands-on experience with Spa"
         },
         "style": {
@@ -531,13 +531,13 @@
         },
         "text": "5+ years building production data pipelines.",
         "thread": null,
-        "updated_at": "2026-12-08T18:22:24.246139+00:00"
+        "updated_at": "2026-12-08T18:43:12.207729+00:00"
       },
       {
         "basis": "quoted",
-        "created_at": "2026-12-08T18:22:24.244530+00:00",
+        "created_at": "2026-12-08T18:43:12.205554+00:00",
         "doc_role": "auto",
-        "id": "rq_9431023de3da",
+        "id": "rq_c897d180167a",
         "kind": "requirement",
         "label": "",
         "position": 1,
@@ -547,8 +547,8 @@
           "char_start": 246,
           "exact": "Hands-on experience with Spark and Airflow",
           "prefix": "ng production data pipelines.\n- ",
-          "source_id": "src_07d7de4dbd26",
-          "span_sha256": "a3be713afa5b078d809d1ae2c6f56a6710908fad3a68fe4c5c620a117e2c2179",
+          "source_id": "src_1278c55d3fa4",
+          "span_sha256": "faed2a8b06c62f86d1213339110cbd79b78907f7e1ad57e942ee9f2541ff1c08",
           "suffix": ".\n- Experience leading a small t"
         },
         "style": {
@@ -560,13 +560,13 @@
         },
         "text": "Hands-on experience with Spark and Airflow.",
         "thread": null,
-        "updated_at": "2026-12-08T18:22:24.246139+00:00"
+        "updated_at": "2026-12-08T18:43:12.207729+00:00"
       },
       {
         "basis": "quoted",
-        "created_at": "2026-12-08T18:22:24.244631+00:00",
+        "created_at": "2026-12-08T18:43:12.205681+00:00",
         "doc_role": "auto",
-        "id": "rq_b4b12f5f5a91",
+        "id": "rq_25dea0987f8c",
         "kind": "requirement",
         "label": "",
         "position": 2,
@@ -576,8 +576,8 @@
           "char_start": 292,
           "exact": "Experience leading a small team or mentoring engineers",
           "prefix": "ience with Spark and Airflow.\n- ",
-          "source_id": "src_07d7de4dbd26",
-          "span_sha256": "ac3fdcc2c3495e1794efe8ee1bd29bd9eb9dfe7b105db6ad52f55a9ca07ef518",
+          "source_id": "src_1278c55d3fa4",
+          "span_sha256": "950194a35a768e3f4e4ec15564221ab40faeb9b32445bdee2cd81cabedb5b97a",
           "suffix": ".\n"
         },
         "style": {
@@ -589,13 +589,13 @@
         },
         "text": "Experience leading a small team or mentoring engineers.",
         "thread": null,
-        "updated_at": "2026-12-08T18:22:24.246139+00:00"
+        "updated_at": "2026-12-08T18:43:12.207729+00:00"
       },
       {
         "basis": null,
-        "created_at": "2026-12-08T18:22:24.244737+00:00",
+        "created_at": "2026-12-08T18:43:12.205824+00:00",
         "doc_role": "auto",
-        "id": "gap_429be14f6fb1",
+        "id": "gap_11ca9df91ee5",
         "kind": "gap",
         "label": "why Halden",
         "position": 0,
@@ -610,13 +610,13 @@
         },
         "text": "Why this company?",
         "thread": null,
-        "updated_at": "2026-12-08T18:22:24.246139+00:00"
+        "updated_at": "2026-12-08T18:43:12.207729+00:00"
       },
       {
         "basis": null,
-        "created_at": "2026-12-08T18:22:24.244862+00:00",
+        "created_at": "2026-12-08T18:43:12.206024+00:00",
         "doc_role": "auto",
-        "id": "pt_e7f4e38d790f",
+        "id": "pt_ca27a90713a2",
         "kind": "point",
         "label": "",
         "position": 1,
@@ -631,13 +631,13 @@
         },
         "text": "I have spent seven years building production data pipelines.",
         "thread": 1,
-        "updated_at": "2026-12-08T18:22:24.246139+00:00"
+        "updated_at": "2026-12-08T18:43:12.207729+00:00"
       },
       {
         "basis": "quoted",
-        "created_at": "2026-12-08T18:22:24.244992+00:00",
+        "created_at": "2026-12-08T18:43:12.206189+00:00",
         "doc_role": "auto",
-        "id": "ev_abcd6a9bcbce",
+        "id": "ev_a7c9f0ada4a2",
         "kind": "evidence",
         "label": "",
         "position": 0,
@@ -647,8 +647,8 @@
           "char_start": 10,
           "exact": "Data Engineer, Brightline Logistics, 2019 to 2026",
           "prefix": "Maya Chen\n",
-          "source_id": "src_bf7b6f39826f",
-          "span_sha256": "02d4ec9b4b74b12cdc8e948dac2befa6f3e5c666121a9b0ffb62c00623bdae5f",
+          "source_id": "src_0ab1b513e367",
+          "span_sha256": "f65fc14b9d47c140414425f05eaf4a160de72e4fdb2705cc55491b816acf8c32",
           "suffix": "\n- Rebuilt the nightly routing p"
         },
         "style": {
@@ -660,13 +660,13 @@
         },
         "text": "I have been a data engineer at Brightline Logistics since 2019.",
         "thread": null,
-        "updated_at": "2026-12-08T18:22:24.246139+00:00"
+        "updated_at": "2026-12-08T18:43:12.207729+00:00"
       },
       {
         "basis": null,
-        "created_at": "2026-12-08T18:22:24.245154+00:00",
+        "created_at": "2026-12-08T18:43:12.206347+00:00",
         "doc_role": "auto",
-        "id": "pt_57500aed9834",
+        "id": "pt_3f4a3a73b7e4",
         "kind": "point",
         "label": "",
         "position": 2,
@@ -681,13 +681,13 @@
         },
         "text": "I have used Spark and Airflow on the pipelines I own.",
         "thread": 2,
-        "updated_at": "2026-12-08T18:22:24.246139+00:00"
+        "updated_at": "2026-12-08T18:43:12.207729+00:00"
       },
       {
         "basis": "quoted",
-        "created_at": "2026-12-08T18:22:24.245313+00:00",
+        "created_at": "2026-12-08T18:43:12.206558+00:00",
         "doc_role": "auto",
-        "id": "ev_4c4579359219",
+        "id": "ev_d5173453fe76",
         "kind": "evidence",
         "label": "",
         "position": 0,
@@ -697,8 +697,8 @@
           "char_start": 109,
           "exact": "runtime fell from 6 hours to 50 minutes",
           "prefix": "htly routing pipeline in Spark; ",
-          "source_id": "src_bf7b6f39826f",
-          "span_sha256": "f7ef82b9de3433da49e6ad862fe21dbc69376c198c0ea52c98f497188d5ad2f2",
+          "source_id": "src_0ab1b513e367",
+          "span_sha256": "d5e7acc6b5c9ca297751d283fff2661a0b9b9c2a9ea78abbd2dbb8e5d8f38149",
           "suffix": ".\n- Moved 120 scheduled jobs fro"
         },
         "style": {
@@ -710,13 +710,13 @@
         },
         "text": "I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes.",
         "thread": null,
-        "updated_at": "2026-12-08T18:22:24.246139+00:00"
+        "updated_at": "2026-12-08T18:43:12.207729+00:00"
       },
       {
         "basis": "quoted",
-        "created_at": "2026-12-08T18:22:24.245476+00:00",
+        "created_at": "2026-12-08T18:43:12.206810+00:00",
         "doc_role": "auto",
-        "id": "ev_3d449ad13c63",
+        "id": "ev_d9e4d3373ed0",
         "kind": "evidence",
         "label": "",
         "position": 1,
@@ -726,8 +726,8 @@
           "char_start": 152,
           "exact": "Moved 120 scheduled jobs from cron to Airflow",
           "prefix": "l from 6 hours to 50 minutes.\n- ",
-          "source_id": "src_bf7b6f39826f",
-          "span_sha256": "e6287a440d31b50ef407eda128a297b82fd71ad396fdc24342e7b45d13de59aa",
+          "source_id": "src_0ab1b513e367",
+          "span_sha256": "46e789ea6acc33cb4cb6ad8a72f30479a0b4448f5b20b551dedb96790ecebefe",
           "suffix": ".\n- Mentored 4 junior engineers;"
         },
         "style": {
@@ -739,13 +739,13 @@
         },
         "text": "I moved 120 scheduled jobs from cron to Airflow.",
         "thread": null,
-        "updated_at": "2026-12-08T18:22:24.246139+00:00"
+        "updated_at": "2026-12-08T18:43:12.207729+00:00"
       },
       {
         "basis": "quoted",
-        "created_at": "2026-12-08T18:22:24.245628+00:00",
+        "created_at": "2026-12-08T18:43:12.207085+00:00",
         "doc_role": "auto",
-        "id": "ev_4b3b872ef191",
+        "id": "ev_b71572d22ef7",
         "kind": "evidence",
         "label": "",
         "position": 2,
@@ -755,8 +755,8 @@
           "char_start": 201,
           "exact": "Mentored 4 junior engineers; two were promoted to mid-level",
           "prefix": "ed jobs from cron to Airflow.\n- ",
-          "source_id": "src_bf7b6f39826f",
-          "span_sha256": "1c73c99e3ba92cbd77fc7ac3014bcf3bf8008703089840ccfd2eb639c67d5c06",
+          "source_id": "src_0ab1b513e367",
+          "span_sha256": "f55e038542a7d436d1288c7eb26e38dc34f5aa2e1a7255db74751be124d2485f",
           "suffix": ".\nAnalyst, Corvid Analytics, 201"
         },
         "style": {
@@ -768,13 +768,13 @@
         },
         "text": "I mentored 4 junior engineers, and two were promoted to mid-level.",
         "thread": null,
-        "updated_at": "2026-12-08T18:22:24.246139+00:00"
+        "updated_at": "2026-12-08T18:43:12.207729+00:00"
       },
       {
         "basis": "unconfirmed",
-        "created_at": "2026-12-08T18:22:24.245796+00:00",
+        "created_at": "2026-12-08T18:43:12.207361+00:00",
         "doc_role": "auto",
-        "id": "ev_f245dcf467e0",
+        "id": "ev_d14912b27d8d",
         "kind": "evidence",
         "label": "",
         "position": 3,
@@ -789,13 +789,13 @@
         },
         "text": "I led a team of 6 engineers.",
         "thread": null,
-        "updated_at": "2026-12-08T18:22:24.246139+00:00"
+        "updated_at": "2026-12-08T18:43:12.207729+00:00"
       },
       {
         "basis": null,
-        "created_at": "2026-12-08T18:22:24.276273+00:00",
+        "created_at": "2026-12-08T18:43:12.234890+00:00",
         "doc_role": "auto",
-        "id": "pt_66cbc1c7de7e",
+        "id": "pt_466218c6230c",
         "kind": "point",
         "label": "",
         "position": 3,
@@ -810,7 +810,7 @@
         },
         "text": "I already mentor the engineers around me.",
         "thread": 3,
-        "updated_at": "2026-12-08T18:22:24.276549+00:00"
+        "updated_at": "2026-12-08T18:43:12.235348+00:00"
       }
     ],
     "reader": "Hiring manager, Halden Energy",
@@ -818,8 +818,8 @@
     "sources": [
       {
         "added_by": "model",
-        "created_at": "2026-12-08T18:22:24.244227+00:00",
-        "id": "src_07d7de4dbd26",
+        "created_at": "2026-12-08T18:43:12.205236+00:00",
+        "id": "src_1278c55d3fa4",
         "kind": "job_posting",
         "label": "Job posting",
         "text": "Senior Data Engineer, Halden Energy\nWhat you will do\n- Own the batch and streaming pipelines that feed our grid forecasting models.\n- Cut data delivery times for the forecasting team.\nWhat we need\n- 5+ years building production data pipelines.\n- Hands-on experience with Spark and Airflow.\n- Experience leading a small team or mentoring engineers.\n",
@@ -827,8 +827,8 @@
       },
       {
         "added_by": "model",
-        "created_at": "2026-12-08T18:22:24.244311+00:00",
-        "id": "src_bf7b6f39826f",
+        "created_at": "2026-12-08T18:43:12.205331+00:00",
+        "id": "src_0ab1b513e367",
         "kind": "resume",
         "label": "Resume",
         "text": "Maya Chen\nData Engineer, Brightline Logistics, 2019 to 2026\n- Rebuilt the nightly routing pipeline in Spark; runtime fell from 6 hours to 50 minutes.\n- Moved 120 scheduled jobs from cron to Airflow.\n- Mentored 4 junior engineers; two were promoted to mid-level.\nAnalyst, Corvid Analytics, 2017 to 2019\n",
@@ -891,11 +891,11 @@
       {
         "becomes": "Paragraph 1 of 5",
         "emphasis": "medium",
-        "fingerprint": "b7f05c99be591f10aec225bfe07c8ed78948ccc4d8ab332a3bab05632430c5dd",
-        "id": "p_mp_d045922da429",
+        "fingerprint": "4ed11d49188c997f96875d125ea9e07eb9ff4380551db68b5a45957505d007a7",
+        "id": "p_mp_938f2942e71b",
         "literal": null,
         "notes": [],
-        "owner_id": "mp_d045922da429",
+        "owner_id": "mp_938f2942e71b",
         "planned_words": 17,
         "role": "opening",
         "sentences": {
@@ -908,13 +908,13 @@
             "addresses": [],
             "evidence_ids": [],
             "gap_ids": [
-              "gap_429be14f6fb1"
+              "gap_11ca9df91ee5"
             ],
             "gap_labels": [
               "why Halden"
             ],
             "kind": "main_point",
-            "node_id": "mp_d045922da429",
+            "node_id": "mp_938f2942e71b",
             "note": "",
             "quotes": [],
             "role": "lead",
@@ -937,11 +937,11 @@
       {
         "becomes": "Paragraph 2 of 5",
         "emphasis": "medium",
-        "fingerprint": "627f3855766285288b294aa32dcfe5bffa8560d33cd995d39f6c3d1ba26c5f61",
-        "id": "p_pt_e7f4e38d790f",
+        "fingerprint": "9ec3258ca1764e79ef5b29db9f3d3fb913df49f30d40448e8b7c571fb4f5e985",
+        "id": "p_pt_ca27a90713a2",
         "literal": null,
         "notes": [],
-        "owner_id": "pt_e7f4e38d790f",
+        "owner_id": "pt_ca27a90713a2",
         "planned_words": 20,
         "role": "body",
         "sentences": {
@@ -955,12 +955,12 @@
               "5+ years building production data pipelines."
             ],
             "evidence_ids": [
-              "ev_abcd6a9bcbce"
+              "ev_a7c9f0ada4a2"
             ],
             "gap_ids": [],
             "gap_labels": [],
             "kind": "point",
-            "node_id": "pt_e7f4e38d790f",
+            "node_id": "pt_ca27a90713a2",
             "note": "",
             "quotes": [
               "Data Engineer, Brightline Logistics, 2019 to 2026"
@@ -979,12 +979,12 @@
           {
             "addresses": [],
             "evidence_ids": [
-              "ev_abcd6a9bcbce"
+              "ev_a7c9f0ada4a2"
             ],
             "gap_ids": [],
             "gap_labels": [],
             "kind": "evidence",
-            "node_id": "ev_abcd6a9bcbce",
+            "node_id": "ev_a7c9f0ada4a2",
             "note": "",
             "quotes": [
               "Data Engineer, Brightline Logistics, 2019 to 2026"
@@ -1009,11 +1009,11 @@
       {
         "becomes": "Paragraph 3 of 5",
         "emphasis": "medium",
-        "fingerprint": "e4dcfbc4d0945b106d1ef4789a04a7c25be0910b4c5f7b2a80f0736842ec068f",
-        "id": "p_pt_57500aed9834",
+        "fingerprint": "1e83711d18b7ff66a823aa25a276919800a9cde76a767dec5075eb842235b0f6",
+        "id": "p_pt_3f4a3a73b7e4",
         "literal": null,
         "notes": [],
-        "owner_id": "pt_57500aed9834",
+        "owner_id": "pt_3f4a3a73b7e4",
         "planned_words": 49,
         "role": "body",
         "sentences": {
@@ -1027,14 +1027,14 @@
               "Hands-on experience with Spark and Airflow."
             ],
             "evidence_ids": [
-              "ev_4c4579359219",
-              "ev_3d449ad13c63",
-              "ev_4b3b872ef191"
+              "ev_d5173453fe76",
+              "ev_d9e4d3373ed0",
+              "ev_b71572d22ef7"
             ],
             "gap_ids": [],
             "gap_labels": [],
             "kind": "point",
-            "node_id": "pt_57500aed9834",
+            "node_id": "pt_3f4a3a73b7e4",
             "note": "",
             "quotes": [
               "runtime fell from 6 hours to 50 minutes",
@@ -1055,12 +1055,12 @@
           {
             "addresses": [],
             "evidence_ids": [
-              "ev_4c4579359219"
+              "ev_d5173453fe76"
             ],
             "gap_ids": [],
             "gap_labels": [],
             "kind": "evidence",
-            "node_id": "ev_4c4579359219",
+            "node_id": "ev_d5173453fe76",
             "note": "",
             "quotes": [
               "runtime fell from 6 hours to 50 minutes"
@@ -1079,12 +1079,12 @@
           {
             "addresses": [],
             "evidence_ids": [
-              "ev_3d449ad13c63"
+              "ev_d9e4d3373ed0"
             ],
             "gap_ids": [],
             "gap_labels": [],
             "kind": "evidence",
-            "node_id": "ev_3d449ad13c63",
+            "node_id": "ev_d9e4d3373ed0",
             "note": "",
             "quotes": [
               "Moved 120 scheduled jobs from cron to Airflow"
@@ -1103,12 +1103,12 @@
           {
             "addresses": [],
             "evidence_ids": [
-              "ev_4b3b872ef191"
+              "ev_b71572d22ef7"
             ],
             "gap_ids": [],
             "gap_labels": [],
             "kind": "evidence",
-            "node_id": "ev_4b3b872ef191",
+            "node_id": "ev_b71572d22ef7",
             "note": "",
             "quotes": [
               "Mentored 4 junior engineers; two were promoted to mid-level"
@@ -1133,11 +1133,11 @@
       {
         "becomes": "Paragraph 4 of 5",
         "emphasis": "medium",
-        "fingerprint": "07731160274719de5c6ac3b6d9af7079652d99b12c70ccccf5d578c419531def",
-        "id": "p_pt_66cbc1c7de7e",
+        "fingerprint": "93a05d3f96b7815cac7dfcb65ddaf354f35b34de4ca4deffb9f759a49553ddd9",
+        "id": "p_pt_466218c6230c",
         "literal": null,
         "notes": [],
-        "owner_id": "pt_66cbc1c7de7e",
+        "owner_id": "pt_466218c6230c",
         "planned_words": 7,
         "role": "body",
         "sentences": {
@@ -1154,7 +1154,7 @@
             "gap_ids": [],
             "gap_labels": [],
             "kind": "point",
-            "node_id": "pt_66cbc1c7de7e",
+            "node_id": "pt_466218c6230c",
             "note": "",
             "quotes": [],
             "role": "lead",
@@ -1177,11 +1177,11 @@
       {
         "becomes": "Paragraph 5 of 5",
         "emphasis": "medium",
-        "fingerprint": "02368352239eef7729fafa2cd10391d8ba92d0cd64d9ebacfeb0d713143738e5",
-        "id": "p_ask_585da757fd5b",
+        "fingerprint": "233e12c9767b9c9c8414395df052f84b62b635dd9d7fd3d50ab65c98b2329a97",
+        "id": "p_ask_c2c02964ac21",
         "literal": null,
         "notes": [],
-        "owner_id": "ask_585da757fd5b",
+        "owner_id": "ask_c2c02964ac21",
         "planned_words": 13,
         "role": "closing",
         "sentences": {
@@ -1196,7 +1196,7 @@
             "gap_ids": [],
             "gap_labels": [],
             "kind": "ask",
-            "node_id": "ask_585da757fd5b",
+            "node_id": "ask_c2c02964ac21",
             "note": "",
             "quotes": [],
             "role": "lead",
@@ -1243,42 +1243,42 @@
     "unplaced": []
   },
   "roles": {
-    "ask_585da757fd5b": "Closing paragraph",
-    "ev_3d449ad13c63": "One sentence in paragraph 3",
-    "ev_4b3b872ef191": "One sentence in paragraph 3",
-    "ev_4c4579359219": "One sentence in paragraph 3",
-    "ev_abcd6a9bcbce": "One sentence in paragraph 2",
-    "ev_f245dcf467e0": "Waiting for you to confirm",
-    "gap_429be14f6fb1": "Placeholder in paragraph 1",
-    "mp_d045922da429": "Opening paragraph",
-    "pt_57500aed9834": "Paragraph 3 of 5",
-    "pt_66cbc1c7de7e": "Paragraph 4 of 5",
-    "pt_e7f4e38d790f": "Paragraph 2 of 5",
-    "rq_9431023de3da": "Answered in paragraph 3",
-    "rq_b4b12f5f5a91": "Not answered yet",
-    "rq_dc22a4f31e5b": "Answered in paragraph 2"
+    "ask_c2c02964ac21": "Closing paragraph",
+    "ev_a7c9f0ada4a2": "One sentence in paragraph 2",
+    "ev_b71572d22ef7": "One sentence in paragraph 3",
+    "ev_d14912b27d8d": "Waiting for you to confirm",
+    "ev_d5173453fe76": "One sentence in paragraph 3",
+    "ev_d9e4d3373ed0": "One sentence in paragraph 3",
+    "gap_11ca9df91ee5": "Placeholder in paragraph 1",
+    "mp_938f2942e71b": "Opening paragraph",
+    "pt_3f4a3a73b7e4": "Paragraph 3 of 5",
+    "pt_466218c6230c": "Paragraph 4 of 5",
+    "pt_ca27a90713a2": "Paragraph 2 of 5",
+    "rq_25dea0987f8c": "Not answered yet",
+    "rq_31389d1e1e23": "Answered in paragraph 2",
+    "rq_c897d180167a": "Answered in paragraph 3"
   },
-  "session_id": "wg_zNp7rTDefZlcCJiJ4ohx_Q",
+  "session_id": "wg__M4T9tHZomUzTliDr1ryUQ",
   "source_use": {
-    "src_07d7de4dbd26": {
-      "paragraphs": [],
-      "quotes": 3
-    },
-    "src_bf7b6f39826f": {
+    "src_0ab1b513e367": {
       "paragraphs": [
         "Paragraph 2 of 4",
         "Paragraph 3 of 4"
       ],
       "quotes": 4
+    },
+    "src_1278c55d3fa4": {
+      "paragraphs": [],
+      "quotes": 3
     }
   },
   "status": {
-    "pt_57500aed9834": "backed",
-    "pt_66cbc1c7de7e": "bare",
-    "pt_e7f4e38d790f": "backed",
-    "rq_9431023de3da": "answered",
-    "rq_b4b12f5f5a91": "claimed",
-    "rq_dc22a4f31e5b": "answered"
+    "pt_3f4a3a73b7e4": "backed",
+    "pt_466218c6230c": "bare",
+    "pt_ca27a90713a2": "backed",
+    "rq_25dea0987f8c": "claimed",
+    "rq_31389d1e1e23": "answered",
+    "rq_c897d180167a": "answered"
   },
   "summary": {
     "ask": {
@@ -1316,7 +1316,7 @@
     "points": [
       {
         "becomes": "Paragraph 2 of 5",
-        "id": "pt_e7f4e38d790f",
+        "id": "pt_ca27a90713a2",
         "status": "backed",
         "support": {
           "have": 1,
@@ -1329,7 +1329,7 @@
       },
       {
         "becomes": "Paragraph 3 of 5",
-        "id": "pt_57500aed9834",
+        "id": "pt_3f4a3a73b7e4",
         "status": "backed",
         "support": {
           "have": 3,
@@ -1342,7 +1342,7 @@
       },
       {
         "becomes": "Paragraph 4 of 5",
-        "id": "pt_66cbc1c7de7e",
+        "id": "pt_466218c6230c",
         "status": "bare",
         "support": {
           "have": 0,
@@ -1360,24 +1360,24 @@
       "claimed": 1,
       "unanswered": 0
     },
-    "session_id": "wg_zNp7rTDefZlcCJiJ4ohx_Q",
+    "session_id": "wg__M4T9tHZomUzTliDr1ryUQ",
     "title": "Senior Data Engineer, Halden Energy",
     "version": 2
   },
   "support": {
-    "pt_57500aed9834": {
+    "pt_3f4a3a73b7e4": {
       "have": 3,
       "open": 1,
       "want_max": 3,
       "want_min": 1
     },
-    "pt_66cbc1c7de7e": {
+    "pt_466218c6230c": {
       "have": 0,
       "open": 0,
       "want_max": 3,
       "want_min": 1
     },
-    "pt_e7f4e38d790f": {
+    "pt_ca27a90713a2": {
       "have": 1,
       "open": 0,
       "want_max": 3,

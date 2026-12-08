@@ -1,8 +1,9 @@
 import type { BoardView } from "@writing-assistant/contracts";
 import { useMemo } from "react";
 import { NAMES } from "../copy";
-import { draftRows } from "../state/selectors";
+import { draftRows, plannedWords } from "../state/selectors";
 import { LengthBar } from "../viz/LengthBarView";
+import { RhythmStrip } from "../viz/RhythmStrip";
 import { useBoard } from "./BoardContext";
 import { DraftParagraph } from "./DraftParagraph";
 
@@ -15,13 +16,46 @@ export function DraftPane({ view, onGo }: Props) {
   const { actions, ui } = useBoard();
   const { draft, summary } = view;
   const rows = useMemo(() => draftRows(view, ui.changed), [view, ui.changed]);
+  const anyDiff = rows.some((row) => row.kind === "paragraph" && row.diff !== null);
+  const anyAdded = rows.some(
+    (row) => row.kind === "paragraph" && row.sentences.some((s) => s.parts.some((part) => part.kind === "added")),
+  );
+  const status = [
+    view.draft_status.overall === "reordered" ? NAMES.orderChanged : "",
+    ui.showChanges && !anyDiff ? NAMES.nothingChanged : "",
+    ui.showAdded && !anyAdded ? NAMES.noAddedWords : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <section className="wg-draft-pane" aria-label={NAMES.draft} aria-busy={ui.writing || undefined}>
       <div className="wg-draft-head" data-wg-draft-head>
-        <LengthBar words={summary.draft.words} planned={null} target={summary.draft.target} />
+        <LengthBar words={summary.draft.words} planned={plannedWords(view)} target={summary.draft.target} />
+        <RhythmStrip view={view} selected={ui.selected} onSelect={actions.select} />
         <div className="wg-draft-tools">
-          <p className="wg-draft-status">{view.draft_status.overall === "reordered" ? NAMES.orderChanged : ""}</p>
+          <button
+            type="button"
+            className="wg-button"
+            aria-pressed={ui.showChanges}
+            aria-disabled={draft === null || undefined}
+            onClick={() => {
+              if (draft !== null) actions.show("changes", !ui.showChanges);
+            }}
+          >
+            {NAMES.showChanges}
+          </button>
+          <button
+            type="button"
+            className="wg-button"
+            aria-pressed={ui.showAdded}
+            aria-disabled={draft === null || undefined}
+            onClick={() => {
+              if (draft !== null) actions.show("added", !ui.showAdded);
+            }}
+          >
+            {NAMES.showAdded}
+          </button>
           <button
             type="button"
             className="wg-button"
@@ -33,6 +67,9 @@ export function DraftPane({ view, onGo }: Props) {
             {NAMES.copyDraft}
           </button>
         </div>
+        <p className="wg-draft-status" role="status">
+          {status}
+        </p>
       </div>
       <div
         className="wg-draft-body"
@@ -45,7 +82,15 @@ export function DraftPane({ view, onGo }: Props) {
           <p className="wg-empty">{NAMES.noDraft}</p>
         ) : (
           rows.map((row) => (
-            <DraftParagraph key={row.id} row={row} selected={ui.selected} onSelect={actions.select} onGo={onGo} />
+            <DraftParagraph
+              key={row.id}
+              row={row}
+              selected={ui.selected}
+              onSelect={actions.select}
+              onGo={onGo}
+              showChanges={ui.showChanges}
+              showAdded={ui.showAdded}
+            />
           ))
         )}
       </div>

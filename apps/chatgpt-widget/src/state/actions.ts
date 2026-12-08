@@ -206,6 +206,9 @@ export function createActions(
 
     showSources: (open: boolean) => dispatch({ type: "sources", open }),
 
+    /** The draft's two optional marks: the words the last update replaced, and the words the writer added. */
+    show: (what: "changes" | "added", on: boolean) => dispatch({ type: "show", what, on }),
+
     copyDraft: () =>
       run(async (summary) => {
         const view = await bridge.callTool<BoardView>("board_load", {

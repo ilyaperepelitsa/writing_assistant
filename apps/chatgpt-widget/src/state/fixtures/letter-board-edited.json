@@ -1,0 +1,1368 @@
+{
+  "draft": {
+    "graph_version": 4,
+    "paragraphs": [
+      {
+        "char_end": 20,
+        "char_start": 0,
+        "composed_at": "2026-12-08T18:43:11.990606+00:00",
+        "fingerprint": "0f2e67a12222ad11b7f38564909559d5646836294828d57276359ebe0e3d1f3f",
+        "id": "p_greeting",
+        "owner_id": null,
+        "role": "greeting",
+        "sentences": [
+          {
+            "added": [],
+            "id": "p_greeting.s1",
+            "link_lost": false,
+            "links": [],
+            "node_id": null,
+            "placeholders": [],
+            "selector": {
+              "char_end": 20,
+              "char_start": 0,
+              "exact": "Dear Hiring Manager,",
+              "kind": "sentence",
+              "paragraph_id": "p_greeting",
+              "prefix": "",
+              "revision_id": "rev_b5fd07a916a2",
+              "sentence_id": "p_greeting.s1",
+              "suffix": "\n\nI am a strong fit for the Seni"
+            },
+            "words": 3
+          }
+        ],
+        "thread": null,
+        "writer": "system"
+      },
+      {
+        "char_end": 113,
+        "char_start": 22,
+        "composed_at": "2026-12-08T18:43:11.990606+00:00",
+        "fingerprint": "398864db3a4eca058d3b71d0c8357cc84648353564610a126228ae334985e8d5",
+        "id": "p_mp_3ce81c832e26",
+        "owner_id": "mp_3ce81c832e26",
+        "role": "opening",
+        "sentences": [
+          {
+            "added": [],
+            "id": "p_mp_3ce81c832e26.s1",
+            "link_lost": false,
+            "links": [],
+            "node_id": "mp_3ce81c832e26",
+            "placeholders": [
+              "gap_56997b68b94e"
+            ],
+            "selector": {
+              "char_end": 113,
+              "char_start": 22,
+              "exact": "I am a strong fit for the Senior Data Engineer role at Halden Energy [missing: why Halden].",
+              "kind": "sentence",
+              "paragraph_id": "p_mp_3ce81c832e26",
+              "prefix": "Dear Hiring Manager,\n\n",
+              "revision_id": "rev_b5fd07a916a2",
+              "sentence_id": "p_mp_3ce81c832e26.s1",
+              "suffix": "\n\nI have spent seven years build"
+            },
+            "words": 17
+          }
+        ],
+        "thread": null,
+        "writer": "plain"
+      },
+      {
+        "char_end": 239,
+        "char_start": 115,
+        "composed_at": "2026-12-08T18:43:11.990606+00:00",
+        "fingerprint": "3372b78c2e6a767d1c5d2567356d98da5c9407d7bb756d623de959345b3a935d",
+        "id": "p_pt_6e807079c904",
+        "owner_id": "pt_6e807079c904",
+        "role": "body",
+        "sentences": [
+          {
+            "added": [],
+            "id": "p_pt_6e807079c904.s1",
+            "link_lost": false,
+            "links": [],
+            "node_id": "pt_6e807079c904",
+            "placeholders": [],
+            "selector": {
+              "char_end": 175,
+              "char_start": 115,
+              "exact": "I have spent seven years building production data pipelines.",
+              "kind": "sentence",
+              "paragraph_id": "p_pt_6e807079c904",
+              "prefix": " Energy [missing: why Halden].\n\n",
+              "revision_id": "rev_b5fd07a916a2",
+              "sentence_id": "p_pt_6e807079c904.s1",
+              "suffix": " I have been a data engineer at "
+            },
+            "words": 9
+          },
+          {
+            "added": [],
+            "id": "p_pt_6e807079c904.s2",
+            "link_lost": false,
+            "links": [
+              {
+                "char_end": 238,
+                "char_start": 176,
+                "evidence_id": "ev_723cd7187055",
+                "phrase": "I have been a data engineer at Brightline Logistics since 2019"
+              }
+            ],
+            "node_id": "ev_723cd7187055",
+            "placeholders": [],
+            "selector": {
+              "char_end": 239,
+              "char_start": 176,
+              "exact": "I have been a data engineer at Brightline Logistics since 2019.",
+              "kind": "sentence",
+              "paragraph_id": "p_pt_6e807079c904",
+              "prefix": "ding production data pipelines. ",
+              "revision_id": "rev_b5fd07a916a2",
+              "sentence_id": "p_pt_6e807079c904.s2",
+              "suffix": "\n\nI have used Spark and Airflow "
+            },
+            "words": 11
+          }
+        ],
+        "thread": 1,
+        "writer": "plain"
+      },
+      {
+        "char_end": 439,
+        "char_start": 241,
+        "composed_at": "2026-12-08T18:43:12.108362+00:00",
+        "fingerprint": "25d89174224e9b45d1b602538a83ebade33860d097cd6e621fc2da02a31aa691",
+        "id": "p_pt_d12beb5a5224",
+        "owner_id": "pt_d12beb5a5224",
+        "role": "body",
+        "sentences": [
+          {
+            "added": [],
+            "id": "p_pt_d12beb5a5224.s1",
+            "link_lost": false,
+            "links": [],
+            "node_id": "pt_d12beb5a5224",
+            "placeholders": [],
+            "selector": {
+              "char_end": 294,
+              "char_start": 241,
+              "exact": "I have used Spark and Airflow on the pipelines I own.",
+              "kind": "sentence",
+              "paragraph_id": "p_pt_d12beb5a5224",
+              "prefix": "ightline Logistics since 2019.\n\n",
+              "revision_id": "rev_b5fd07a916a2",
+              "sentence_id": "p_pt_d12beb5a5224.s1",
+              "suffix": " I rebuilt the nightly routing p"
+            },
+            "words": 11
+          },
+          {
+            "added": [],
+            "id": "p_pt_d12beb5a5224.s2",
+            "link_lost": false,
+            "links": [
+              {
+                "char_end": 389,
+                "char_start": 295,
+                "evidence_id": "ev_fe07f9888578",
+                "phrase": "I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes"
+              }
+            ],
+            "node_id": "ev_fe07f9888578",
+            "placeholders": [],
+            "selector": {
+              "char_end": 390,
+              "char_start": 295,
+              "exact": "I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes.",
+              "kind": "sentence",
+              "paragraph_id": "p_pt_d12beb5a5224",
+              "prefix": "Airflow on the pipelines I own. ",
+              "revision_id": "rev_b5fd07a916a2",
+              "sentence_id": "p_pt_d12beb5a5224.s2",
+              "suffix": " I moved 120 scheduled jobs from"
+            },
+            "words": 18
+          },
+          {
+            "added": [],
+            "id": "p_pt_d12beb5a5224.s3",
+            "link_lost": false,
+            "links": [
+              {
+                "char_end": 438,
+                "char_start": 391,
+                "evidence_id": "ev_15bb0c7c0110",
+                "phrase": "I moved 120 scheduled jobs from cron to Airflow"
+              }
+            ],
+            "node_id": "ev_15bb0c7c0110",
+            "placeholders": [],
+            "selector": {
+              "char_end": 439,
+              "char_start": 391,
+              "exact": "I moved 120 scheduled jobs from cron to Airflow.",
+              "kind": "sentence",
+              "paragraph_id": "p_pt_d12beb5a5224",
+              "prefix": "ime from 6 hours to 50 minutes. ",
+              "revision_id": "rev_b5fd07a916a2",
+              "sentence_id": "p_pt_d12beb5a5224.s3",
+              "suffix": "\n\nI already mentor the engineers"
+            },
+            "words": 9
+          }
+        ],
+        "thread": 2,
+        "writer": "plain"
+      },
+      {
+        "char_end": 549,
+        "char_start": 441,
+        "composed_at": "2026-12-08T18:43:12.108362+00:00",
+        "fingerprint": "8a611b50de8b5d949e6b41921c234cb34436f06de3bfd88a401f561715d5db8f",
+        "id": "p_pt_0af50ff0235a",
+        "owner_id": "pt_0af50ff0235a",
+        "role": "body",
+        "sentences": [
+          {
+            "added": [],
+            "id": "p_pt_0af50ff0235a.s1",
+            "link_lost": false,
+            "links": [],
+            "node_id": "pt_0af50ff0235a",
+            "placeholders": [],
+            "selector": {
+              "char_end": 482,
+              "char_start": 441,
+              "exact": "I already mentor the engineers around me.",
+              "kind": "sentence",
+              "paragraph_id": "p_pt_0af50ff0235a",
+              "prefix": "led jobs from cron to Airflow.\n\n",
+              "revision_id": "rev_b5fd07a916a2",
+              "sentence_id": "p_pt_0af50ff0235a.s1",
+              "suffix": " I mentored 4 junior engineers, "
+            },
+            "words": 7
+          },
+          {
+            "added": [],
+            "id": "p_pt_0af50ff0235a.s2",
+            "link_lost": false,
+            "links": [
+              {
+                "char_end": 548,
+                "char_start": 483,
+                "evidence_id": "ev_2f2b046b6369",
+                "phrase": "I mentored 4 junior engineers, and two were promoted to mid-level"
+              }
+            ],
+            "node_id": "ev_2f2b046b6369",
+            "placeholders": [],
+            "selector": {
+              "char_end": 549,
+              "char_start": 483,
+              "exact": "I mentored 4 junior engineers, and two were promoted to mid-level.",
+              "kind": "sentence",
+              "paragraph_id": "p_pt_0af50ff0235a",
+              "prefix": "mentor the engineers around me. ",
+              "revision_id": "rev_b5fd07a916a2",
+              "sentence_id": "p_pt_0af50ff0235a.s2",
+              "suffix": "\n\nI would welcome a conversation"
+            },
+            "words": 11
+          }
+        ],
+        "thread": 3,
+        "writer": "plain"
+      },
+      {
+        "char_end": 625,
+        "char_start": 551,
+        "composed_at": "2026-12-08T18:43:11.990606+00:00",
+        "fingerprint": "4ae4e8c026e1e0c8f9574c52c1f7719610a90712b42ef94e70c1010566fd9144",
+        "id": "p_ask_d7eae6815f0f",
+        "owner_id": "ask_d7eae6815f0f",
+        "role": "closing",
+        "sentences": [
+          {
+            "added": [],
+            "id": "p_ask_d7eae6815f0f.s1",
+            "link_lost": false,
+            "links": [],
+            "node_id": "ask_d7eae6815f0f",
+            "placeholders": [],
+            "selector": {
+              "char_end": 625,
+              "char_start": 551,
+              "exact": "I would welcome a conversation about how I can help your forecasting team.",
+              "kind": "sentence",
+              "paragraph_id": "p_ask_d7eae6815f0f",
+              "prefix": "wo were promoted to mid-level.\n\n",
+              "revision_id": "rev_b5fd07a916a2",
+              "sentence_id": "p_ask_d7eae6815f0f.s1",
+              "suffix": "\n\nSincerely,\nMaya Chen"
+            },
+            "words": 13
+          }
+        ],
+        "thread": null,
+        "writer": "plain"
+      },
+      {
+        "char_end": 647,
+        "char_start": 627,
+        "composed_at": "2026-12-08T18:43:11.990606+00:00",
+        "fingerprint": "f6e7eda3c34424a812adcebecf4bf5106058c70469fc315efe2c8df7a8aa8be9",
+        "id": "p_signoff",
+        "owner_id": null,
+        "role": "sign_off",
+        "sentences": [
+          {
+            "added": [],
+            "id": "p_signoff.s1",
+            "link_lost": false,
+            "links": [],
+            "node_id": null,
+            "placeholders": [],
+            "selector": {
+              "char_end": 647,
+              "char_start": 627,
+              "exact": "Sincerely,\nMaya Chen",
+              "kind": "sentence",
+              "paragraph_id": "p_signoff",
+              "prefix": "an help your forecasting team.\n\n",
+              "revision_id": "rev_b5fd07a916a2",
+              "sentence_id": "p_signoff.s1",
+              "suffix": ""
+            },
+            "words": 3
+          }
+        ],
+        "thread": null,
+        "writer": "system"
+      }
+    ],
+    "previous": {
+      "p_pt_d12beb5a5224": "I have used Spark and Airflow on the pipelines I own. I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes. I moved 120 scheduled jobs from cron to Airflow. I mentored 4 junior engineers, and two were promoted to mid-level."
+    },
+    "revision_id": "rev_b5fd07a916a2",
+    "text": "Dear Hiring Manager,\n\nI am a strong fit for the Senior Data Engineer role at Halden Energy [missing: why Halden].\n\nI have spent seven years building production data pipelines. I have been a data engineer at Brightline Logistics since 2019.\n\nI have used Spark and Airflow on the pipelines I own. I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes. I moved 120 scheduled jobs from cron to Airflow.\n\nI already mentor the engineers around me. I mentored 4 junior engineers, and two were promoted to mid-level.\n\nI would welcome a conversation about how I can help your forecasting team.\n\nSincerely,\nMaya Chen"
+  },
+  "draft_status": {
+    "manual": [],
+    "overall": "out_of_date",
+    "paragraphs": {
+      "p_ask_d7eae6815f0f": "fresh",
+      "p_greeting": "fresh",
+      "p_mp_3ce81c832e26": "fresh",
+      "p_pt_0af50ff0235a": "fresh",
+      "p_pt_6e807079c904": "fresh",
+      "p_pt_d12beb5a5224": "stale",
+      "p_signoff": "fresh"
+    }
+  },
+  "findings": [
+    {
+      "action": null,
+      "code": "open_gap",
+      "message": "Missing: why Halden. Why this company?",
+      "node_id": "gap_56997b68b94e",
+      "paragraph_id": null,
+      "sentence_id": null,
+      "severity": "open"
+    }
+  ],
+  "graph": {
+    "doc_type": "cover_letter",
+    "edges": [
+      {
+        "id": "e_553ac43d3b99",
+        "producer": "model",
+        "relation": "leads_to",
+        "source": "mp_3ce81c832e26",
+        "target": "ask_d7eae6815f0f"
+      },
+      {
+        "id": "e_eab7afea02b9",
+        "producer": "model",
+        "relation": "needs",
+        "source": "mp_3ce81c832e26",
+        "target": "gap_56997b68b94e"
+      },
+      {
+        "id": "e_1aac98b5d9d3",
+        "producer": "model",
+        "relation": "supports",
+        "source": "pt_6e807079c904",
+        "target": "mp_3ce81c832e26"
+      },
+      {
+        "id": "e_a341b27f1bff",
+        "producer": "model",
+        "relation": "addresses",
+        "source": "pt_6e807079c904",
+        "target": "rq_1130ec88ebe8"
+      },
+      {
+        "id": "e_332637f91608",
+        "producer": "model",
+        "relation": "supports",
+        "source": "ev_723cd7187055",
+        "target": "pt_6e807079c904"
+      },
+      {
+        "id": "e_132cdec30b2f",
+        "producer": "model",
+        "relation": "supports",
+        "source": "pt_d12beb5a5224",
+        "target": "mp_3ce81c832e26"
+      },
+      {
+        "id": "e_bf4ff7ada05b",
+        "producer": "model",
+        "relation": "addresses",
+        "source": "pt_d12beb5a5224",
+        "target": "rq_f4707bf46be0"
+      },
+      {
+        "id": "e_70e47af85e76",
+        "producer": "model",
+        "relation": "supports",
+        "source": "ev_fe07f9888578",
+        "target": "pt_d12beb5a5224"
+      },
+      {
+        "id": "e_0c8ecaeef1ee",
+        "producer": "model",
+        "relation": "supports",
+        "source": "ev_15bb0c7c0110",
+        "target": "pt_d12beb5a5224"
+      },
+      {
+        "id": "e_dc85549937d8",
+        "producer": "writer",
+        "relation": "supports",
+        "source": "ev_2f2b046b6369",
+        "target": "pt_0af50ff0235a"
+      },
+      {
+        "id": "e_7543ac97f2f0",
+        "producer": "writer",
+        "relation": "supports",
+        "source": "pt_0af50ff0235a",
+        "target": "mp_3ce81c832e26"
+      },
+      {
+        "id": "e_72d95e960c9e",
+        "producer": "writer",
+        "relation": "addresses",
+        "source": "pt_0af50ff0235a",
+        "target": "rq_d05d437057f7"
+      }
+    ],
+    "nodes": [
+      {
+        "basis": null,
+        "created_at": "2026-12-08T18:43:11.986779+00:00",
+        "doc_role": "auto",
+        "id": "mp_3ce81c832e26",
+        "kind": "main_point",
+        "label": "",
+        "position": 0,
+        "producer": "model",
+        "quote": null,
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "I am a strong fit for the Senior Data Engineer role at Halden Energy.",
+        "thread": null,
+        "updated_at": "2026-12-08T18:43:11.986790+00:00"
+      },
+      {
+        "basis": null,
+        "created_at": "2026-12-08T18:43:11.986809+00:00",
+        "doc_role": "auto",
+        "id": "ask_d7eae6815f0f",
+        "kind": "ask",
+        "label": "",
+        "position": 0,
+        "producer": "model",
+        "quote": null,
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "I would welcome a conversation about how I can help your forecasting team.",
+        "thread": null,
+        "updated_at": "2026-12-08T18:43:11.986812+00:00"
+      },
+      {
+        "basis": "quoted",
+        "created_at": "2026-12-08T18:43:11.987420+00:00",
+        "doc_role": "auto",
+        "id": "rq_1130ec88ebe8",
+        "kind": "requirement",
+        "label": "",
+        "position": 0,
+        "producer": "model",
+        "quote": {
+          "char_end": 242,
+          "char_start": 199,
+          "exact": "5+ years building production data pipelines",
+          "prefix": "orecasting team.\nWhat we need\n- ",
+          "source_id": "src_3e8902b5e491",
+          "span_sha256": "a9efe285d22214e905efee67194f01e5148cecddbe287f4c4860c53cd8622206",
+          "suffix": ".\n- Hands-on experience with Spa"
+        },
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "5+ years building production data pipelines.",
+        "thread": null,
+        "updated_at": "2026-12-08T18:43:11.989625+00:00"
+      },
+      {
+        "basis": "quoted",
+        "created_at": "2026-12-08T18:43:11.987607+00:00",
+        "doc_role": "auto",
+        "id": "rq_f4707bf46be0",
+        "kind": "requirement",
+        "label": "",
+        "position": 1,
+        "producer": "model",
+        "quote": {
+          "char_end": 288,
+          "char_start": 246,
+          "exact": "Hands-on experience with Spark and Airflow",
+          "prefix": "ng production data pipelines.\n- ",
+          "source_id": "src_3e8902b5e491",
+          "span_sha256": "77d9ff030179a28aa45056d96a8a11a7e90eef44b5b0e9a79bc5307e1e79c232",
+          "suffix": ".\n- Experience leading a small t"
+        },
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "Hands-on experience with Spark and Airflow.",
+        "thread": null,
+        "updated_at": "2026-12-08T18:43:11.989625+00:00"
+      },
+      {
+        "basis": "quoted",
+        "created_at": "2026-12-08T18:43:11.987769+00:00",
+        "doc_role": "auto",
+        "id": "rq_d05d437057f7",
+        "kind": "requirement",
+        "label": "",
+        "position": 2,
+        "producer": "model",
+        "quote": {
+          "char_end": 346,
+          "char_start": 292,
+          "exact": "Experience leading a small team or mentoring engineers",
+          "prefix": "ience with Spark and Airflow.\n- ",
+          "source_id": "src_3e8902b5e491",
+          "span_sha256": "9deb6f78099fbe9adfa533fea813ae3632417a3c8c8d1e5c8d7c15f229de6136",
+          "suffix": ".\n"
+        },
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "Experience leading a small team or mentoring engineers.",
+        "thread": null,
+        "updated_at": "2026-12-08T18:43:11.989625+00:00"
+      },
+      {
+        "basis": null,
+        "created_at": "2026-12-08T18:43:11.987888+00:00",
+        "doc_role": "auto",
+        "id": "gap_56997b68b94e",
+        "kind": "gap",
+        "label": "why Halden",
+        "position": 0,
+        "producer": "model",
+        "quote": null,
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "Why this company?",
+        "thread": null,
+        "updated_at": "2026-12-08T18:43:11.989625+00:00"
+      },
+      {
+        "basis": null,
+        "created_at": "2026-12-08T18:43:11.988013+00:00",
+        "doc_role": "auto",
+        "id": "pt_6e807079c904",
+        "kind": "point",
+        "label": "",
+        "position": 1,
+        "producer": "model",
+        "quote": null,
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "I have spent seven years building production data pipelines.",
+        "thread": 1,
+        "updated_at": "2026-12-08T18:43:11.989625+00:00"
+      },
+      {
+        "basis": "quoted",
+        "created_at": "2026-12-08T18:43:11.988144+00:00",
+        "doc_role": "auto",
+        "id": "ev_723cd7187055",
+        "kind": "evidence",
+        "label": "",
+        "position": 0,
+        "producer": "model",
+        "quote": {
+          "char_end": 59,
+          "char_start": 10,
+          "exact": "Data Engineer, Brightline Logistics, 2019 to 2026",
+          "prefix": "Maya Chen\n",
+          "source_id": "src_19031154b982",
+          "span_sha256": "5669b19d2654ae24885e73151314d985c3a6ae6ce5770dc8f56eb7bba0baf9c5",
+          "suffix": "\n- Rebuilt the nightly routing p"
+        },
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "I have been a data engineer at Brightline Logistics since 2019.",
+        "thread": null,
+        "updated_at": "2026-12-08T18:43:11.989625+00:00"
+      },
+      {
+        "basis": null,
+        "created_at": "2026-12-08T18:43:11.988297+00:00",
+        "doc_role": "auto",
+        "id": "pt_d12beb5a5224",
+        "kind": "point",
+        "label": "",
+        "position": 2,
+        "producer": "model",
+        "quote": null,
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "I have used Spark and Airflow on the pipelines I own.",
+        "thread": 2,
+        "updated_at": "2026-12-08T18:43:11.989625+00:00"
+      },
+      {
+        "basis": "quoted",
+        "created_at": "2026-12-08T18:43:11.988475+00:00",
+        "doc_role": "auto",
+        "id": "ev_fe07f9888578",
+        "kind": "evidence",
+        "label": "",
+        "position": 0,
+        "producer": "writer",
+        "quote": {
+          "char_end": 148,
+          "char_start": 109,
+          "exact": "runtime fell from 6 hours to 50 minutes",
+          "prefix": "htly routing pipeline in Spark; ",
+          "source_id": "src_19031154b982",
+          "span_sha256": "29a04b645ef10c7986dd8cad933432b0f08f0b64bf833ca1a7c81b160e720ca6",
+          "suffix": ".\n- Moved 120 scheduled jobs fro"
+        },
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes, so the routing team had results before the morning shift.",
+        "thread": null,
+        "updated_at": "2026-12-08T18:43:12.144634+00:00"
+      },
+      {
+        "basis": "quoted",
+        "created_at": "2026-12-08T18:43:11.988672+00:00",
+        "doc_role": "auto",
+        "id": "ev_15bb0c7c0110",
+        "kind": "evidence",
+        "label": "",
+        "position": 1,
+        "producer": "model",
+        "quote": {
+          "char_end": 197,
+          "char_start": 152,
+          "exact": "Moved 120 scheduled jobs from cron to Airflow",
+          "prefix": "l from 6 hours to 50 minutes.\n- ",
+          "source_id": "src_19031154b982",
+          "span_sha256": "f12ba86a480933a9b28e93fe6152c209dec73790374b62d4b11752c17b6133a3",
+          "suffix": ".\n- Mentored 4 junior engineers;"
+        },
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "I moved 120 scheduled jobs from cron to Airflow.",
+        "thread": null,
+        "updated_at": "2026-12-08T18:43:11.989625+00:00"
+      },
+      {
+        "basis": "quoted",
+        "created_at": "2026-12-08T18:43:11.988832+00:00",
+        "doc_role": "auto",
+        "id": "ev_2f2b046b6369",
+        "kind": "evidence",
+        "label": "",
+        "position": 0,
+        "producer": "model",
+        "quote": {
+          "char_end": 260,
+          "char_start": 201,
+          "exact": "Mentored 4 junior engineers; two were promoted to mid-level",
+          "prefix": "ed jobs from cron to Airflow.\n- ",
+          "source_id": "src_19031154b982",
+          "span_sha256": "2def7d57bb8e582d13280868720d77068ecd3d5878514f3c8dfc149cc6f878eb",
+          "suffix": ".\nAnalyst, Corvid Analytics, 201"
+        },
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "I mentored 4 junior engineers, and two were promoted to mid-level.",
+        "thread": null,
+        "updated_at": "2026-12-08T18:43:12.051997+00:00"
+      },
+      {
+        "basis": null,
+        "created_at": "2026-12-08T18:43:12.026151+00:00",
+        "doc_role": "auto",
+        "id": "pt_0af50ff0235a",
+        "kind": "point",
+        "label": "",
+        "position": 3,
+        "producer": "writer",
+        "quote": null,
+        "style": {
+          "emphasis": null,
+          "note": "",
+          "sentences": null,
+          "support": null,
+          "words_per_sentence": null
+        },
+        "text": "I already mentor the engineers around me.",
+        "thread": 3,
+        "updated_at": "2026-12-08T18:43:12.026464+00:00"
+      }
+    ],
+    "reader": "Hiring manager, Halden Energy",
+    "schema_version": 1,
+    "sources": [
+      {
+        "added_by": "model",
+        "created_at": "2026-12-08T18:43:11.987126+00:00",
+        "id": "src_3e8902b5e491",
+        "kind": "job_posting",
+        "label": "Job posting",
+        "text": "Senior Data Engineer, Halden Energy\nWhat you will do\n- Own the batch and streaming pipelines that feed our grid forecasting models.\n- Cut data delivery times for the forecasting team.\nWhat we need\n- 5+ years building production data pipelines.\n- Hands-on experience with Spark and Airflow.\n- Experience leading a small team or mentoring engineers.\n",
+        "text_sha256": "5a1e8d48be322b9e3fb8f35ba87cde8d8efea6dd3b986a39176383a710b6b387"
+      },
+      {
+        "added_by": "model",
+        "created_at": "2026-12-08T18:43:11.987312+00:00",
+        "id": "src_19031154b982",
+        "kind": "resume",
+        "label": "Resume",
+        "text": "Maya Chen\nData Engineer, Brightline Logistics, 2019 to 2026\n- Rebuilt the nightly routing pipeline in Spark; runtime fell from 6 hours to 50 minutes.\n- Moved 120 scheduled jobs from cron to Airflow.\n- Mentored 4 junior engineers; two were promoted to mid-level.\nAnalyst, Corvid Analytics, 2017 to 2019\n",
+        "text_sha256": "1a562da4809bf12eee5b521cd3cd146e5434eacbcf785f51ab28bb998ae6955a"
+      }
+    ],
+    "style": {
+      "brief": "",
+      "greeting": "Dear Hiring Manager,",
+      "paragraphs_max": 6,
+      "person": "first_singular",
+      "sentences_per_paragraph": {
+        "max": 5,
+        "min": 1
+      },
+      "sign_off": "Sincerely,\nMaya Chen",
+      "support_per_point": {
+        "max": 3,
+        "min": 1
+      },
+      "target_words": {
+        "max": 160,
+        "min": 100
+      },
+      "words_per_sentence": {
+        "max": 24,
+        "min": 6
+      }
+    },
+    "title": "Senior Data Engineer, Halden Energy",
+    "version": 5
+  },
+  "labels": {
+    "ask": "Close",
+    "requirements": "Role requirements"
+  },
+  "outline": {
+    "paragraphs": [
+      {
+        "becomes": "Greeting",
+        "emphasis": "medium",
+        "fingerprint": "0f2e67a12222ad11b7f38564909559d5646836294828d57276359ebe0e3d1f3f",
+        "id": "p_greeting",
+        "literal": "Dear Hiring Manager,",
+        "notes": [],
+        "owner_id": null,
+        "planned_words": 0,
+        "role": "greeting",
+        "sentences": {
+          "max": 0,
+          "min": 0
+        },
+        "thread": null,
+        "units": [],
+        "words_per_sentence": {
+          "max": 24,
+          "min": 6
+        }
+      },
+      {
+        "becomes": "Paragraph 1 of 5",
+        "emphasis": "medium",
+        "fingerprint": "398864db3a4eca058d3b71d0c8357cc84648353564610a126228ae334985e8d5",
+        "id": "p_mp_3ce81c832e26",
+        "literal": null,
+        "notes": [],
+        "owner_id": "mp_3ce81c832e26",
+        "planned_words": 17,
+        "role": "opening",
+        "sentences": {
+          "max": 5,
+          "min": 1
+        },
+        "thread": null,
+        "units": [
+          {
+            "addresses": [],
+            "evidence_ids": [],
+            "gap_ids": [
+              "gap_56997b68b94e"
+            ],
+            "gap_labels": [
+              "why Halden"
+            ],
+            "kind": "main_point",
+            "node_id": "mp_3ce81c832e26",
+            "note": "",
+            "quotes": [],
+            "role": "lead",
+            "sentences": {
+              "max": 5,
+              "min": 1
+            },
+            "text": "I am a strong fit for the Senior Data Engineer role at Halden Energy.",
+            "words_per_sentence": {
+              "max": 24,
+              "min": 6
+            }
+          }
+        ],
+        "words_per_sentence": {
+          "max": 24,
+          "min": 6
+        }
+      },
+      {
+        "becomes": "Paragraph 2 of 5",
+        "emphasis": "medium",
+        "fingerprint": "3372b78c2e6a767d1c5d2567356d98da5c9407d7bb756d623de959345b3a935d",
+        "id": "p_pt_6e807079c904",
+        "literal": null,
+        "notes": [],
+        "owner_id": "pt_6e807079c904",
+        "planned_words": 20,
+        "role": "body",
+        "sentences": {
+          "max": 5,
+          "min": 1
+        },
+        "thread": 1,
+        "units": [
+          {
+            "addresses": [
+              "5+ years building production data pipelines."
+            ],
+            "evidence_ids": [
+              "ev_723cd7187055"
+            ],
+            "gap_ids": [],
+            "gap_labels": [],
+            "kind": "point",
+            "node_id": "pt_6e807079c904",
+            "note": "",
+            "quotes": [
+              "Data Engineer, Brightline Logistics, 2019 to 2026"
+            ],
+            "role": "lead",
+            "sentences": {
+              "max": 4,
+              "min": 1
+            },
+            "text": "I have spent seven years building production data pipelines.",
+            "words_per_sentence": {
+              "max": 24,
+              "min": 6
+            }
+          },
+          {
+            "addresses": [],
+            "evidence_ids": [
+              "ev_723cd7187055"
+            ],
+            "gap_ids": [],
+            "gap_labels": [],
+            "kind": "evidence",
+            "node_id": "ev_723cd7187055",
+            "note": "",
+            "quotes": [
+              "Data Engineer, Brightline Logistics, 2019 to 2026"
+            ],
+            "role": "sentence",
+            "sentences": {
+              "max": 1,
+              "min": 1
+            },
+            "text": "I have been a data engineer at Brightline Logistics since 2019.",
+            "words_per_sentence": {
+              "max": 24,
+              "min": 6
+            }
+          }
+        ],
+        "words_per_sentence": {
+          "max": 24,
+          "min": 6
+        }
+      },
+      {
+        "becomes": "Paragraph 3 of 5",
+        "emphasis": "medium",
+        "fingerprint": "f9ab57bcbe1e12dc95b0e03baf803ae99bfd9594fc89e828f48db170e79fb5c8",
+        "id": "p_pt_d12beb5a5224",
+        "literal": null,
+        "notes": [],
+        "owner_id": "pt_d12beb5a5224",
+        "planned_words": 48,
+        "role": "body",
+        "sentences": {
+          "max": 5,
+          "min": 1
+        },
+        "thread": 2,
+        "units": [
+          {
+            "addresses": [
+              "Hands-on experience with Spark and Airflow."
+            ],
+            "evidence_ids": [
+              "ev_fe07f9888578",
+              "ev_15bb0c7c0110"
+            ],
+            "gap_ids": [],
+            "gap_labels": [],
+            "kind": "point",
+            "node_id": "pt_d12beb5a5224",
+            "note": "",
+            "quotes": [
+              "runtime fell from 6 hours to 50 minutes",
+              "Moved 120 scheduled jobs from cron to Airflow"
+            ],
+            "role": "lead",
+            "sentences": {
+              "max": 3,
+              "min": 1
+            },
+            "text": "I have used Spark and Airflow on the pipelines I own.",
+            "words_per_sentence": {
+              "max": 24,
+              "min": 6
+            }
+          },
+          {
+            "addresses": [],
+            "evidence_ids": [
+              "ev_fe07f9888578"
+            ],
+            "gap_ids": [],
+            "gap_labels": [],
+            "kind": "evidence",
+            "node_id": "ev_fe07f9888578",
+            "note": "",
+            "quotes": [
+              "runtime fell from 6 hours to 50 minutes"
+            ],
+            "role": "sentence",
+            "sentences": {
+              "max": 1,
+              "min": 1
+            },
+            "text": "I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes, so the routing team had results before the morning shift.",
+            "words_per_sentence": {
+              "max": 24,
+              "min": 6
+            }
+          },
+          {
+            "addresses": [],
+            "evidence_ids": [
+              "ev_15bb0c7c0110"
+            ],
+            "gap_ids": [],
+            "gap_labels": [],
+            "kind": "evidence",
+            "node_id": "ev_15bb0c7c0110",
+            "note": "",
+            "quotes": [
+              "Moved 120 scheduled jobs from cron to Airflow"
+            ],
+            "role": "sentence",
+            "sentences": {
+              "max": 1,
+              "min": 1
+            },
+            "text": "I moved 120 scheduled jobs from cron to Airflow.",
+            "words_per_sentence": {
+              "max": 24,
+              "min": 6
+            }
+          }
+        ],
+        "words_per_sentence": {
+          "max": 24,
+          "min": 6
+        }
+      },
+      {
+        "becomes": "Paragraph 4 of 5",
+        "emphasis": "medium",
+        "fingerprint": "8a611b50de8b5d949e6b41921c234cb34436f06de3bfd88a401f561715d5db8f",
+        "id": "p_pt_0af50ff0235a",
+        "literal": null,
+        "notes": [],
+        "owner_id": "pt_0af50ff0235a",
+        "planned_words": 18,
+        "role": "body",
+        "sentences": {
+          "max": 5,
+          "min": 1
+        },
+        "thread": 3,
+        "units": [
+          {
+            "addresses": [
+              "Experience leading a small team or mentoring engineers."
+            ],
+            "evidence_ids": [
+              "ev_2f2b046b6369"
+            ],
+            "gap_ids": [],
+            "gap_labels": [],
+            "kind": "point",
+            "node_id": "pt_0af50ff0235a",
+            "note": "",
+            "quotes": [
+              "Mentored 4 junior engineers; two were promoted to mid-level"
+            ],
+            "role": "lead",
+            "sentences": {
+              "max": 4,
+              "min": 1
+            },
+            "text": "I already mentor the engineers around me.",
+            "words_per_sentence": {
+              "max": 24,
+              "min": 6
+            }
+          },
+          {
+            "addresses": [],
+            "evidence_ids": [
+              "ev_2f2b046b6369"
+            ],
+            "gap_ids": [],
+            "gap_labels": [],
+            "kind": "evidence",
+            "node_id": "ev_2f2b046b6369",
+            "note": "",
+            "quotes": [
+              "Mentored 4 junior engineers; two were promoted to mid-level"
+            ],
+            "role": "sentence",
+            "sentences": {
+              "max": 1,
+              "min": 1
+            },
+            "text": "I mentored 4 junior engineers, and two were promoted to mid-level.",
+            "words_per_sentence": {
+              "max": 24,
+              "min": 6
+            }
+          }
+        ],
+        "words_per_sentence": {
+          "max": 24,
+          "min": 6
+        }
+      },
+      {
+        "becomes": "Paragraph 5 of 5",
+        "emphasis": "medium",
+        "fingerprint": "4ae4e8c026e1e0c8f9574c52c1f7719610a90712b42ef94e70c1010566fd9144",
+        "id": "p_ask_d7eae6815f0f",
+        "literal": null,
+        "notes": [],
+        "owner_id": "ask_d7eae6815f0f",
+        "planned_words": 13,
+        "role": "closing",
+        "sentences": {
+          "max": 5,
+          "min": 1
+        },
+        "thread": null,
+        "units": [
+          {
+            "addresses": [],
+            "evidence_ids": [],
+            "gap_ids": [],
+            "gap_labels": [],
+            "kind": "ask",
+            "node_id": "ask_d7eae6815f0f",
+            "note": "",
+            "quotes": [],
+            "role": "lead",
+            "sentences": {
+              "max": 5,
+              "min": 1
+            },
+            "text": "I would welcome a conversation about how I can help your forecasting team.",
+            "words_per_sentence": {
+              "max": 24,
+              "min": 6
+            }
+          }
+        ],
+        "words_per_sentence": {
+          "max": 24,
+          "min": 6
+        }
+      },
+      {
+        "becomes": "Sign-off",
+        "emphasis": "medium",
+        "fingerprint": "f6e7eda3c34424a812adcebecf4bf5106058c70469fc315efe2c8df7a8aa8be9",
+        "id": "p_signoff",
+        "literal": "Sincerely,\nMaya Chen",
+        "notes": [],
+        "owner_id": null,
+        "planned_words": 0,
+        "role": "sign_off",
+        "sentences": {
+          "max": 0,
+          "min": 0
+        },
+        "thread": null,
+        "units": [],
+        "words_per_sentence": {
+          "max": 24,
+          "min": 6
+        }
+      }
+    ],
+    "parked": [],
+    "planned_words": 116,
+    "unplaced": []
+  },
+  "roles": {
+    "ask_d7eae6815f0f": "Closing paragraph",
+    "ev_15bb0c7c0110": "One sentence in paragraph 3",
+    "ev_2f2b046b6369": "One sentence in paragraph 4",
+    "ev_723cd7187055": "One sentence in paragraph 2",
+    "ev_fe07f9888578": "One sentence in paragraph 3",
+    "gap_56997b68b94e": "Placeholder in paragraph 1",
+    "mp_3ce81c832e26": "Opening paragraph",
+    "pt_0af50ff0235a": "Paragraph 4 of 5",
+    "pt_6e807079c904": "Paragraph 2 of 5",
+    "pt_d12beb5a5224": "Paragraph 3 of 5",
+    "rq_1130ec88ebe8": "Answered in paragraph 2",
+    "rq_d05d437057f7": "Answered in paragraph 4",
+    "rq_f4707bf46be0": "Answered in paragraph 3"
+  },
+  "session_id": "wg__nMPRNEh5G1T4PiTtsG_xw",
+  "source_use": {
+    "src_19031154b982": {
+      "paragraphs": [
+        "Paragraph 2 of 5",
+        "Paragraph 3 of 5",
+        "Paragraph 4 of 5"
+      ],
+      "quotes": 4
+    },
+    "src_3e8902b5e491": {
+      "paragraphs": [],
+      "quotes": 3
+    }
+  },
+  "status": {
+    "pt_0af50ff0235a": "backed",
+    "pt_6e807079c904": "backed",
+    "pt_d12beb5a5224": "backed",
+    "rq_1130ec88ebe8": "answered",
+    "rq_d05d437057f7": "answered",
+    "rq_f4707bf46be0": "answered"
+  },
+  "summary": {
+    "ask": {
+      "open": 0,
+      "text": "I would welcome a conversation about how I can help your forecasting team."
+    },
+    "doc_type": "cover_letter",
+    "draft": {
+      "out_of_date": 1,
+      "status": "out_of_date",
+      "target": {
+        "max": 160,
+        "min": 100
+      },
+      "words": 106
+    },
+    "findings": {
+      "by_code": {
+        "open_gap": 1
+      },
+      "hints": 0,
+      "open": 1,
+      "problems": 0,
+      "top": [
+        "Missing: why Halden. Why this company?"
+      ]
+    },
+    "main_point": "I am a strong fit for the Senior Data Engineer role at Halden Energy.",
+    "mode": null,
+    "points": [
+      {
+        "becomes": "Paragraph 2 of 5",
+        "id": "pt_6e807079c904",
+        "status": "backed",
+        "support": {
+          "have": 1,
+          "open": 0,
+          "want_max": 3,
+          "want_min": 1
+        },
+        "text": "I have spent seven years building production data pipelines.",
+        "thread": 1
+      },
+      {
+        "becomes": "Paragraph 3 of 5",
+        "id": "pt_d12beb5a5224",
+        "status": "backed",
+        "support": {
+          "have": 2,
+          "open": 0,
+          "want_max": 3,
+          "want_min": 1
+        },
+        "text": "I have used Spark and Airflow on the pipelines I own.",
+        "thread": 2
+      },
+      {
+        "becomes": "Paragraph 4 of 5",
+        "id": "pt_0af50ff0235a",
+        "status": "backed",
+        "support": {
+          "have": 1,
+          "open": 0,
+          "want_max": 3,
+          "want_min": 1
+        },
+        "text": "I already mentor the engineers around me.",
+        "thread": 3
+      }
+    ],
+    "reader": "Hiring manager, Halden Energy",
+    "requirements": {
+      "answered": 3,
+      "claimed": 0,
+      "unanswered": 0
+    },
+    "session_id": "wg__nMPRNEh5G1T4PiTtsG_xw",
+    "title": "Senior Data Engineer, Halden Energy",
+    "version": 5
+  },
+  "support": {
+    "pt_0af50ff0235a": {
+      "have": 1,
+      "open": 0,
+      "want_max": 3,
+      "want_min": 1
+    },
+    "pt_6e807079c904": {
+      "have": 1,
+      "open": 0,
+      "want_max": 3,
+      "want_min": 1
+    },
+    "pt_d12beb5a5224": {
+      "have": 2,
+      "open": 0,
+      "want_max": 3,
+      "want_min": 1
+    }
+  },
+  "version": 5,
+  "writers": [
+    "plain"
+  ]
+}

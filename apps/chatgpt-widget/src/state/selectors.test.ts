@@ -1,7 +1,11 @@
 import type { BoardView, DraftUpdate, GraphSummary } from "@writing-assistant/contracts";
 import { describe, expect, it } from "vitest";
+import { codePointLength } from "../lib/offsets";
+import { lengthBar } from "../viz/lengthBar";
 import email from "./fixtures/email-board.json";
 import answered from "./fixtures/letter-board-answered.json";
+import edited from "./fixtures/letter-board-edited.json";
+import long from "./fixtures/letter-board-long.json";
 import claimed from "./fixtures/letter-board-claimed.json";
 import letter from "./fixtures/letter-board.json";
 import {
@@ -9,6 +13,7 @@ import {
   draftRows,
   lengthLine,
   moveChange,
+  plannedWords,
   moveUnderTargets,
   nodeForSentence,
   readerLine,
@@ -626,8 +631,38 @@ describe("a source with the quoted words marked (5.6)", () => {
     const extra = { ...source, id: "src_plain", label: "Plain", text: "Nothing here is quoted." };
     const withExtra = { ...view, graph: { ...view.graph, sources: [...view.graph.sources, extra] } } as BoardView;
     expect(sourceSegments(withExtra, "src_plain", [])).toEqual([
-      { text: "Nothing here is quoted.", evidenceId: null, active: false },
+      { text: "Nothing here is quoted.", evidenceId: null, active: false, start: 0 },
     ]);
+  });
+
+  it("gives each segment the code point its text starts at, so a selection can be placed in the source", () => {
+    const segments = sourceSegments(view, source.id, []);
+    let at = 0;
+    for (const segment of segments) {
+      expect(segment.start).toBe(at);
+      at += codePointLength(segment.text);
+    }
+    expect(at).toBe(codePointLength(source.text));
+  });
+
+  it("counts code points, not UTF-16 units, so an emoji before a quote does not move it", () => {
+    const text = "Call 😀 Maya. The deadline is Friday. Thanks.";
+    const exact = "The deadline is Friday.";
+    const start = 13; // "Call 😀 Maya. " is 14 UTF-16 units but 13 code points
+    const base = view.graph.nodes.find((n) => n.quote?.source_id === source.id)!;
+    const node = {
+      ...base,
+      id: "ev_emoji",
+      quote: { ...base.quote!, source_id: "src_emoji", exact, char_start: start, char_end: start + codePointLength(exact) },
+    };
+    const extra = { ...source, id: "src_emoji", label: "Emoji", text };
+    const board = {
+      ...view,
+      graph: { ...view.graph, sources: [...view.graph.sources, extra], nodes: [...view.graph.nodes, node] },
+    } as BoardView;
+    const segments = sourceSegments(board, "src_emoji", []);
+    expect(segments.map((s) => s.text)).toEqual(["Call 😀 Maya. ", exact, " Thanks."]);
+    expect(segments.map((s) => s.start)).toEqual([0, start, start + codePointLength(exact)]);
   });
 });
 
@@ -780,5 +815,98 @@ describe("what a trace says the sentence answers", () => {
 
   it("has none for an email, whose graph has no requirements", () => {
     expect(trace(view, S_A1)?.requirements).toEqual([]);
+  });
+});
+
+// C3 (06, 6.4): B1 is reworded at version 5, then the draft is updated.
+const editedView = edited as unknown as BoardView;
+const longView = long as unknown as BoardView;
+
+describe("the length bar's planned count (5.9)", () => {
+  it("is the outline's count while the draft is out of date", () => {
+    expect(editedView.summary.draft.words).toBe(106);
+    expect(plannedWords(editedView)).toBe(116);
+  });
+
+  it("reads '106 words, 116 after update', as C3 says", () => {
+    const bar = lengthBar({
+      words: editedView.summary.draft.words,
+      planned: plannedWords(editedView),
+      target: editedView.summary.draft.target,
+    });
+    expect(bar.left).toBe("106 words, 116 after update");
+    expect(bar.tick).not.toBeNull();
+  });
+
+  it("is none once the draft is in step with the graph, so the bar has no tick", () => {
+    expect(plannedWords(longView)).toBeNull();
+    expect(plannedWords(letterView)).toBeNull();
+    expect(plannedWords(view)).toBeNull();
+  });
+
+  it("is none when there is no draft", () => {
+    expect(plannedWords({ ...view, draft: null, draft_status: { ...view.draft_status, overall: "none" } } as BoardView)).toBeNull();
+  });
+});
+
+describe("Show changes (5.8)", () => {
+  const rows = draftRows(longView, []);
+  const rewritten = Object.keys(longView.draft!.previous);
+
+  it("has a diff for the one paragraph the update rewrote, and none for the others", () => {
+    expect(rewritten).toHaveLength(1);
+    const withDiff = rows.filter((row) => row.kind === "paragraph" && row.diff !== null);
+    expect(withDiff.map((row) => row.id)).toEqual(rewritten);
+  });
+
+  it("marks the old ending as removed and the longer one as added", () => {
+    const row = rows.find((r) => r.id === rewritten[0])!;
+    if (row.kind !== "paragraph" || row.diff === null) throw new Error("no diff");
+    const removed = row.diff.filter((run) => run.kind === "removed").map((run) => run.text);
+    const added = row.diff.filter((run) => run.kind === "added").map((run) => run.text);
+    expect(removed).toEqual(["minutes. "]);
+    expect(added).toEqual(["minutes, so the routing team had results before the morning shift. "]);
+  });
+
+  it("has none before any update has replaced a paragraph", () => {
+    expect(Object.keys(letterView.draft!.previous)).toEqual([]);
+    expect(draftRows(letterView, []).every((row) => row.kind !== "paragraph" || row.diff === null)).toBe(true);
+  });
+});
+
+describe("words not in your graph (3.4)", () => {
+  /** A sentence of C3 with its first plain words marked as added, the way the OpenAI writer's would be. */
+  function withAdded(): { board: BoardView; sentenceId: string; word: string } {
+    const sentences = draftRows(longView, []).flatMap((row) => (row.kind === "paragraph" ? row.sentences : []));
+    for (const sentence of sentences) {
+      let at = 0;
+      for (const part of sentence.parts) {
+        if (part.kind === "text" && part.text.trim().length >= 4) {
+          const lead = part.text.length - part.text.trimStart().length;
+          const board = structuredClone(longView);
+          const wire = board.draft!.paragraphs.flatMap((p) => p.sentences).find((s) => s.id === sentence.id)!;
+          wire.added = [[at + lead, at + lead + 3]];
+          return { board, sentenceId: sentence.id, word: part.text.slice(lead, lead + 3) };
+        }
+        at += part.text.length;
+      }
+    }
+    throw new Error("no plain words in the fixture");
+  }
+
+  it("are parts of their own, and the sentence still reads whole", () => {
+    const { board, sentenceId, word } = withAdded();
+    const sentence = draftRows(board, [])
+      .flatMap((row) => (row.kind === "paragraph" ? row.sentences : []))
+      .find((s) => s.id === sentenceId)!;
+    expect(sentence.parts.filter((part) => part.kind === "added").map((part) => part.text)).toEqual([word]);
+    expect(sentence.parts.map((part) => part.text).join("")).toBe(sentence.text);
+  });
+
+  it("are none for the plain writer", () => {
+    const parts = draftRows(longView, []).flatMap((row) =>
+      row.kind === "paragraph" ? row.sentences.flatMap((s) => s.parts) : [],
+    );
+    expect(parts.some((part) => part.kind === "added")).toBe(false);
   });
 });

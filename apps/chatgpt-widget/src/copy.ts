@@ -4,6 +4,10 @@
 export const NAMES = {
   openEditor: "Open editor",
   copyDraft: "Copy draft",
+  showChanges: "Show changes",
+  showAdded: "Show words not in your graph",
+  nothingChanged: "The last update changed nothing here.",
+  noAddedWords: "Every word of this draft comes from your graph.",
   updateDraft: "Update draft",
   writeDraft: "Write draft",
   mainPoint: "Main point",

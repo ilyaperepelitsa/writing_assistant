@@ -40,6 +40,10 @@ export type State = {
     changed: string[];
     /** The Sources drawer was opened by hand; a selected sentence opens it too. */
     sources: boolean;
+    /** "Show changes": the words the last update replaced, marked inside the draft. */
+    showChanges: boolean;
+    /** "Show words not in your graph": the words the writer added, underlined (3.4). */
+    showAdded: boolean;
   };
 };
 
@@ -53,6 +57,7 @@ export type Action =
   | { type: "select"; id: string | null }
   | { type: "requirement"; id: string | null }
   | { type: "sources"; open: boolean }
+  | { type: "show"; what: "changes" | "added"; on: boolean }
   | { type: "writing" }
   | { type: "updated"; changed: string[]; notice: string }
   | { type: "failed"; error: UiError; unsent?: PendingEdit }
@@ -76,6 +81,8 @@ export function initialState(host: HostInfo): State {
       writing: false,
       changed: [],
       sources: false,
+      showChanges: false,
+      showAdded: false,
     },
   };
 }
@@ -139,6 +146,11 @@ export function reducer(state: State, action: Action): State {
       return { ...state, ui: { ...state.ui, requirement: action.id } };
     case "sources":
       return { ...state, ui: { ...state.ui, sources: action.open } };
+    case "show":
+      return {
+        ...state,
+        ui: { ...state.ui, [action.what === "changes" ? "showChanges" : "showAdded"]: action.on },
+      };
     case "writing":
       return { ...state, ui: { ...state.ui, writing: true } };
     case "updated":

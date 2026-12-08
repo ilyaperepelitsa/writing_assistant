@@ -502,6 +502,70 @@ def boxes(page) -> dict:
     return {name: page.locator(sel).bounding_box() for name, sel in STILL.items()}
 
 
+# The plan draws a hollow bar with a 1.5 px outline (05 5.9). Chromium snaps a border to whole
+# device pixels, so at the harness's device pixel ratio of 1 the computed width is 1px.
+HOLLOW_BORDER = "1px"
+
+
+def check_rhythm(
+    page, tally: Tally, bars: int, hollow: int, words: str, scale_max: int
+) -> None:
+    """The rhythm strip (05 5.9): a bar per sentence, as tall as the sentence is long on the scale,
+    6 px wide with 2 px between bars and 8 px between paragraphs, 44 px high, hollow outside the band."""
+    got = page.evaluate(
+        """[...document.querySelectorAll('[data-wg-rhythm-bar]')].map(e => {
+            const r = e.getBoundingClientRect();
+            const bar = e.querySelector('.wg-rhythm-bar');
+            const b = bar.getBoundingClientRect();
+            const s = getComputedStyle(bar);
+            return {
+                words: parseInt(e.getAttribute('aria-label')),
+                hollow: e.hasAttribute('data-hollow'),
+                x: r.x, width: r.width, height: b.height, top: b.top, bottom: b.bottom,
+                paragraph: e.closest('[data-wg-rhythm-group]').getAttribute('data-wg-rhythm-group'),
+                background: s.backgroundColor, border: s.borderTopWidth,
+            };
+        })"""
+    )
+    tally.check(len(got) == bars, f"the strip has {len(got)} bars, not {bars}")
+    tally.check(
+        sum(1 for bar in got if bar["hollow"]) == hollow,
+        f"the strip has {sum(1 for bar in got if bar['hollow'])} hollow bars, not {hollow}",
+    )
+    tally.check(
+        (page.locator(".wg-rhythm-words").text_content() or "") == words,
+        f"the strip says {page.locator('.wg-rhythm-words').text_content()!r}, not {words!r}",
+    )
+    strip_box = page.locator(".wg-rhythm-strip").bounding_box()
+    tally.check(
+        strip_box is not None and abs(strip_box["height"] - 44) < 0.6,
+        f"the strip is not 44 px high: {strip_box}",
+    )
+    for bar in got:
+        tally.check(
+            abs(bar["height"] - bar["words"] / scale_max * 44) < 0.6
+            and abs(bar["width"] - 6) < 0.1,
+            f"a bar of {bar['words']} words is {bar['width']} wide and {bar['height']} high "
+            f"(scale {scale_max}, strip 44)",
+        )
+        tally.check(
+            abs(bar["bottom"] - (strip_box["y"] + 44)) < 1.5,
+            f"a bar does not stand on the strip's floor: {bar}",
+        )
+        tally.check(
+            (bar["border"] == HOLLOW_BORDER and bar["background"] == "rgba(0, 0, 0, 0)")
+            == bar["hollow"],
+            f"a bar's drawing and its state differ: {bar}",
+        )
+    for left, right in zip(got, got[1:]):
+        step = right["x"] - (left["x"] + left["width"])
+        same = left["paragraph"] == right["paragraph"]
+        tally.check(
+            abs(step - (2 if same else 8)) < 0.1,
+            f"the gap between two bars is {step}, not {2 if same else 8}",
+        )
+
+
 def loop(page, tally: Tally, base: str, url: str, theme: str, width: int, shots: Path):
     """The E2 loop on the draft pane, then the trace, then a gap filled and the draft updated
     again (05 5.13 steps 5 to 7), on a session of its own.
@@ -588,6 +652,14 @@ def loop(page, tally: Tally, base: str, url: str, theme: str, width: int, shots:
     page.screenshot(path=str(shot))
     taken.append(shot)
 
+    # The rhythm strip (5.9): E1 has eight sentences of 6 to 15 words, all inside the band.
+    check_rhythm(page, tally, 8, 0, "8 sentences, 6 to 15 words", 28)
+    tally.check(
+        (page.locator(".wg-length-left").text_content() or "") == "83 words"
+        and page.locator(".wg-length-tick").count() == 0,
+        "the length bar of E1 should read '83 words' with no tick",
+    )
+
     # Reword A1, the piece of evidence under point A (E2 step 1).
     chip = page.locator("[data-wg-chip]", has_text="11 of 38")
     chip.locator(".wg-text").click()
@@ -622,6 +694,13 @@ def loop(page, tally: Tally, base: str, url: str, theme: str, width: int, shots:
     tally.check(
         {n: para_text(page, n) for n in PARAGRAPHS} == before,
         "a paragraph changed before 'Update draft' was pressed",
+    )
+    tally.check(
+        (page.locator(".wg-length-left").text_content() or "")
+        == "83 words, 81 after update"
+        and page.locator(".wg-length-tick").count() == 1,
+        f"the length bar should read '83 words, 81 after update' with a tick: "
+        f"{page.locator('.wg-length-left').text_content()!r}",
     )
     shot = shots / f"s14-edited-{theme}-{width}.png"
     page.screenshot(path=str(shot))
@@ -675,9 +754,130 @@ def loop(page, tally: Tally, base: str, url: str, theme: str, width: int, shots:
         boxes(page) == still,
         f"a box moved after the update: {still} then {boxes(page)}",
     )
+    tally.check(
+        (page.locator(".wg-length-left").text_content() or "") == "81 words"
+        and page.locator(".wg-length-tick").count() == 0,
+        "after the update the length bar should read '81 words' with no tick",
+    )
     shot = shots / f"s14-updated-{theme}-{width}.png"
     page.screenshot(path=str(shot))
     taken.append(shot)
+
+    # "Show changes" (E2): one removed run and one added run, in paragraph 2 only.
+    changes = page.get_by_role("button", name="Show changes")
+    tally.check(
+        changes.get_attribute("aria-pressed") == "false"
+        and page.locator("[data-wg-diff]").count() == 0,
+        "the draft shows changes before 'Show changes' is pressed",
+    )
+    changes.click()
+    tally.settles(
+        page,
+        "document.querySelectorAll('[data-wg-diff]').length === 2",
+        "'Show changes' marks one removed run and one added run",
+    )
+    removed = (page.locator("[data-wg-diff=removed]").text_content() or "").strip()
+    added = (page.locator("[data-wg-diff=added]").text_content() or "").strip()
+    tally.check(
+        removed
+        == "In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation."
+        and added
+        == "On 4 December, 11 of 38 merchant accounts failed the reconciliation test.",
+        f"the changes read {removed!r} and {added!r}",
+    )
+    tally.check(
+        page.locator(
+            '[data-wg-paragraph][aria-label="%s"] [data-wg-diff]' % PARAGRAPHS[2]
+        ).count()
+        == 2,
+        "the changes are not inside paragraph 2",
+    )
+    marks = page.evaluate(
+        """(() => {
+            const gone = getComputedStyle(document.querySelector('[data-wg-diff=removed]'));
+            const came = getComputedStyle(document.querySelector('[data-wg-diff=added]'));
+            const ink = getComputedStyle(document.querySelector('.wg-para-text')).color;
+            return { removed: gone.textDecorationLine, colour: gone.color, added: came.textDecorationLine, ink };
+        })()"""
+    )
+    tally.check(
+        "line-through" in marks["removed"]
+        and "underline" in marks["added"]
+        and marks["colour"] != marks["ink"],
+        f"removed words are not struck through and added words underlined: {marks}",
+    )
+    tally.check(boxes(page) == still, "a box moved when the changes were shown")
+    shot = shots / f"s17-changes-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    changes.click()
+    tally.settles(
+        page,
+        "document.querySelectorAll('[data-wg-diff]').length === 0",
+        "'Show changes' pressed again takes the marks away",
+    )
+    tally.check(
+        para_text(page, 2) == P_A_E2,
+        "paragraph 2 reads differently once the changes are hidden",
+    )
+
+    # "Show words not in your graph": the plain writer adds none, and the line says so.
+    added_words = page.get_by_role("button", name="Show words not in your graph")
+    added_words.click()
+    tally.settles(
+        page,
+        "document.querySelector('.wg-draft-status')?.textContent === 'Every word of this draft comes from your graph.'",
+        "with no words added, the header says every word comes from the graph",
+    )
+    tally.check(
+        page.locator("[data-wg-added]").count() == 0,
+        "a word is marked as added in a plain draft",
+    )
+    added_words.click()
+    tally.check(
+        (page.locator(".wg-draft-status").text_content() or "") == "",
+        "the status line still speaks after the added words are hidden",
+    )
+
+    # The strip answers to the pointer and the keyboard.
+    strip = page.locator(".wg-rhythm-strip")
+    slots = page.locator("[data-wg-rhythm-bar]")
+    second = slots.nth(1).get_attribute("data-wg-rhythm-bar")
+    slots.nth(1).hover()
+    tally.settles(
+        page,
+        f"document.querySelector('[data-wg-sentence=\"{second}\"]')?.hasAttribute('data-peek')",
+        "pointing at a bar marks its sentence in the draft",
+    )
+    page.locator(".wg-draft-head").hover()
+    tally.settles(
+        page,
+        "!document.querySelector('[data-peek]')",
+        "moving off the strip lets the sentence go",
+    )
+    strip.focus()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("ArrowRight")
+    third = slots.nth(2).get_attribute("data-wg-rhythm-bar")
+    tally.settles(
+        page,
+        f"document.querySelector('[data-wg-sentence=\"{third}\"]')?.hasAttribute('data-peek')"
+        f" && document.querySelector('.wg-rhythm-strip').getAttribute('aria-activedescendant') === 'wg-rhythm-{third}'",
+        "the arrow keys move along the bars and mark their sentences",
+    )
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        f"document.querySelector('[data-wg-sentence=\"{third}\"]')?.hasAttribute('data-selected')"
+        f" && document.querySelector('[data-wg-rhythm-bar=\"{third}\"]')?.hasAttribute('data-selected')",
+        "Enter on a bar selects its sentence, and the bar shows it is selected",
+    )
+    page.keyboard.press("Escape")
+    tally.settles(
+        page,
+        "!document.querySelector('[data-wg-sentence][data-selected]')",
+        "Escape clears the sentence the strip selected",
+    )
 
     # Click the sentence with "11 of 38": the trace shows where it came from, from the board alone.
     page.locator(
@@ -883,6 +1083,12 @@ LETTER_B3 = "I mentored 4 junior engineers, and two were promoted to mid-level."
 LETTER_C = "I already mentor the engineers around me."
 # What 6.4 says paragraph 4 reads after C2: the new point, then the evidence moved under it.
 LETTER_C2_PARAGRAPH = f"{LETTER_C} {LETTER_B3}"
+# C3 (6.4): the writer lengthens B1; the new sentence is 28 words, past the band's 24.
+LETTER_B1_OLD_START = "I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50"
+LETTER_B1_LONG = (
+    "I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes, "
+    "so the routing team had results before the morning shift."
+)
 LETTER_TEXT = [
     LETTER_R1,
     LETTER_R2,
@@ -1180,6 +1386,64 @@ def letter_loop(
     shot = shots / f"s16-letter-trace-{theme}-{width}.png"
     page.screenshot(path=str(shot), full_page=False)
     taken.append(shot)
+
+    # C3 (6.4): lengthen B1. The bar says what the update will make of the draft, and the update
+    # leaves one sentence past the band: a hollow bar and a line that says so.
+    page.keyboard.press("Escape")
+    tally.settles(
+        page,
+        "!document.querySelector('[data-wg-trace]')",
+        "Escape closes the trace before the next edit",
+    )
+    check_rhythm(page, tally, 9, 0, "9 sentences, 7 to 18 words", 28)
+    chip = page.locator("[data-wg-chip]", has_text=LETTER_B1_OLD_START)
+    chip.locator(".wg-text").click()
+    page.keyboard.press("Control+A")
+    page.keyboard.type(LETTER_B1_LONG)
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        "document.querySelector('.wg-length-left')?.textContent === '106 words, 116 after update'",
+        "after the edit the length bar reads '106 words, 116 after update'",
+    )
+    tally.check(
+        page.locator(".wg-length-tick").count() == 1,
+        "the length bar has no tick for the planned count",
+    )
+    page.locator("[data-wg-update]").click()
+    tally.settles(
+        page,
+        "document.querySelector('.wg-length-left')?.textContent === '116 words'"
+        " && !document.querySelector('.wg-length-tick')",
+        "after the update the length bar reads '116 words' with no tick",
+        timeout=10000,
+    )
+    check_rhythm(page, tally, 9, 1, "9 sentences. 1 is longer than 24 words.", 28)
+    fifth = page.locator("[data-wg-rhythm-bar]").nth(4)
+    tally.check(
+        fifth.get_attribute("data-hollow") is not None
+        and (fifth.get_attribute("aria-label") or "").startswith("28 words"),
+        f"the fifth bar should be the hollow 28-word one: {fifth.get_attribute('aria-label')!r}",
+    )
+    changes = page.get_by_role("button", name="Show changes")
+    changes.click()
+    tally.settles(
+        page,
+        "document.querySelectorAll('[data-wg-diff]').length === 2",
+        "'Show changes' marks the lengthened sentence",
+    )
+    removed = (page.locator("[data-wg-diff=removed]").text_content() or "").strip()
+    added = (page.locator("[data-wg-diff=added]").text_content() or "").strip()
+    tally.check(
+        removed == "minutes."
+        and added
+        == "minutes, so the routing team had results before the morning shift.",
+        f"the changes read {removed!r} and {added!r}",
+    )
+    shot = shots / f"s17-letter-long-{theme}-{width}.png"
+    page.screenshot(path=str(shot), full_page=False)
+    taken.append(shot)
+    changes.click()
     return taken
 
 

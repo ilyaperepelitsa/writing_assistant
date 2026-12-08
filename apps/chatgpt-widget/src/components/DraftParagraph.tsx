@@ -1,6 +1,7 @@
 import { CircleDashed } from "lucide-react";
 import { NAMES } from "../copy";
 import { threadColour, threadTint, type DraftRow } from "../state/selectors";
+import { DiffView } from "./DiffView";
 import { Sentence } from "./Sentence";
 
 type Props = {
@@ -8,12 +9,14 @@ type Props = {
   selected: string | null;
   onSelect: (id: string) => void;
   onGo: (gapId: string) => void;
+  showChanges?: boolean;
+  showAdded?: boolean;
 };
 
 // One paragraph: its thread's rail, its number, and its sentences. Everything it can say about
 // itself (out of date, not written, edited by hand) is a line under the text, in a row reserved
 // for it, so the paragraph never moves when the line comes and goes.
-export function DraftParagraph({ row, selected, onSelect, onGo }: Props) {
+export function DraftParagraph({ row, selected, onSelect, onGo, showChanges = false, showAdded = false }: Props) {
   const bare = row.kind === "paragraph" && row.sentences.some((s) => s.state === "bare");
   const note = row.kind === "new" ? NAMES.notWritten : row.state === "out_of_date" ? NAMES.outOfDate : null;
   return (
@@ -36,9 +39,12 @@ export function DraftParagraph({ row, selected, onSelect, onGo }: Props) {
         {row.number ?? ""}
       </span>
       <p className="wg-para-text" data-wg-text={row.id}>
-        {row.kind === "new"
-          ? row.text
-          : row.pieces.map((piece) =>
+        {row.kind === "new" ? (
+          row.text
+        ) : showChanges && row.diff ? (
+          <DiffView runs={row.diff} />
+        ) : (
+          row.pieces.map((piece) =>
               piece.kind === "space" ? (
                 piece.text
               ) : (
@@ -48,9 +54,11 @@ export function DraftParagraph({ row, selected, onSelect, onGo }: Props) {
                   selected={selected === piece.sentence.id}
                   onSelect={onSelect}
                   onGo={onGo}
+                  showAdded={showAdded}
                 />
               ),
-            )}
+            )
+        )}
       </p>
       <span className="wg-para-margin">
         {bare && (

@@ -44,3 +44,51 @@ export function sliceByCodePoints(text: string, start: number, end: number): str
   if (end <= from) return "";
   return text.slice(codePointToUtf16(text, from), codePointToUtf16(text, end));
 }
+
+/** Characters of context kept either side of a quote, as the server keeps them (graph/evidence.py). */
+const CONTEXT = 32;
+
+/** A point the browser reports inside the source: the rendered segment it is in and where. */
+export type SourcePoint = {
+  /** Code point of the whole source at which the segment's text starts. */
+  base: number;
+  /** The segment's text, as the text node holds it. */
+  text: string;
+  /** UTF-16 offset in that text, as `Range.startOffset` reports it. */
+  offset: number;
+};
+
+export type SelectedQuote = {
+  start: number;
+  end: number;
+  exact: string;
+  prefix: string;
+  suffix: string;
+  /** How the evidence will read it: "chars:333-388". */
+  locator: string;
+};
+
+/**
+ * What the writer selected in a source, as the server will take it: code points of the whole
+ * source, the selection's own words without the spaces and line breaks at either end, and the
+ * words round it. Either order of the two points works. Null when nothing is left to quote.
+ */
+export function selectedQuote(source: string, from: SourcePoint, to: SourcePoint): SelectedQuote | null {
+  const a = from.base + utf16ToCodePoint(from.text, from.offset);
+  const b = to.base + utf16ToCodePoint(to.text, to.offset);
+  const total = codePointLength(source);
+  let start = Math.max(Math.min(a, b), 0);
+  let end = Math.min(Math.max(a, b), total);
+  const blank = (at: number) => /^\s$/.test(sliceByCodePoints(source, at, at + 1));
+  while (start < end && blank(start)) start++;
+  while (end > start && blank(end - 1)) end--;
+  if (end <= start) return null;
+  return {
+    start,
+    end,
+    exact: sliceByCodePoints(source, start, end),
+    prefix: sliceByCodePoints(source, start - CONTEXT, start),
+    suffix: sliceByCodePoints(source, end, end + CONTEXT),
+    locator: `chars:${start}-${end}`,
+  };
+}

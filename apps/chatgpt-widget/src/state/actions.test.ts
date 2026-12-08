@@ -134,6 +134,18 @@ describe("card actions", () => {
       { type: "sources", open: true },
     ]);
   });
+
+  it("Show changes and Show words not in your graph are plain changes of what is shown", () => {
+    const { actions, dispatched } = setup(vi.fn());
+    actions.show("changes", true);
+    actions.show("added", true);
+    actions.show("changes", false);
+    expect(dispatched).toEqual([
+      { type: "show", what: "changes", on: true },
+      { type: "show", what: "added", on: true },
+      { type: "show", what: "changes", on: false },
+    ]);
+  });
 });
 
 function boardTool(result: BoardView | Error) {
