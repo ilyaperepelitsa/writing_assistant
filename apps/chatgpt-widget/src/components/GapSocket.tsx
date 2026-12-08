@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, Quote } from "lucide-react";
 import { useState } from "react";
 import { NAMES } from "../copy";
 import { supportKey } from "../state/actions";
@@ -29,7 +29,7 @@ export function GapSocket({ gap }: { gap: SpineGap }) {
 
 /** "+ Add support": a dashed button that turns into a field. */
 export function AddSupport({ pointId, bare }: { pointId: string; bare: boolean }) {
-  const { actions, ui, remember } = useBoard();
+  const { view, actions, ui, remember } = useBoard();
   const key = supportKey(pointId);
   const kept = ui.unsent.some((entry) => entry.id === key);
   const [open, setOpen] = useState(false);
@@ -59,6 +59,25 @@ export function AddSupport({ pointId, bare }: { pointId: string; bare: boolean }
         >
           <Plus size={16} aria-hidden="true" />
           {NAMES.addSupport}
+        </button>
+      )}
+      {!open && !kept && view.graph.sources.length > 0 && (
+        <button
+          type="button"
+          className="wg-button wg-socket-button"
+          data-wg-quote={pointId}
+          aria-pressed={ui.quoting === pointId}
+          disabled={ui.busy !== null && ui.busy !== key}
+          onClick={() => {
+            remember(key);
+            // Words already selected in a source back this point at once; otherwise the drawer opens
+            // to choose them.
+            if (ui.passage) void actions.addQuote(pointId, ui.passage);
+            else actions.quoteFor(ui.quoting === pointId ? null : pointId);
+          }}
+        >
+          <Quote size={16} aria-hidden="true" />
+          {NAMES.quoteFromSource}
         </button>
       )}
       {busy && <p className="wg-saving">{NAMES.saving}</p>}

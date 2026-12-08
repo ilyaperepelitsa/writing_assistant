@@ -1,5 +1,5 @@
 import type { BoardView } from "@writing-assistant/contracts";
-import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { LOADING } from "../copy";
 import type { Actions } from "../state/actions";
 import type { State } from "../state/reducer";
@@ -12,6 +12,7 @@ import { Spine } from "./Spine";
 import { Toast } from "./Toast";
 import { TopBar } from "./TopBar";
 import { TraceLine } from "./TraceLine";
+import { UnconnectedTray } from "./UnconnectedTray";
 
 type Props = {
   view: BoardView | null;
@@ -59,26 +60,38 @@ export function AppShell({ view, state, actions, dispatch }: Props) {
     [dispatch],
   );
 
-  // Escape lets go of the selected sentence, unless it was already spent on something else (a field).
   const context = useMemo(
-    () => (rows ? { actions, ui, rows, remember } : null),
-    [actions, ui, rows, remember],
+    () => (view && rows ? { view, actions, ui, rows, remember } : null),
+    [view, actions, ui, rows, remember],
   );
-  const escape = (event: React.KeyboardEvent) => {
-    if (event.key !== "Escape" || event.defaultPrevented) return;
-    if (ui.selected !== null) actions.select(null);
-    else if (ui.sources) actions.showSources(false);
-  };
+
+  // Escape lets go of the selected sentence or node, unless it was already spent on something else (a
+  // field, a menu). On the document, not the shell: a press on a row's surface leaves focus on the page.
+  const latest = useRef({ ui, actions });
+  latest.current = { ui, actions };
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const { ui: now, actions: act } = latest.current;
+      if (now.selected !== null || now.node !== null) act.select(null);
+      else if (now.quoting !== null) act.quoteFor(null);
+      else if (now.sources) act.showSources(false);
+    };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, []);
 
   return (
-    <div className="wg-shell" data-pane={ui.pane} onKeyDown={escape}>
-      {summary && <TopBar summary={summary} ui={ui} actions={actions} onPane={dispatch} />}
-      <ErrorBanner error={ui.error} onRetry={() => void actions.loadBoard()} />
-      {view && rows && context ? (
-        <BoardContext.Provider value={context}>
+    // The top bar is inside the context too: the document's Style sheet reads and changes the board.
+    <BoardContext.Provider value={context}>
+      <div className="wg-shell" data-pane={ui.pane}>
+        {summary && <TopBar summary={summary} ui={ui} actions={actions} onPane={dispatch} />}
+        <ErrorBanner error={ui.error} onRetry={() => void actions.loadBoard()} />
+        {view && rows && context ? (
           <div className="wg-panes" ref={panes} data-drawer={drawer || undefined}>
             <div className="wg-pane wg-pane-board">
               <Spine rows={rows} />
+              <UnconnectedTray />
             </div>
             {drawer && (
               <SourcesDrawer
@@ -86,6 +99,8 @@ export function AppShell({ view, state, actions, dispatch }: Props) {
                 traced={traced}
                 onClose={() => {
                   actions.select(null);
+                  actions.quoteFor(null);
+                  actions.selectPassage(null);
                   actions.showSources(false);
                 }}
                 onGo={goToGap}
@@ -96,13 +111,13 @@ export function AppShell({ view, state, actions, dispatch }: Props) {
             </div>
             <TraceLine trace={traced} panes={panes} version={view} />
           </div>
-        </BoardContext.Provider>
-      ) : (
-        <p className="wg-empty" role="status">
-          {LOADING}
-        </p>
-      )}
-      <Toast ui={ui} />
-    </div>
+        ) : (
+          <p className="wg-empty" role="status">
+            {LOADING}
+          </p>
+        )}
+        <Toast ui={ui} />
+      </div>
+    </BoardContext.Provider>
   );
 }

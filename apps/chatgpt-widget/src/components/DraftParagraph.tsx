@@ -7,6 +7,8 @@ import { Sentence } from "./Sentence";
 type Props = {
   row: DraftRow;
   selected: string | null;
+  /** The sentences of the node clicked on the board: selected too. */
+  lit?: ReadonlySet<string> | null;
   onSelect: (id: string) => void;
   onGo: (gapId: string) => void;
   showChanges?: boolean;
@@ -16,7 +18,7 @@ type Props = {
 // One paragraph: its thread's rail, its number, and its sentences. Everything it can say about
 // itself (out of date, not written, edited by hand) is a line under the text, in a row reserved
 // for it, so the paragraph never moves when the line comes and goes.
-export function DraftParagraph({ row, selected, onSelect, onGo, showChanges = false, showAdded = false }: Props) {
+export function DraftParagraph({ row, selected, lit = null, onSelect, onGo, showChanges = false, showAdded = false }: Props) {
   const bare = row.kind === "paragraph" && row.sentences.some((s) => s.state === "bare");
   const note = row.kind === "new" ? NAMES.notWritten : row.state === "out_of_date" ? NAMES.outOfDate : null;
   return (
@@ -51,7 +53,7 @@ export function DraftParagraph({ row, selected, onSelect, onGo, showChanges = fa
                 <Sentence
                   key={piece.sentence.id}
                   sentence={piece.sentence}
-                  selected={selected === piece.sentence.id}
+                  selected={selected === piece.sentence.id || (lit?.has(piece.sentence.id) ?? false)}
                   onSelect={onSelect}
                   onGo={onGo}
                   showAdded={showAdded}

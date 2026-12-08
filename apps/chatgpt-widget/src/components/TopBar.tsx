@@ -3,6 +3,8 @@ import { NAMES } from "../copy";
 import type { Actions } from "../state/actions";
 import type { Pane, State } from "../state/reducer";
 import { readerLine } from "../state/selectors";
+import { HelpSheet } from "./HelpSheet";
+import { StyleSheet } from "./StyleSheet";
 import { UpdateButton } from "./UpdateButton";
 
 type Props = {
@@ -13,7 +15,7 @@ type Props = {
 };
 
 // The document's name and who it is for, Sources, the one primary button, and (when only one pane
-// fits) the switch between the structure and the draft. Style arrives with S15.
+// fits) the switch between the structure and the draft. Style opens the document's own settings.
 export function TopBar({ summary, ui, actions, onPane }: Props) {
   const { pane } = ui;
   const sources = ui.sources || ui.selected !== null;
@@ -35,6 +37,8 @@ export function TopBar({ summary, ui, actions, onPane }: Props) {
         >
           {NAMES.sources}
         </button>
+        <StyleSheet />
+        <HelpSheet />
         <UpdateButton draft={summary.draft} writing={ui.writing} onPress={() => void actions.updateDraft()} />
       </div>
       <div className="wg-switch" role="group" aria-label={`${NAMES.structure} / ${NAMES.draft}`}>

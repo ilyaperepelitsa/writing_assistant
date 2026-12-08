@@ -364,6 +364,34 @@
   background: var(--wg-surface-2);
 }
 
+/* One line, always there, so choosing a passage moves nothing. */
+.wg-quotebar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wg-space-2) var(--wg-space-3);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--wg-target);
+  margin-top: var(--wg-space-2);
+}
+
+.wg-quote-line {
+  flex: 1 1 12rem;
+  /* Two lines are always reserved: the line it says changes as a passage is chosen, and nothing below moves. */
+  min-height: calc(2 * var(--wg-lh-md));
+  margin: 0;
+  color: var(--wg-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wg-quote-actions {
+  display: inline-flex;
+  gap: var(--wg-space-2);
+}
+
 .wg-source {
   margin-top: var(--wg-space-2);
   padding: var(--wg-space-3);
@@ -403,6 +431,12 @@
     z-index: 3;
     max-height: 60vh;
     box-shadow: var(--wg-shadow);
+  }
+
+  /* The sheet covers the lower part of the screen. Leave the board room to scroll a point above it,
+     so "Quote from a source" on any point can be pressed while a passage is selected. */
+  .wg-panes[data-drawer] .wg-pane-board {
+    padding-bottom: 60vh;
   }
 
   .wg-traceline {

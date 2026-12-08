@@ -338,14 +338,12 @@ button {
   padding-top: var(--wg-space-3);
 }
 
-.wg-gutter p {
-  margin: 0;
+.wg-gutter-becomes,
+.wg-gutter-length {
+  display: flex;
 }
 
 .wg-gutter-becomes {
-  display: flex;
-  gap: 6px;
-  align-items: center;
   font-size: var(--wg-text-sm);
   line-height: var(--wg-lh-sm);
   font-weight: var(--wg-weight-label);
@@ -355,6 +353,239 @@ button {
   color: var(--wg-ink-2);
   font-size: var(--wg-text-xs);
   line-height: var(--wg-lh-xs);
+}
+
+/* The two lines of the gutter are buttons that open a panel; one with nothing to choose is words. */
+.wg-gutter-button,
+.wg-gutter-text {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: var(--wg-target);
+  padding: 0 var(--wg-space-1);
+  border: 0;
+  border-radius: var(--wg-radius-chip);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.wg-gutter-button {
+  cursor: pointer;
+}
+
+.wg-gutter-button:hover {
+  background: var(--wg-surface-1);
+}
+
+.wg-gutter-button[aria-expanded="true"] {
+  background: var(--wg-surface-2);
+}
+
+/* The panel under a button: roles, ranges, a note. It floats over the row it belongs to. */
+.wg-popover-root {
+  position: relative;
+}
+
+.wg-popover {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  width: min(340px, calc(100cqw - 32px));
+  padding: var(--wg-space-3) var(--wg-space-4) var(--wg-space-4);
+  border: 1px solid var(--wg-rule-strong);
+  border-radius: var(--wg-radius-popover);
+  background: var(--wg-bg);
+  box-shadow: var(--wg-shadow);
+  color: var(--wg-ink);
+  font-size: var(--wg-text-sm);
+  line-height: var(--wg-lh-sm);
+  font-weight: var(--wg-weight-body);
+}
+
+.wg-popover[data-align="end"] {
+  right: 0;
+  left: auto;
+}
+
+.wg-popover-title {
+  margin: 0 0 var(--wg-space-2);
+  font-size: var(--wg-text-sm);
+  line-height: var(--wg-lh-sm);
+  font-weight: var(--wg-weight-title);
+}
+
+.wg-popover-error {
+  margin: var(--wg-space-2) 0 0;
+  color: var(--wg-danger);
+}
+
+.wg-roles {
+  display: grid;
+  gap: var(--wg-space-1);
+}
+
+.wg-role {
+  display: flex;
+  gap: var(--wg-space-3);
+  align-items: flex-start;
+  min-height: var(--wg-target);
+  padding: var(--wg-space-2) var(--wg-space-2);
+  border: 0;
+  border-radius: var(--wg-radius-chip);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wg-role:hover {
+  background: var(--wg-surface-1);
+}
+
+.wg-role-mark {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border: 1.5px solid var(--wg-ink-2);
+  border-radius: 50%;
+}
+
+.wg-role[aria-checked="true"] .wg-role-mark {
+  border-color: var(--wg-ink);
+  background: radial-gradient(circle, var(--wg-ink) 0 4px, transparent 4.5px);
+}
+
+.wg-role-words {
+  display: grid;
+}
+
+.wg-role-label {
+  font-weight: var(--wg-weight-label);
+}
+
+.wg-role-note {
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+.wg-style {
+  display: grid;
+  gap: var(--wg-space-3);
+}
+
+.wg-stepper-head {
+  display: flex;
+  gap: var(--wg-space-2);
+  justify-content: space-between;
+  margin: 0;
+}
+
+.wg-stepper-label {
+  font-weight: var(--wg-weight-label);
+}
+
+.wg-stepper-unit {
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+}
+
+.wg-stepper-row {
+  display: flex;
+  gap: var(--wg-space-1);
+  align-items: center;
+}
+
+.wg-stepper-end {
+  display: inline-flex;
+  align-items: center;
+}
+
+.wg-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wg-target);
+  height: var(--wg-target);
+  border: 0;
+  border-radius: var(--wg-radius-chip);
+  background: transparent;
+  color: var(--wg-ink);
+  cursor: pointer;
+}
+
+.wg-step:hover:not(:disabled) {
+  background: var(--wg-surface-1);
+}
+
+.wg-step:disabled {
+  color: var(--wg-ink-3);
+  cursor: default;
+  opacity: 0.55;
+}
+
+.wg-step-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: var(--wg-target);
+  border-radius: var(--wg-radius-chip);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--wg-weight-label);
+}
+
+/* A value the document sets, not this node: quieter until the node sets its own. */
+.wg-stepper[data-inherited] .wg-step-value {
+  color: var(--wg-ink-3);
+  font-weight: var(--wg-weight-body);
+}
+
+.wg-stepper-to {
+  padding: 0 var(--wg-space-1);
+  color: var(--wg-ink-2);
+}
+
+.wg-style-note {
+  display: grid;
+  gap: var(--wg-space-1);
+}
+
+.wg-style-note span {
+  font-weight: var(--wg-weight-label);
+}
+
+.wg-style-note textarea,
+.wg-sheet-field textarea,
+.wg-sheet-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--wg-space-2);
+  border: 1px solid var(--wg-rule-strong);
+  border-radius: var(--wg-radius-chip);
+  background: var(--wg-bg);
+  color: var(--wg-ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.wg-sheet-field input {
+  min-height: var(--wg-target);
+}
+
+.wg-style-reset {
+  justify-self: start;
+  border: 1px solid var(--wg-rule-strong);
+}
+
+.wg-style-reset:disabled {
+  color: var(--wg-ink-3);
+  cursor: default;
 }
 
 .wg-dot {
@@ -956,5 +1187,153 @@ button {
 
   .wg-answers {
     display: block;
+  }
+}
+
+/* The document's Style sheet: taller than the others, so it scrolls inside the window. */
+.wg-popover-tall {
+  max-height: min(80vh, 720px);
+  overflow-y: auto;
+}
+
+.wg-sheet-field {
+  display: grid;
+  gap: var(--wg-space-1);
+}
+
+.wg-sheet-label {
+  font-weight: var(--wg-weight-label);
+}
+
+.wg-sheet-hint {
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+.wg-sheet-actions {
+  display: flex;
+  gap: var(--wg-space-2);
+  justify-content: flex-end;
+}
+
+/* Not connected: kept in the graph, never written. A strip under the board; not drawn when empty. */
+.wg-tray {
+  margin: var(--wg-space-2) var(--wg-space-3) var(--wg-space-3);
+  padding-top: var(--wg-space-3);
+  border-top: 1px solid var(--wg-rule-strong);
+}
+
+.wg-tray-heading {
+  margin: 0 0 var(--wg-space-2);
+  font-size: var(--wg-text-sm);
+  line-height: var(--wg-lh-sm);
+  font-weight: var(--wg-weight-title);
+}
+
+.wg-tray-list {
+  display: grid;
+  gap: var(--wg-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wg-tray-item {
+  display: flex;
+  gap: var(--wg-space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--wg-space-2) var(--wg-space-3);
+  border: 1px dashed var(--wg-rule-strong);
+  border-radius: var(--wg-radius-popover);
+}
+
+.wg-tray-words p {
+  margin: 0;
+}
+
+.wg-tray-kind,
+.wg-tray-note {
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+.wg-tray-text {
+  font-size: var(--wg-text-md);
+  line-height: var(--wg-lh-md);
+}
+
+.wg-menu-words {
+  flex: none;
+  white-space: nowrap;
+  border: 1px solid var(--wg-rule-strong);
+}
+
+/* The tray is the last thing on the board, so a menu opened from its words opens upward, towards
+   the left edge of the button's right-hand end, where there is room. */
+.wg-menu[data-from="words"] {
+  top: auto;
+  bottom: 100%;
+  right: 0;
+  width: max-content;
+  max-height: min(60vh, 360px);
+  max-width: min(420px, calc(100cqw - 32px));
+  overflow-y: auto;
+}
+
+/* The Style sheet's buttons stay in view while its fields scroll. */
+.wg-sheet-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--wg-space-4));
+  margin: 0 calc(-1 * var(--wg-space-4)) calc(-1 * var(--wg-space-4));
+  padding: var(--wg-space-2) var(--wg-space-4) var(--wg-space-4);
+  background: var(--wg-bg);
+  border-top: 1px solid var(--wg-rule);
+}
+
+/* Trace the other way (5.8): a point or a piece that has sentences in the draft answers a press on its
+   own surface. The one picked is drawn in its thread's colour, as its sentences are in the draft. */
+.wg-chip[data-traceable],
+.wg-spine-row[data-traceable] > .wg-say {
+  cursor: pointer;
+}
+
+.wg-chip[data-traced] {
+  border-color: var(--wg-row-colour);
+  box-shadow: 0 0 0 1px var(--wg-row-colour);
+}
+
+.wg-spine-row[data-traced] > .wg-say {
+  border-radius: var(--wg-radius-chip);
+  background: var(--wg-surface-1);
+  box-shadow: 0 0 0 var(--wg-space-1) var(--wg-surface-1), 0 0 0 calc(var(--wg-space-1) + 1px) var(--wg-row-colour);
+}
+
+/* The help panel: a short list, one limit to a line or two. */
+.wg-help-list {
+  display: grid;
+  gap: var(--wg-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Stacked: the buttons in the top bar sit mid-row, so a panel right-aligned to one would run off the
+   left edge. It hangs from the whole bar instead, inside the page's side margin. */
+@container (max-width: 859px) {
+  .wg-topbar {
+    position: relative;
+  }
+
+  .wg-topbar-tools .wg-popover-root {
+    position: static;
+  }
+
+  .wg-topbar-tools .wg-popover {
+    right: var(--wg-space-4);
+    left: auto;
   }
 }

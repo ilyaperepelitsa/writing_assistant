@@ -1,7 +1,7 @@
 import type { BoardView } from "@writing-assistant/contracts";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { NAMES } from "../copy";
-import { draftRows, plannedWords } from "../state/selectors";
+import { draftRows, plannedWords, sentencesForNode } from "../state/selectors";
 import { LengthBar } from "../viz/LengthBarView";
 import { RhythmStrip } from "../viz/RhythmStrip";
 import { useBoard } from "./BoardContext";
@@ -16,6 +16,21 @@ export function DraftPane({ view, onGo }: Props) {
   const { actions, ui } = useBoard();
   const { draft, summary } = view;
   const rows = useMemo(() => draftRows(view, ui.changed), [view, ui.changed]);
+  // Trace the other way: the sentences of the node picked on the board, and the draft shows the first.
+  const lit = useMemo(
+    () => (ui.node === null ? null : new Set(sentencesForNode(view, ui.node).map((s) => s.id))),
+    [view, ui.node],
+  );
+  useEffect(() => {
+    if (ui.node === null) return;
+    const first = sentencesForNode(view, ui.node)[0];
+    if (!first) return;
+    document
+      .querySelector<HTMLElement>(`[data-wg-sentence="${CSS.escape(first.id)}"]`)
+      ?.scrollIntoView({ block: "center" });
+    // Only a new pick scrolls: the view changing under a held pick must not move the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ui.node]);
   const anyDiff = rows.some((row) => row.kind === "paragraph" && row.diff !== null);
   const anyAdded = rows.some(
     (row) => row.kind === "paragraph" && row.sentences.some((s) => s.parts.some((part) => part.kind === "added")),
@@ -86,6 +101,7 @@ export function DraftPane({ view, onGo }: Props) {
               key={row.id}
               row={row}
               selected={ui.selected}
+              lit={lit}
               onSelect={actions.select}
               onGo={onGo}
               showChanges={ui.showChanges}

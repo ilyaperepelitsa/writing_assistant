@@ -33,11 +33,17 @@ export function moveUnderItems(rows: Spine, id: string, actions: Actions): MenuI
   ];
 }
 
-type Props = { id: string; label: string; items: MenuItem[] };
+type Props = {
+  id: string;
+  label: string;
+  items: MenuItem[];
+  /** Words on the button instead of the three dots: "Connect to…". */
+  trigger?: string;
+};
 
 // The row menu: the keyboard's way to do everything dragging does (5.8). Items that are not
 // allowed from here are not drawn.
-export function RowMenu({ id, label, items }: Props) {
+export function RowMenu({ id, label, items, trigger }: Props) {
   const { remember } = useBoard();
   const [open, setOpen] = useState(false);
   // The item whose list is showing in place of the menu, if any.
@@ -92,18 +98,19 @@ export function RowMenu({ id, label, items }: Props) {
       <button
         ref={button}
         type="button"
-        className="wg-icon-button"
+        className={trigger ? "wg-button wg-menu-words" : "wg-icon-button"}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         data-wg-menu={id}
         onClick={() => setOpen((was) => !was)}
       >
-        <MoreHorizontal size={16} aria-hidden="true" />
+        {trigger ?? <MoreHorizontal size={16} aria-hidden="true" />}
       </button>
       {open && (
         <ul
           className="wg-menu"
+          data-from={trigger ? "words" : undefined}
           role="menu"
           aria-label={inside ? inside.label : label}
           onKeyDown={(event) => {

@@ -1,14 +1,18 @@
-import type { BoardView, Change, DraftResult, GraphSummary } from "@writing-assistant/contracts";
+import type { BoardView, Change, DocRole, DraftResult, GraphSummary, NodeStyle } from "@writing-assistant/contracts";
 import type { Bridge } from "../bridge/types";
 import { NOTICES } from "../copy";
 import { asBridgeError } from "../lib/codes";
-import type { Action, PendingEdit } from "./reducer";
-import { updateNotice } from "./selectors";
+import type { Action, Passage, PendingEdit } from "./reducer";
+import { sentencesForNode, updateNotice } from "./selectors";
+import { type DocumentStyle, roleChange } from "./styling";
 
 export type Dispatch = (action: Action) => void;
 
 /** Where "add support" for a point keeps its busy state, its errors and its unsent words. */
 export const supportKey = (pointId: string) => `support:${pointId}`;
+
+/** Where the Style sheet keeps its busy state and its errors. */
+export const STYLE_SHEET = "style-sheet";
 
 /** The same for "add a point" under a requirement nothing answers yet. */
 export const answerKey = (requirementId: string) => `answer:${requirementId}`;
@@ -45,7 +49,12 @@ export function createActions(
 
   // Every change to the graph goes through here: send one change set at the version of the view
   // the writer is looking at, and let the view that comes back replace what is on the screen.
-  async function send(view: BoardView, changes: Change[], at: string, unsent?: PendingEdit) {
+  async function send(
+    view: BoardView,
+    changes: Change[],
+    at: string,
+    unsent?: PendingEdit,
+  ): Promise<BoardView | null> {
     try {
       const next = await bridge.callTool<BoardView>("board_edit", {
         session_id: view.session_id,
@@ -53,6 +62,7 @@ export function createActions(
         changes,
       });
       dispatch({ type: "board", view: next });
+      return next;
     } catch (thrown) {
       const error = asBridgeError(thrown);
       if (error.code === "version_conflict") {
@@ -71,6 +81,31 @@ export function createActions(
         error: { code: error.code, message: error.message, at },
         ...(unsent ? { unsent } : {}),
       });
+      return null;
+    }
+  }
+
+  // A stepper is pressed faster than the server answers. One style change goes at a time, each at
+  // the version the last one made; presses made meanwhile are folded into the latest for their node.
+  const styleQueue = new Map<string, { change: Change; at: string }>();
+  // The last style pressed for a node, from the press until the view that holds it has come back: a
+  // panel opened in between starts from this, not from the view, which still shows the one before.
+  const styleOnItsWay = new Map<string, NodeStyle>();
+  let styling = false;
+  async function sendStyles() {
+    if (styling) return;
+    styling = true;
+    try {
+      let view = getView();
+      for (let next = styleQueue.entries().next(); !next.done; next = styleQueue.entries().next()) {
+        const [key, { change, at }] = next.value;
+        styleQueue.delete(key);
+        if (view) view = (await send(view, [change], at)) ?? getView();
+        if (!styleQueue.has(key)) styleOnItsWay.delete(key);
+        if (!view) break;
+      }
+    } finally {
+      styling = false;
     }
   }
 
@@ -87,11 +122,11 @@ export function createActions(
   }
 
   /** A change that waits for the server: the node shows it is busy until the view comes back. */
-  async function busy(changes: Change[], at: string, unsent?: PendingEdit) {
+  async function busy(changes: Change[], at: string, unsent?: PendingEdit): Promise<BoardView | null> {
     const view = getView();
-    if (!view) return;
+    if (!view) return null;
     dispatch({ type: "busy", id: at });
-    await send(view, changes, at, unsent);
+    return send(view, changes, at, unsent);
   }
 
   return {
@@ -131,6 +166,28 @@ export function createActions(
 
     move: (change: Extract<Change, { op: "move" }>) => busy([change], change.id),
 
+    /** What a node becomes: the role it already follows by default goes as "auto". */
+    setRole: async (id: string, role: DocRole) => {
+      const view = getView();
+      if (view) await busy([roleChange(view, id, role)], id);
+    },
+
+    /** A node's length and style. The server replaces it, so the whole of it goes. */
+    setNodeStyle: (id: string, style: NodeStyle) => {
+      styleOnItsWay.set(id, style);
+      styleQueue.set(id, { change: { op: "set_style", id, style }, at: id });
+      return sendStyles();
+    },
+
+    /** The style pressed for a node that the view does not show yet, if there is one. */
+    pendingStyle: (id: string): NodeStyle | undefined => styleOnItsWay.get(id),
+
+    /** The document's style: only what changed goes, and every paragraph is out of date after. True once it is in. */
+    setDocStyle: async (changed: Partial<DocumentStyle>): Promise<boolean> => {
+      if (Object.keys(changed).length === 0) return true;
+      return (await busy([{ op: "set_style", style: changed }], STYLE_SHEET)) !== null;
+    },
+
     /** A new point under the main point; with a requirement, one that answers it. */
     addPoint: async (raw: string, requirementId?: string) => {
       const main = getView()?.graph.nodes.find((node) => node.kind === "main_point");
@@ -153,6 +210,34 @@ export function createActions(
         await busy([{ op: "add_evidence", text, supports: [pointId] }], at, { id: at, text });
       }
     },
+
+    /**
+     * Back a point with words from a source: the evidence reads as the passage, and the quote carries
+     * the words round it so the server can find the same place again. The passage is spent once the
+     * server has it; a refused one stays, so it can be tried again (5.7).
+     */
+    addQuote: async (pointId: string, passage: Passage): Promise<BoardView | null> => {
+      const { exact, prefix, suffix } = passage.quote;
+      const next = await busy(
+        [
+          {
+            op: "add_evidence",
+            text: exact,
+            supports: [pointId],
+            quote: { source: passage.sourceId, exact, prefix, suffix },
+          },
+        ],
+        supportKey(pointId),
+      );
+      if (next) {
+        dispatch({ type: "passage", passage: null });
+        dispatch({ type: "quoting", id: null });
+      }
+      return next;
+    },
+
+    selectPassage: (passage: Passage | null) => dispatch({ type: "passage", passage }),
+    quoteFor: (id: string | null) => dispatch({ type: "quoting", id }),
 
     openEditor: () =>
       run(async () => {
@@ -200,6 +285,13 @@ export function createActions(
     },
 
     select: (id: string | null) => dispatch({ type: "select", id }),
+    /** Trace from a point or a piece of support to its sentences; false when the draft does not say it yet. */
+    traceNode: (id: string): boolean => {
+      const view = getView();
+      if (!view || sentencesForNode(view, id).length === 0) return false;
+      dispatch({ type: "node", id });
+      return true;
+    },
 
     /** Click a requirement of the posting: the points that answer it are tinted. Click again to let go. */
     selectRequirement: (id: string | null) => dispatch({ type: "requirement", id }),

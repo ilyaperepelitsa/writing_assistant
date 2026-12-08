@@ -1,3 +1,4 @@
+import type { BoardView } from "@writing-assistant/contracts";
 import { createContext, useContext } from "react";
 import type { Actions } from "../state/actions";
 import type { State } from "../state/reducer";
@@ -6,6 +7,8 @@ import type { Spine } from "../state/selectors";
 // What every part of the board needs from the app: the actions, the transient state, and a way
 // to say which element should have focus once the server's view has replaced the screen.
 export type BoardCtx = {
+  /** The view on screen, for what a popover reads: roles, inherited ranges, what could connect. */
+  view: BoardView;
   actions: Actions;
   ui: State["ui"];
   /** The board's rows, for what needs to know the other points ("Move under…"). */

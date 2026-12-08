@@ -15,7 +15,7 @@ import type {
   SourceText,
   SupportCount,
 } from "@writing-assistant/contracts";
-import { DOC_TYPE_NAMES, EVIDENCE_FROM, NAMES, NOTICES, REFUSED, REQUIREMENT_COPY, TRACE_NOTES, plural } from "../copy";
+import { CONNECT_COPY, DOC_TYPE_NAMES, EVIDENCE_FROM, NAMES, NOTICES, REFUSED, REQUIREMENT_COPY, TRACE_NOTES, plural } from "../copy";
 import { type DiffRun, diffText } from "../lib/diff";
 import { codePointLength, sliceByCodePoints } from "../lib/offsets";
 import type { PendingEdit } from "./reducer";
@@ -297,11 +297,10 @@ export type MoveTarget = { id: string; label: string };
 
 const MENU_WORDS = 48;
 
-/**
- * The points a piece of support can be moved under: every point but the one it hangs from. Each
- * is named by its place and its first words, so the menu can say which is which.
- */
-export function moveUnderTargets(board: Spine, id: string): MoveTarget[] {
+const short = (text: string) => (text.length > MENU_WORDS ? `${text.slice(0, MENU_WORDS - 1)}…` : text);
+
+/** Every point on the board with its place ("2", "2.1"), top-level points first, each followed by its own. */
+function placedPoints(board: Spine): { entry: SpineEntry; place: string }[] {
   const places: { entry: SpineEntry; place: string }[] = [];
   board.points.forEach((point, i) => {
     places.push({ entry: point, place: `${i + 1}` });
@@ -309,18 +308,93 @@ export function moveUnderTargets(board: Spine, id: string): MoveTarget[] {
       .flatMap((child) => (child.kind === "point" ? [child.entry] : []))
       .forEach((sub, j) => places.push({ entry: sub, place: `${i + 1}.${j + 1}` }));
   });
+  return places;
+}
+
+/**
+ * The points a piece of support can be moved under: every point but the one it hangs from. Each
+ * is named by its place and its first words, so the menu can say which is which.
+ */
+export function moveUnderTargets(board: Spine, id: string): MoveTarget[] {
+  const places = placedPoints(board);
   const supports = (entry: SpineEntry) =>
     entry.children.some((child) => (child.kind === "evidence" || child.kind === "suggestion") && child.id === id);
   const parent = places.find(({ entry }) => supports(entry));
   if (!parent) return [];
   return places
     .filter(({ entry }) => entry.id !== parent.entry.id)
-    .map(({ entry, place }) => ({
-      id: entry.id,
-      label: `${NAMES.point} ${place}: ${
-        entry.text.length > MENU_WORDS ? `${entry.text.slice(0, MENU_WORDS - 1)}…` : entry.text
-      }`,
-    }));
+    .map(({ entry, place }) => ({ id: entry.id, label: `${NAMES.point} ${place}: ${short(entry.text)}` }));
+}
+
+/** Something the server keeps but does not write: not placed under the main point or the ask (2.4). */
+export type TrayItem = {
+  id: string;
+  kind: "point" | "evidence" | "gap";
+  text: string;
+  /** A missing detail's short name. */
+  label: string | null;
+  /** How many other unconnected nodes hang from it: they move with it when it is connected. */
+  under: number;
+};
+
+/** The nodes of the "Not connected" tray: the ones at the top of each unconnected group, once. */
+export function trayItems(view: BoardView): TrayItem[] {
+  const away = new Set(view.outline.unplaced);
+  if (away.size === 0) return [];
+  const { graph } = view;
+  const roots = graph.nodes.filter((n) => {
+    if (!away.has(n.id)) return false;
+    const parent = parentId(graph, n);
+    return parent === null || !away.has(parent);
+  });
+  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  const top = (node: GraphNode): string => {
+    let at = node;
+    for (let depth = 0; depth < 8; depth += 1) {
+      const parent = parentId(graph, at);
+      const next = parent === null ? undefined : byId.get(parent);
+      if (!next || !away.has(next.id)) break;
+      at = next;
+    }
+    return at.id;
+  };
+  const under = new Map<string, number>();
+  for (const id of away) {
+    const node = byId.get(id);
+    if (!node) continue;
+    const root = top(node);
+    if (root !== id) under.set(root, (under.get(root) ?? 0) + 1);
+  }
+  return roots.flatMap((n) =>
+    n.kind === "point" || n.kind === "evidence" || n.kind === "gap"
+      ? [
+          {
+            id: n.id,
+            kind: n.kind,
+            text: n.text,
+            label: n.kind === "gap" ? n.label || null : null,
+            under: under.get(n.id) ?? 0,
+          },
+        ]
+      : [],
+  );
+}
+
+/**
+ * Where an unconnected node can go (2.3). A point goes to the top level or under a top-level
+ * point; support and a missing detail go under any point on the board.
+ */
+export function connectTargets(board: Spine, kind: TrayItem["kind"]): MoveTarget[] {
+  if (kind === "point") {
+    return [
+      { id: board.main.id, label: CONNECT_COPY.topLevel },
+      ...board.points.map((entry, i) => ({ id: entry.id, label: CONNECT_COPY.under(i + 1, short(entry.text)) })),
+    ];
+  }
+  return placedPoints(board).map(({ entry, place }) => ({
+    id: entry.id,
+    label: `${NAMES.point} ${place}: ${short(entry.text)}`,
+  }));
 }
 
 // The draft on screen (5.6, 5.7). Everything here is read from the BoardView the board already

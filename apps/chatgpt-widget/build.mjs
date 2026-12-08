@@ -8,8 +8,9 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const target = resolve(here, "../../services/assistant-api/writing_graph_mcp/static/board.html");
 
-// Provisional until S17: the plan sets the real budget 15% above the first complete build.
-const BUDGET_BYTES = 1_500_000;
+// 07 S17: 15% above the measured size of the complete board (766,083 bytes). S17A measures again
+// with the map and document modes and sets it again.
+const BUDGET_BYTES = 881_000;
 
 const result = await build({
   entryPoints: [resolve(here, "src/main.tsx")],

@@ -99,6 +99,11 @@ def wait_for_health(base: str, server: subprocess.Popen) -> None:
     raise RuntimeError("the server did not answer /health within 30 s")
 
 
+SETTLED = """() => Promise.all(document.getAnimations()
+    .filter(a => a.effect && a.effect.getComputedTiming().endTime !== Infinity)
+    .map(a => a.finished.catch(() => null)))"""
+
+
 def new_page(browser, width: int, height: int):
     """A page that records every console error, page error and failed or refused request."""
     problems: list[str] = []
@@ -121,6 +126,15 @@ def new_page(browser, width: int, height: int):
         if r.status >= 400
         else None,
     )
+
+    take = page.screenshot
+
+    def settled_screenshot(**options):
+        """A picture of the state the page settles in, not of a colour half-way through a transition."""
+        page.evaluate(SETTLED)
+        return take(**options)
+
+    page.screenshot = settled_screenshot
     return context, page, problems
 
 
@@ -353,6 +367,8 @@ def check_board(
         taken += loop(page, tally, base, url, theme, width, shots)
     else:
         taken += sheet(page, tally, base, url, theme, width, shots)
+    taken += popovers(page, tally, base, url, theme, width, shots)
+    taken += e3(page, tally, base, url, theme, width, shots)
 
     context.close()
     for problem in problems:
@@ -1483,6 +1499,581 @@ def check_safe_guard(
         tally.check(False, problem)
     tally.check(not problems, "the page logged errors")
     return tally.failures, tally.checks, [shot]
+
+
+# The words the help panel must say (06 6.8): one lead per limit, in the order the board lists them.
+HELP_LEADS = (
+    "A quote proves words, not meaning.",
+    "Numbers are checked as digits.",
+    "The plain writer is plain.",
+    "One kind of message.",
+    "Not yet seen in ChatGPT.",
+)
+# A real DOM selection in the Cutover notes, from character `from` to `to` (06 6.3, E3 step 2).
+SELECT_IN_SOURCE = """([from, to]) => {
+  const box = document.querySelector('[data-wg-source]');
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  let pos = 0, start = null, end = null, n;
+  while ((n = walker.nextNode())) {
+    const len = n.textContent.length;
+    if (start === null && from < pos + len) start = [n, from - pos];
+    if (end === null && to <= pos + len) { end = [n, to - pos]; break; }
+    pos += len;
+  }
+  const r = document.createRange(); r.setStart(...start); r.setEnd(...end);
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  return box.textContent.slice(from, to);
+}"""
+SUPPORT_SENTENCE = "Support has no trained cover for the week of 11 January"
+C_E3 = "Support cannot cover a 14 January cutover."
+P_C_E3 = f"{C_E3} {SUPPORT_SENTENCE}."
+# What the controls inside an open panel must measure at least (05 5.5).
+TARGETS_IN = """(sel) => Math.min(...[...document.querySelectorAll(
+    sel + ' button, ' + sel + ' [role=radio], ' + sel + ' [role=spinbutton], ' + sel + ' textarea, ' + sel + ' input'
+)].map(e => e.getBoundingClientRect().height).filter(h => h > 0))"""
+
+
+def show(page, name: str) -> None:
+    """Where the panes are not side by side only one shows: press the switch for the pane that holds
+    what comes next ("Structure" or "Draft"). Side by side, there is nothing to press."""
+    pane = ".wg-pane-board" if name == "Structure" else ".wg-pane-draft"
+    if not page.locator(pane).is_visible():
+        page.get_by_role("button", name=name, exact=True).click()
+        page.wait_for_function(
+            f"document.querySelector({json.dumps(pane)})?.offsetParent !== null"
+        )
+
+
+def within_screen(page, tally: Tally, selector: str, what: str) -> None:
+    """A panel that opens over the board stays inside the screen, sideways and from top to bottom, and
+    reaches no further than the page's side margins (a panel cut off at an edge reads as a bug)."""
+    box = page.locator(selector).first.bounding_box()
+    view = page.evaluate("({w: innerWidth, h: innerHeight})")
+    tally.check(
+        box is not None
+        and box["x"] >= -0.5
+        and box["x"] + box["width"] <= view["w"] + 0.5,
+        f"{what} is not inside the screen sideways: {box} in {view}",
+    )
+    tally.check(
+        box is not None
+        and box["y"] >= -0.5
+        and box["y"] + box["height"] <= view["h"] + 0.5,
+        f"{what} hangs below or above the screen: {box} in {view}",
+    )
+    tally.check(
+        page.evaluate(
+            "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+        )
+        <= 0,
+        f"{what} made the page scroll sideways",
+    )
+    tally.check(
+        page.evaluate(
+            """() => [...document.querySelectorAll('*')]
+                .filter(e => e.scrollLeft !== 0).map(e => e.className.toString() + ':' + e.scrollLeft)"""
+        )
+        == [],
+        f"{what} scrolled something sideways (the board behind it is cut off at the left)",
+    )
+    tally.check(
+        page.evaluate(TARGETS_IN, selector) >= 44,
+        f"a control inside {what} is under 44px high",
+    )
+
+
+def popovers(
+    page, tally: Tally, base: str, url: str, theme: str, width: int, shots: Path
+):
+    """The panels and menus of 5.7 on a session of their own: Help, the role and length popovers, the
+    reverse trace (a chip or a row to the sentences it wrote), and the tray a removed point leaves."""
+    taken: list[Path] = []
+    page.goto(url + post_json(f"{base}/dev/seed", {"fixture": FIXTURE})["session_id"])
+    page.wait_for_selector(".wg-spine-row [data-wg-focus]", timeout=10000)
+    a1, a2, _ = page.evaluate(POINT_IDS)
+    row = lambda i: f'[data-wg-point="{i}"]'  # noqa: E731
+
+    # Help: the five limits of 6.8, from the top bar; Escape closes it and gives focus back.
+    help_button = page.locator("[data-wg-popover=help]")
+    tally.check(help_button.text_content() == "Help", "the top bar has no Help button")
+    help_button.click()
+    page.wait_for_selector(".wg-help", timeout=3000)
+    leads = page.locator(".wg-help-list li strong").all_text_contents()
+    tally.check(tuple(leads) == HELP_LEADS, f"the help lists {leads}")
+    tally.check(
+        page.locator(".wg-help").get_attribute("role") == "dialog"
+        and bool(page.locator(".wg-help").get_attribute("aria-label")),
+        "the help panel is not a named dialog",
+    )
+    within_screen(page, tally, ".wg-help", "the help panel")
+    shot = shots / f"s17-help-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    page.keyboard.press("Escape")
+    tally.settles(
+        page,
+        "!document.querySelector('.wg-help')"
+        " && document.activeElement?.dataset.wgPopover === 'help'",
+        "Escape closes the help and returns focus to its button",
+    )
+
+    # The role popover on point A: three roles, the current one checked; arrows move; leaving it out.
+    role = page.locator(f'{row(a1)} [data-wg-popover="role:{a1}"]')
+    tally.check(
+        "Paragraph 2 of 5" in (role.text_content() or ""),
+        f"point A's gutter says {role.text_content()!r}",
+    )
+    role.click()
+    page.wait_for_selector(".wg-roles", timeout=3000)
+    radios = page.locator(".wg-roles [role=radio]")
+    tally.check(
+        page.evaluate(
+            "[...document.querySelectorAll('.wg-roles [role=radio]')].map(e => e.dataset.wgRole + ':' + e.getAttribute('aria-checked')).join()"
+        )
+        == "paragraph:true,sentence:false,omit:false",
+        "the role popover does not list paragraph (checked), sentence, omit",
+    )
+    tally.check(
+        page.evaluate("document.activeElement?.dataset.wgRole") == "paragraph",
+        "focus does not start on the role the point has now",
+    )
+    page.keyboard.press("ArrowDown")
+    tally.check(
+        page.evaluate("document.activeElement?.dataset.wgRole") == "sentence",
+        "ArrowDown does not move to the next role",
+    )
+    within_screen(page, tally, ".wg-popover", "the role popover")
+    shot = shots / f"s17-role-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    radios.nth(2).click()
+    tally.settles(
+        page,
+        f"""!document.querySelector('.wg-roles')
+            && document.querySelector('[data-wg-update]')?.getAttribute('aria-label') === 'Update draft, 1 out of date'
+            && document.querySelector('[data-wg-point="{a1}"] [data-wg-popover="role:{a1}"]')
+                ?.textContent.includes('Not in this draft')""",
+        "leaving a point out closes the popover, marks the draft out of date and says so in the gutter",
+    )
+    tally.check(
+        page.evaluate(f"document.activeElement?.dataset.wgFocus === {json.dumps(a1)}"),
+        "focus did not return to the point after its role changed",
+    )
+    page.locator(f'[data-wg-menu="{a1}"]').click()
+    page.get_by_role("menuitem", name="Put it back in the draft").click()
+    tally.settles(
+        page,
+        f"""document.querySelector('[data-wg-point="{a1}"] [data-wg-popover="role:{a1}"]')
+            ?.textContent.includes('Paragraph 2 of 5')""",
+        "Put it back in the draft restores the paragraph",
+    )
+
+    # The length popover: it starts inherited, one press makes it the node's own, Reset gives it back.
+    style = page.locator(f'{row(a2)} [data-wg-popover="style:{a2}"]')
+    style.click()
+    page.wait_for_selector(".wg-style", timeout=3000)
+    tally.check(
+        page.locator(".wg-style .wg-stepper").count() == 3
+        and page.locator(".wg-style .wg-stepper[data-inherited]").count() == 3,
+        "the length popover does not open with three inherited steppers",
+    )
+    reset = page.get_by_role("button", name="Reset to document")
+    tally.check(
+        reset.is_disabled(), "Reset to document is enabled before anything changed"
+    )
+    words = page.locator(
+        ".wg-style [role=spinbutton][aria-label='Upper end of Words in a sentence']"
+    )
+    before = int(words.get_attribute("aria-valuenow"))
+    words.focus()
+    page.keyboard.press("ArrowUp")
+    tally.settles(
+        page,
+        f"""document.querySelector(".wg-style [role=spinbutton][aria-label='Upper end of Words in a sentence']")
+            ?.getAttribute('aria-valuenow') === '{before + 1}'
+            && document.querySelectorAll('.wg-style .wg-stepper[data-inherited]').length === 2""",
+        f"ArrowUp raises the upper end from {before} to {before + 1} and makes it the point's own",
+    )
+    tally.check(
+        not reset.is_disabled(), "Reset to document stays disabled after a change"
+    )
+    within_screen(page, tally, ".wg-popover", "the length popover")
+    shot = shots / f"s17-length-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    reset.click()
+    tally.settles(
+        page,
+        "!document.querySelector('.wg-style')",
+        "Reset to document closes the length popover",
+    )
+    page.locator(f'{row(a2)} [data-wg-popover="style:{a2}"]').click()
+    page.wait_for_selector(".wg-style", timeout=3000)
+    tally.check(
+        page.locator(".wg-style .wg-stepper[data-inherited]").count() == 3,
+        "after Reset to document the steppers are not inherited again",
+    )
+    page.mouse.click(2, 2)  # a press outside closes it
+    tally.settles(
+        page,
+        "!document.querySelector('.wg-style')",
+        "a press outside closes the length popover",
+    )
+
+    # The reverse trace (5.8): a chip's "From ..." line and a row's support light the sentences they wrote.
+    chip = page.locator("[data-wg-chip][data-traceable]", has_text="11 of 38")
+    chip.locator(".wg-chip-from").click()
+    tally.settles(
+        page,
+        "document.querySelectorAll('[data-wg-sentence][data-selected]').length === 1",
+        "pressing a chip lights exactly the sentence it wrote",
+    )
+    lit = page.locator("[data-wg-sentence][data-selected]")
+    tally.check(
+        "11 of 38" in (lit.text_content() or "")
+        and chip.get_attribute("data-traced") is not None,
+        f"the lit sentence reads {lit.text_content()!r} or the chip is not marked traced",
+    )
+    show(page, "Draft")
+    tally.check(
+        para(page, 2).locator("[data-wg-sentence][data-selected]").count() == 1,
+        "the lit sentence is not in paragraph 2",
+    )
+    shot = shots / f"s17-chip-trace-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    page.keyboard.press("Escape")
+    tally.settles(
+        page,
+        "!document.querySelector('[data-wg-sentence][data-selected]')"
+        " && !document.querySelector('[data-traced]')",
+        "Escape lets go of the traced chip and its sentence",
+    )
+    show(page, "Structure")
+    page.locator(f"{row(a1)} .wg-support").click()
+    tally.settles(
+        page,
+        """document.querySelectorAll('[data-wg-sentence][data-selected]').length === 1
+            && document.querySelector('[data-wg-sentence][data-selected]').textContent.trim()
+                === 'The billing data is not ready for a 14 January cutover.'""",
+        "pressing a point's support lights the one sentence the point wrote, not its evidence's",
+    )
+    tally.check(
+        page.locator(f"{row(a1)}").get_attribute("data-traced") is not None,
+        "the traced row is not marked",
+    )
+    page.keyboard.press("Escape")
+    chip.locator("[data-wg-menu]").click()
+    page.get_by_role("menuitem", name="Show in the draft").click()
+    tally.settles(
+        page,
+        "document.querySelectorAll('[data-wg-sentence][data-selected]').length === 1",
+        "the chip's menu item 'Show in the draft' lights its sentence",
+    )
+    page.keyboard.press("Escape")
+    tally.settles(
+        page,
+        "!document.querySelector('[data-wg-sentence][data-selected]')",
+        "Escape lets go of the sentence the menu lit",
+    )
+
+    # The tray: removing point A leaves its two pieces of support unconnected; connect them again.
+    page.locator(f'[data-wg-menu="{a1}"]').click()
+    page.get_by_role("menuitem", name="Remove").click()
+    page.get_by_role("button", name="Remove", exact=True).click()
+    page.wait_for_selector("[data-wg-tray]", timeout=5000)
+    items = page.locator("[data-wg-unconnected]")
+    tally.check(items.count() == 2, f"the tray holds {items.count()} items, not 2")
+    tray = page.locator("[data-wg-tray]").text_content() or ""
+    tally.check(
+        "Not connected" in tray
+        and "Not connected, so not written." in tray
+        and "11 of 38 merchant accounts" in tray,
+        f"the tray does not say what is loose and why: {tray!r}",
+    )
+    tally.check(
+        page.locator("[data-wg-point]").count() == 2,
+        "the removed point is still on the board",
+    )
+    page.locator("[data-wg-tray]").scroll_into_view_if_needed()
+    shot = shots / f"s17-tray-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    items.first.locator("[data-wg-menu]").click()
+    targets = page.locator("[data-wg-tray] [role=menuitem]").all_text_contents()
+    tally.check(
+        len(targets) >= 2 and all(t.strip() for t in targets),
+        f"the Connect to menu offers {targets}",
+    )
+    within_screen(page, tally, "[data-wg-tray] [role=menu]", "the Connect to menu")
+    page.get_by_role("menuitem").first.click()
+    tally.settles(
+        page,
+        "document.querySelectorAll('[data-wg-unconnected]').length === 1",
+        "connecting one piece takes it out of the tray",
+    )
+    page.locator("[data-wg-unconnected] [data-wg-menu]").first.click()
+    page.get_by_role("menuitem").first.click()
+    tally.settles(
+        page,
+        "!document.querySelector('[data-wg-tray]')",
+        "the tray goes away when nothing is left in it",
+    )
+    return taken
+
+
+def e3(page, tally: Tally, base: str, url: str, theme: str, width: int, shots: Path):
+    """E2, then E3 of 06 6.3 on a session of its own: reword C, quote a selected passage under it, fill the
+    deadline, read "81 words, 105 after update", update, read the draft; the card's line; the Style sheet."""
+    taken: list[Path] = []
+    sent: list[str] = []
+    answers: list[str] = []
+
+    def route(r) -> None:
+        body = r.request.post_data or ""
+        response = r.fetch()
+        if '"update_draft"' in body:
+            sent.append(body)
+        if '"add_evidence"' in body:
+            answers.append(response.text())
+        r.fulfill(response=response)
+
+    page.route("**/mcp", route)
+    sid = post_json(f"{base}/dev/seed", {"fixture": FIXTURE})["session_id"]
+    page.goto(url + sid)
+    page.wait_for_selector("[data-wg-paragraph]", state="attached", timeout=10000)
+    page.wait_for_selector(".wg-spine-row [data-wg-focus]", timeout=10000)
+    _, _, c = page.evaluate(POINT_IDS)
+    drafted = page.locator(".wg-pane-draft").is_visible()
+    update = page.locator("[data-wg-update]")
+
+    # E2: reword A1 and update, so the draft stands at 81 words (version 2).
+    page.locator("[data-wg-chip]", has_text="11 of 38").locator(".wg-text").click()
+    page.keyboard.press("Control+A")
+    page.keyboard.type(A1_E2)
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        "document.querySelector('[data-wg-update]')?.getAttribute('aria-label') === 'Update draft, 1 out of date'",
+        "E2: the edit marks the draft out of date",
+    )
+    show(page, "Draft")
+    update.click()
+    tally.settles(
+        page,
+        "document.querySelector('[data-wg-update]')?.textContent.trim() === 'Up to date'",
+        "E2: the draft updates",
+    )
+    still = boxes(page) if drafted else None
+    tally.check(
+        para_text(page, 2) == P_A_E2, f"E2: paragraph 2 reads {para_text(page, 2)!r}"
+    )
+
+    show(page, "Structure")
+
+    # E3 step 1: reword C. Its paragraph is stale; C is still bare.
+    page.locator(f'[data-wg-point="{c}"] [data-wg-focus="{c}"]').click()
+    page.keyboard.press("Control+A")
+    page.keyboard.type(C_E3)
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        f"document.querySelector('[data-wg-point=\"{c}\"] .wg-text')?.textContent.includes({json.dumps(C_E3)})"
+        " && document.querySelector('[data-wg-update]')?.getAttribute('aria-label') === 'Update draft, 1 out of date'",
+        "E3 step 1: C reads its new words and paragraph 4 is out of date",
+    )
+
+    # E3 step 2: Sources, a real selection of 333 to 388, "Quote from a source" on C.
+    page.get_by_role("button", name="Sources").click()
+    page.wait_for_selector("[data-wg-source]", timeout=5000)
+    marks_before = page.locator("[data-wg-source] mark.wg-quoted").count()
+    tally.check(
+        marks_before == 3, f"the source marks {marks_before} quoted spans before, not 3"
+    )
+    tally.check(
+        page.evaluate(SELECT_IN_SOURCE, [333, 388]) == SUPPORT_SENTENCE,
+        "the selection in the source is not the support sentence",
+    )
+    bar = page.locator("[data-wg-quotebar]")
+    tally.settles(
+        page,
+        "document.querySelector('[data-wg-quotebar]')?.textContent.includes('11 words selected.')",
+        "the quote bar counts the 11 words selected",
+    )
+    tally.check(
+        "Now choose “Quote from a source” on the point it backs."
+        in (bar.text_content() or ""),
+        f"the quote bar does not say what to do next: {bar.text_content()!r}",
+    )
+    # The moment E3 step 2 describes: the passage is selected and the bar says what to do next. Bring the
+    # selection into the middle of the drawer, so the shot shows the words and not their top edge.
+    page.evaluate(
+        "() => getSelection().getRangeAt(0).startContainer.parentElement.scrollIntoView({block: 'center'})"
+    )
+    tally.check(
+        page.evaluate(
+            """() => { const r = getSelection().getRangeAt(0).getBoundingClientRect();
+              return r.top >= 0 && r.bottom <= innerHeight; }"""
+        ),
+        "the selected passage is inside the screen when the quote bar asks for the point",
+    )
+    shot = shots / f"s17-quote-selected-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    if width < 860:
+        # The sheet covers the lower part of the screen: scroll the point's button into the strip above it.
+        page.locator(f'[data-wg-quote="{c}"]').evaluate(
+            "el => el.scrollIntoView({block: 'start'})"
+        )
+    page.locator(f'[data-wg-quote="{c}"]').click()
+    chip = page.locator(f'[data-wg-point="{c}"] [data-wg-chip]')
+    tally.settles(
+        page,
+        f"""document.querySelector('[data-wg-point="{c}"] [data-wg-chip]')?.textContent.includes({json.dumps(SUPPORT_SENTENCE)})""",
+        "the selected passage becomes a chip under C",
+    )
+    tally.check(
+        "From Cutover notes" in (chip.text_content() or ""),
+        f"the new chip does not say where it is from: {chip.text_content()!r}",
+    )
+    seen = "".join(answers).replace("\\", "")
+    tally.check(
+        len(answers) == 1
+        and re.search(r'"char_start":\s*333', seen) is not None
+        and re.search(r'"char_end":\s*388', seen) is not None,
+        f"the server did not resolve the quote to chars 333 to 388: {seen[:300]!r}",
+    )
+    tally.settles(
+        page,
+        "document.querySelectorAll('[data-wg-source] mark.wg-quoted').length === 4",
+        "the source marks a fourth quoted span",
+    )
+    span = page.locator("[data-wg-source] mark.wg-quoted", has_text=SUPPORT_SENTENCE)
+    tally.check(
+        span.count() == 1 and span.get_attribute("data-wg-base") == "333",
+        "the new mark does not start at character 333",
+    )
+    within_screen(page, tally, "[data-wg-quotebar]", "the quote bar")
+    span.scroll_into_view_if_needed()
+    shot = shots / f"s17-quote-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    page.keyboard.press("Escape")
+    if page.locator("[data-wg-drawer]").count():
+        page.get_by_role("button", name="Sources").click()
+
+    # E3 step 3: the deadline.
+    page.locator(".wg-socket", has_text="deadline").locator("textarea").click()
+    page.keyboard.type(DEADLINE_ANSWER)
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        "document.querySelector('[data-wg-update]')?.getAttribute('aria-label') === 'Update draft, 2 out of date'",
+        "paragraphs 4 and 5 are out of date",
+    )
+    tally.check(
+        (page.locator(".wg-length-left").text_content() or "")
+        == "81 words, 105 after update"
+        and page.locator(".wg-length-tick").count() == 1,
+        f"the length bar reads {page.locator('.wg-length-left').text_content()!r}",
+    )
+    if drafted:
+        shot = shots / f"s17-e3-planned-{theme}-{width}.png"
+        page.screenshot(path=str(shot))
+        taken.append(shot)
+
+    # E3 step 4: update. Two paragraphs rewritten, three unchanged; the words of 6.3.
+    before = {n: para_text(page, n) for n in (1, 2, 3)}
+    show(page, "Draft")
+    update.click()
+    tally.settles(
+        page,
+        """document.querySelector('.wg-toast-region')?.textContent
+            .includes('Draft updated. 2 paragraphs rewritten, 3 unchanged.')""",
+        "the toast reads 'Draft updated. 2 paragraphs rewritten, 3 unchanged.'",
+    )
+    tally.check(
+        para_text(page, 4) == P_C_E3, f"paragraph 4 reads {para_text(page, 4)!r}"
+    )
+    tally.check(
+        para_text(page, 5) == P_ASK_FILLED, f"paragraph 5 reads {para_text(page, 5)!r}"
+    )
+    tally.check(
+        {n: para_text(page, n) for n in (1, 2, 3)} == before,
+        "paragraphs 1 to 3 changed although they were not out of date",
+    )
+    tally.check(len(sent) == 2, f"expected two update_draft calls, got {len(sent)}")
+    tally.check(
+        (page.locator(".wg-length-left").text_content() or "") == "105 words"
+        and page.locator(".wg-length-tick").count() == 0,
+        f"after the update the bar reads {page.locator('.wg-length-left').text_content()!r}",
+    )
+    if drafted:
+        check_rhythm(page, tally, 10, 0, "10 sentences, 6 to 15 words", 28)
+        tally.check(
+            boxes(page) == still,
+            f"a box moved between E2 and E3: {still} then {boxes(page)}",
+        )
+        shot = shots / f"s17-e3-done-{theme}-{width}.png"
+        page.screenshot(path=str(shot))
+        taken.append(shot)
+    page.unroute("**/mcp")
+
+    # The card's one line, from the same session: a single detail is left.
+    page.goto(f"{base}/dev/widget?session={sid}&theme={theme}")
+    page.wait_for_selector(".wg-card", timeout=10000)
+    card = page.locator(".wg-card").text_content() or ""
+    tally.check(
+        "1 detail is missing." in card,
+        f"the card does not say '1 detail is missing.': {card!r}",
+    )
+
+    # The document's Style sheet: a target of 60 to 100 turns 105 words into "5 over".
+    page.goto(url + sid)
+    page.wait_for_selector("[data-wg-paragraph]", state="attached", timeout=10000)
+    page.locator("[data-wg-popover=style-sheet]").click()
+    page.wait_for_selector(".wg-style.wg-sheet", timeout=3000)
+    within_screen(page, tally, ".wg-popover", "the Style sheet")
+    lower = page.locator(
+        "[role=spinbutton][aria-label='Lower end of Length of the draft']"
+    )
+    upper = page.locator(
+        "[role=spinbutton][aria-label='Upper end of Length of the draft']"
+    )
+    tally.check(
+        (lower.get_attribute("aria-valuenow"), upper.get_attribute("aria-valuenow"))
+        == ("80", "140"),
+        "the Style sheet does not open on the seeded target of 80 to 140",
+    )
+    apply = page.get_by_role("button", name="Apply")
+    tally.check(apply.is_disabled(), "Apply is enabled before anything changed")
+    lower.focus()
+    for _ in range(2):
+        page.keyboard.press("ArrowDown")
+    upper.focus()
+    for _ in range(4):
+        page.keyboard.press("ArrowDown")
+    tally.check(
+        (lower.get_attribute("aria-valuenow"), upper.get_attribute("aria-valuenow"))
+        == ("60", "100"),
+        "the steppers do not read 60 to 100",
+    )
+    tally.check(not apply.is_disabled(), "Apply is disabled after a change")
+    shot = shots / f"s17-style-sheet-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    apply.click()
+    tally.settles(
+        page,
+        "!document.querySelector('.wg-sheet')"
+        " && document.querySelector('.wg-length-left')?.textContent === '105 words, 5 over'",
+        "after Apply the sheet closes and the bar reads '105 words, 5 over'",
+    )
+    show(page, "Draft")
+    shot = shots / f"s17-over-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    return taken
 
 
 def main() -> int:

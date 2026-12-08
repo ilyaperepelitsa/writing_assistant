@@ -191,6 +191,30 @@ describe("the draft pane's state (5.6)", () => {
     expect(state.ui.selected).toBeNull();
   });
 
+  it("traces a node the other way, and a sentence and a node do not stay selected together", () => {
+    let state = reducer(initialState(HOST), { type: "select", id: "p1.s1" });
+    state = reducer(state, { type: "node", id: "A1" });
+    expect(state.ui.node).toBe("A1");
+    expect(state.ui.selected).toBeNull();
+    state = reducer(state, { type: "select", id: "p1.s2" });
+    expect(state.ui.node).toBeNull();
+    expect(state.ui.selected).toBe("p1.s2");
+    state = reducer(state, { type: "node", id: "A1" });
+    state = reducer(state, { type: "select", id: null });
+    expect(state.ui.node).toBeNull();
+  });
+
+  it("keeps a traced node while the next view still has it, and drops it when it is gone", () => {
+    const withNodes = (version: number, ids: string[]): BoardView =>
+      ({ ...view(version), graph: { nodes: ids.map((id) => ({ id })) } }) as unknown as BoardView;
+    let state = reducer(initialState(HOST), { type: "board", view: withNodes(1, ["A1", "B1"]) });
+    state = reducer(state, { type: "node", id: "A1" });
+    state = reducer(state, { type: "board", view: withNodes(2, ["A1"]) });
+    expect(state.ui.node).toBe("A1");
+    state = reducer(state, { type: "board", view: withNodes(3, ["B1"]) });
+    expect(state.ui.node).toBeNull();
+  });
+
   it("keeps the selection when the next view still has that sentence, and drops it when it is gone", () => {
     let state = reducer(initialState(HOST), { type: "board", view: drafted(1, ["p1.s1", "p1.s2"]) });
     state = reducer(state, { type: "select", id: "p1.s2" });
@@ -243,6 +267,25 @@ describe("the draft pane's state (5.6)", () => {
     expect(state.ui.error).toBeNull();
     state = reducer(state, { type: "board", view: view(3) });
     expect(state.ui.changed).toEqual([]);
+  });
+
+  it("keeps the passage selected in a source, and the point it is to back", () => {
+    const passage = {
+      sourceId: "src_1",
+      quote: { start: 333, end: 388, exact: "Support has no trained cover", prefix: "a", suffix: "b", locator: "chars:333-388" },
+    };
+    expect(initialState(HOST).ui.passage).toBeNull();
+    expect(initialState(HOST).ui.quoting).toBeNull();
+    let state = reducer(initialState(HOST), { type: "passage", passage });
+    expect(state.ui.passage).toEqual(passage);
+    state = reducer(state, { type: "quoting", id: "pt_1" });
+    expect(state.ui.quoting).toBe("pt_1");
+    // Waiting to quote for a point opens the drawer: that is where the passage is chosen.
+    expect(state.ui.sources).toBe(true);
+    state = reducer(state, { type: "quoting", id: null });
+    expect(state.ui.quoting).toBeNull();
+    state = reducer(state, { type: "passage", passage: null });
+    expect(state.ui.passage).toBeNull();
   });
 
   it("opens and shuts the drawer by hand", () => {

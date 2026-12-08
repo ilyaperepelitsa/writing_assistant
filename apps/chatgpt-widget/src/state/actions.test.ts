@@ -1,8 +1,9 @@
-import type { BoardView, DraftResult, GraphSummary } from "@writing-assistant/contracts";
+import type { BoardView, DraftResult, GraphSummary, NodeStyle } from "@writing-assistant/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { Bridge } from "../bridge/types";
 import { BridgeError } from "../lib/codes";
 import { createActions } from "./actions";
+import email from "./fixtures/email-board.json";
 import type { Action } from "./reducer";
 
 const SUMMARY = { session_id: "s1", version: 4 } as GraphSummary;
@@ -345,6 +346,57 @@ describe("board edits (5.8)", () => {
     ]);
   });
 
+  it("a quoted passage backs a point: the words are the passage, the quote carries its context", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions, dispatched } = setup(callTool);
+    const passage = {
+      sourceId: "src_628c71",
+      quote: {
+        start: 333,
+        end: 388,
+        exact: "Support has no trained cover for the week of 11 January",
+        prefix: "so billing is not ready. ",
+        suffix: ". Vendor says the ledger fix",
+        locator: "chars:333-388",
+      },
+    };
+    const next = await actions.addQuote("A1", passage);
+    expect(next).toBe(AFTER);
+    expect(dispatched[0]).toEqual({ type: "busy", id: "support:A1" });
+    expect(callTool).toHaveBeenCalledWith("board_edit", expect.objectContaining({
+      changes: [
+        {
+          op: "add_evidence",
+          text: "Support has no trained cover for the week of 11 January",
+          supports: ["A1"],
+          quote: {
+            source: "src_628c71",
+            exact: "Support has no trained cover for the week of 11 January",
+            prefix: "so billing is not ready. ",
+            suffix: ". Vendor says the ledger fix",
+          },
+        },
+      ],
+    }));
+    // The passage is spent, and the point no longer waits for one.
+    expect(dispatched).toContainEqual({ type: "passage", passage: null });
+    expect(dispatched).toContainEqual({ type: "quoting", id: null });
+  });
+
+  it("a refused quote keeps the passage, so the writer can try it again", async () => {
+    const callTool = boardTool(new BridgeError("quote_ambiguous", "quote_ambiguous: January"));
+    const { actions, dispatched } = setup(callTool);
+    const passage = {
+      sourceId: "src_1",
+      quote: { start: 1, end: 8, exact: "January", prefix: "", suffix: "", locator: "chars:1-8" },
+    };
+    expect(await actions.addQuote("A1", passage)).toBeNull();
+    expect(dispatched).toContainEqual(
+      expect.objectContaining({ type: "failed", error: expect.objectContaining({ code: "quote_ambiguous", at: "support:A1" }) }),
+    );
+    expect(dispatched).not.toContainEqual({ type: "passage", passage: null });
+  });
+
   it("moving sends the change it is given", async () => {
     const callTool = boardTool(AFTER);
     const { actions, dispatched } = setup(callTool);
@@ -363,5 +415,147 @@ describe("board edits (5.8)", () => {
       type: "failed",
       error: { code: "not_a_sibling", message: "not_a_sibling: X is not beside A1", at: "A1" },
     });
+  });
+});
+
+describe("role and style (5.6)", () => {
+  const BOARD = email as unknown as BoardView;
+  const P1 = "pt_5dd60ed619f4";
+  const NEXT = { ...BOARD, version: BOARD.version + 1 } as BoardView;
+  const STYLE: NodeStyle = {
+    note: "Lead with the number.",
+    sentences: null,
+    words_per_sentence: { min: 8, max: 24 },
+    support: null,
+    emphasis: null,
+  };
+
+  it("choosing a role sends it as an edit, and the role it already follows as auto", async () => {
+    const callTool = boardTool(NEXT);
+    const { actions, dispatched } = setup(callTool, {}, BOARD);
+    await actions.setRole(P1, "sentence");
+    await actions.setRole(P1, "paragraph");
+    expect(dispatched[0]).toEqual({ type: "busy", id: P1 });
+    expect(callTool).toHaveBeenNthCalledWith(1, "board_edit", {
+      session_id: BOARD.session_id,
+      expected_version: BOARD.version,
+      changes: [{ op: "edit", id: P1, doc_role: "sentence" }],
+    });
+    expect(callTool).toHaveBeenNthCalledWith(2, "board_edit", expect.objectContaining({
+      changes: [{ op: "edit", id: P1, doc_role: "auto" }],
+    }));
+  });
+
+  it("a node's style goes out whole, because the server replaces it", async () => {
+    const callTool = boardTool(NEXT);
+    const { actions, dispatched } = setup(callTool, {}, BOARD);
+    await actions.setNodeStyle(P1, STYLE);
+    expect(callTool).toHaveBeenCalledWith("board_edit", {
+      session_id: BOARD.session_id,
+      expected_version: BOARD.version,
+      changes: [{ op: "set_style", id: P1, style: STYLE }],
+    });
+    // The popover stays where it is: no busy state, only the view that comes back.
+    expect(dispatched).toEqual([{ type: "board", view: NEXT }]);
+  });
+
+  it("presses made while one is on its way are folded into the last, sent after it, one at a time", async () => {
+    const order: string[] = [];
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const callTool = vi.fn(async (_name: string, args: { changes: { style: NodeStyle }[] }) => {
+      order.push(`start ${args.changes[0]?.style.note}`);
+      if (order.length === 1) await gate;
+      order.push(`end ${args.changes[0]?.style.note}`);
+      return NEXT;
+    }) as unknown as Bridge["callTool"];
+    const { actions } = setup(callTool, {}, BOARD);
+    const all = [
+      actions.setNodeStyle(P1, { ...STYLE, note: "a" }),
+      actions.setNodeStyle(P1, { ...STYLE, note: "b" }),
+      actions.setNodeStyle(P1, { ...STYLE, note: "c" }),
+    ];
+    release();
+    await Promise.all(all);
+    expect(order).toEqual(["start a", "end a", "start c", "end c"]);
+  });
+
+  it("a style that is still on its way is what a panel opened meanwhile starts from", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const callTool = vi.fn(async () => {
+      await gate;
+      return NEXT;
+    }) as unknown as Bridge["callTool"];
+    const { actions } = setup(callTool, {}, BOARD);
+    expect(actions.pendingStyle(P1)).toBeUndefined();
+    const sent = actions.setNodeStyle(P1, { ...STYLE, note: "a" });
+    // Waiting its turn, then on its way: the view the panel would read is still the old one.
+    expect(actions.pendingStyle(P1)).toEqual({ ...STYLE, note: "a" });
+    const folded = actions.setNodeStyle(P1, { ...STYLE, note: "b" });
+    expect(actions.pendingStyle(P1)).toEqual({ ...STYLE, note: "b" });
+    expect(actions.pendingStyle("another")).toBeUndefined();
+    release();
+    await Promise.all([sent, folded]);
+    // The view has come back: it is the truth again.
+    expect(actions.pendingStyle(P1)).toBeUndefined();
+  });
+
+  it("an out-of-bounds style comes back as a failure at that node", async () => {
+    const callTool = boardTool(new BridgeError("style_out_of_bounds", "style_out_of_bounds: 20 sentences"));
+    const { actions, dispatched } = setup(callTool, {}, BOARD);
+    await actions.setNodeStyle(P1, STYLE);
+    expect(dispatched.at(-1)).toEqual({
+      type: "failed",
+      error: { code: "style_out_of_bounds", message: "style_out_of_bounds: 20 sentences", at: P1 },
+    });
+  });
+
+  it("the document's style goes without a node, with only what changed", async () => {
+    const callTool = boardTool(NEXT);
+    const { actions, dispatched } = setup(callTool, {}, BOARD);
+    const accepted = await actions.setDocStyle({ target_words: { min: 60, max: 100 }, greeting: "Hello Dana," });
+    expect(accepted).toBe(true);
+    expect(dispatched[0]).toEqual({ type: "busy", id: "style-sheet" });
+    expect(callTool).toHaveBeenCalledWith("board_edit", {
+      session_id: BOARD.session_id,
+      expected_version: BOARD.version,
+      changes: [{ op: "set_style", style: { target_words: { min: 60, max: 100 }, greeting: "Hello Dana," } }],
+    });
+  });
+
+  it("says no when the server refused the document's style", async () => {
+    const callTool = boardTool(new BridgeError("style_out_of_bounds", "style_out_of_bounds: 700"));
+    const { actions, dispatched } = setup(callTool, {}, BOARD);
+    expect(await actions.setDocStyle({ target_words: { min: 60, max: 700 } })).toBe(false);
+    expect(dispatched.at(-1)).toMatchObject({ type: "failed", error: { code: "style_out_of_bounds", at: "style-sheet" } });
+  });
+
+  it("does nothing for a document style that changes nothing", async () => {
+    const callTool = boardTool(NEXT);
+    const { actions } = setup(callTool, {}, BOARD);
+    expect(await actions.setDocStyle({})).toBe(true);
+    expect(callTool).not.toHaveBeenCalled();
+  });
+});
+
+describe("trace the other way (5.8)", () => {
+  const WRITTEN = {
+    ...VIEW,
+    draft: {
+      paragraphs: [{ id: "p1", sentences: [{ id: "p1.s1", node_id: "A1", links: [] }] }],
+    },
+  } as unknown as BoardView;
+
+  it("selects a node that has sentences in the draft", () => {
+    const { actions, dispatched } = setup(vi.fn(), {}, WRITTEN);
+    expect(actions.traceNode("A1")).toBe(true);
+    expect(dispatched).toEqual([{ type: "node", id: "A1" }]);
+  });
+
+  it("says nothing was selected for a node the draft does not say yet", () => {
+    const { actions, dispatched } = setup(vi.fn(), {}, WRITTEN);
+    expect(actions.traceNode("M1")).toBe(false);
+    expect(dispatched).toEqual([]);
   });
 });

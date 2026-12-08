@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { NAMES, removePointLine } from "../copy";
-import { moveChange, threadColour, type SpineEntry } from "../state/selectors";
+import { NAMES, removePointLine, ROLE_COPY } from "../copy";
+import { moveChange, sentencesForNode, threadColour, type SpineEntry } from "../state/selectors";
 import { marksAreDanger, supportWords } from "../viz/marks";
 import { SupportMap } from "../viz/SupportMap";
 import { useBoard } from "./BoardContext";
@@ -11,6 +11,7 @@ import { Gutter } from "./Gutter";
 import { InlineEditor } from "./InlineEditor";
 import { RequirementLane } from "./RequirementRow";
 import { moveItems, RowMenu } from "./RowMenu";
+import { onSurface } from "./surface";
 
 type Props = {
   entry: SpineEntry;
@@ -24,11 +25,13 @@ type Props = {
 
 // One point and what backs it. The row is a grid of its own so the rail runs its whole height.
 export function PointRow({ entry, siblings, label, nested = false }: Props) {
-  const { actions, ui, rows } = useBoard();
+  const { view, actions, ui, rows } = useBoard();
   const [confirming, setConfirming] = useState(false);
   const pieces = entry.children.filter((c) => c.kind === "evidence" || c.kind === "suggestion");
   const chips = pieces.map((c) => c.id);
   const busy = ui.busy === entry.id;
+  const written = sentencesForNode(view, entry.id).length > 0;
+  const traced = ui.node === entry.id;
   const answersPicked = ui.requirement !== null && entry.requirements.some((r) => r.id === ui.requirement);
 
   const moveBy = (event: React.KeyboardEvent) => {
@@ -48,6 +51,13 @@ export function PointRow({ entry, siblings, label, nested = false }: Props) {
       data-busy={busy || undefined}
       data-nested={nested || undefined}
       data-answers={answersPicked || undefined}
+      data-traceable={written || undefined}
+      data-traced={traced || undefined}
+      onClick={(event) => {
+        if (!written || !onSurface(event)) return;
+        if (traced) actions.select(null);
+        else actions.traceNode(entry.id);
+      }}
       style={{ "--wg-row-colour": threadColour(entry.thread) } as React.CSSProperties}
       onKeyDown={moveBy}
     >
@@ -74,7 +84,19 @@ export function PointRow({ entry, siblings, label, nested = false }: Props) {
               id={entry.id}
               label={`${NAMES.moreActions}: ${entry.text}`}
               items={[
+                ...(written ? [{ label: NAMES.showInDraft, onSelect: () => void actions.traceNode(entry.id) }] : []),
                 ...moveItems(siblings, entry.id, actions),
+                ...(nested
+                  ? [
+                      {
+                        label: NAMES.makeTopLevel,
+                        onSelect: () => void actions.move({ op: "move", id: entry.id, to: rows.main.id }),
+                      },
+                    ]
+                  : []),
+                entry.parked
+                  ? { label: NAMES.putBack, onSelect: () => void actions.setRole(entry.id, "auto") }
+                  : { label: ROLE_COPY.omit.label, onSelect: () => void actions.setRole(entry.id, "omit") },
                 { label: NAMES.remove, onSelect: () => setConfirming(true) },
               ]}
             />

@@ -21,11 +21,15 @@ export const NAMES = {
   draft: "Draft",
   addPoint: "Add a point",
   addSupport: "Add support",
+  quoteFromSource: "Quote from a source",
   confirm: "Confirm",
   remove: "Remove",
   keep: "Keep",
   moveUp: "Move up",
   moveDown: "Move down",
+  makeTopLevel: "Make it a top-level point",
+  showInDraft: "Show in the draft",
+  putBack: "Put it back in the draft",
   moreActions: "More actions",
   tryAgain: "Try again",
   saving: "Saving…",
@@ -43,6 +47,7 @@ export const NAMES = {
   notWritten: "Not written yet. Update draft to write this paragraph.",
   editedByHand: "Edited by hand",
   unbacked: "Nothing backs this yet.",
+  style: "Style",
 } as const;
 
 /** Every label the one primary button can show; it reserves the room of the widest (5.7). */
@@ -154,3 +159,106 @@ export const TRACE_COPY = {
   quoteFrom: (label: string) => `From ${label}`,
   goToGap: "Go to it on the board",
 } as const;
+
+/** The choices of the role popover: what a node becomes, and one line on what that means (2.5, 5.6). */
+export const ROLE_COPY = {
+  heading: "What this becomes",
+  paragraph: { label: "Its own paragraph", leads: (n: number) => `Leads paragraph ${n}.`, other: "Written as a paragraph of its own." },
+  sentenceOfOpening: { label: "One sentence in the opening", note: "Folded into the first paragraph." },
+  sentence: { label: "One sentence in its paragraph", note: "Written into the paragraph it belongs to." },
+  bullet: { label: "A bullet in its paragraph", note: "Listed under the paragraph's text." },
+  backing: { label: "Backs it, not written out", note: "Kept as support, not written." },
+  omit: { label: "Leave it out of this draft", note: "Kept here, not written." },
+  opening: { label: "Opening paragraph", note: "The main point leads the draft." },
+  closing: { label: "Closing paragraph", note: "The ask closes the draft." },
+} as const;
+
+/** The words of "Length and style" (5.6) and of the document's Style sheet. */
+export const STYLE_COPY = {
+  heading: "Length and style",
+  /** The button of a node that is written inside a paragraph and so has no paragraph length. */
+  short: "Style",
+  paragraphLength: "Paragraph length",
+  sentencesFor: "Sentences for this",
+  words: "Words in a sentence",
+  support: "Support wanted",
+  note: "Note for the writer",
+  notePlaceholder: "Lead with the number.",
+  reset: "Reset to document",
+  sentences: "sentences",
+  pieces: "pieces",
+  wordsUnit: "words",
+  /** The popover's own name for a screen reader, and the buttons of a stepper. */
+  lower: (what: string) => `Lower end of ${what}`,
+  higher: (what: string) => `Upper end of ${what}`,
+  less: "Less",
+  more: "More",
+  sheet: {
+    heading: "Style",
+    brief: "How should this sound?",
+    briefPlaceholder: "Direct. No hedging. Short words.",
+    length: "Length of the draft",
+    paragraphLength: "Paragraph length",
+    words: "Words in a sentence",
+    support: "Support per point",
+    greeting: "Greeting",
+    signOff: "Sign-off",
+    apply: "Apply",
+    cancel: "Cancel",
+    hint: "Every paragraph is marked out of date until you update the draft.",
+  },
+} as const;
+
+/** The tray under the board for what the server keeps but does not write (2.4, 5.7). */
+export const CONNECT_COPY = {
+  heading: "Not connected",
+  note: "Not connected, so not written.",
+  connect: "Connect to…",
+  topLevel: "Top-level point",
+  under: (place: number, text: string) => `Under point ${place}: ${text}`,
+  /** "and 2 more that hang from it" after a point or support that carries others. */
+  carries: (n: number) => `${n} more ${n === 1 ? "piece hangs" : "pieces hang"} from it and will come too.`,
+  kind: { point: "Point", evidence: "Support", gap: "Missing detail" },
+};
+
+/** Picking words from a source to back a point (5.7): the line in the drawer and its two buttons. */
+export const QUOTE_COPY = {
+  hint: "Select any passage to use it as support.",
+  chosen: (words: number) => `${words} ${words === 1 ? "word" : "words"} selected.`,
+  /** The passage is chosen first: the point to back is picked next. */
+  next: "Now choose “Quote from a source” on the point it backs.",
+  /** The point is chosen first: the passage is picked next. */
+  waiting: (point: string) => `Select a passage to back: “${point}”`,
+  ready: (words: number, point: string) =>
+    `${words} ${words === 1 ? "word" : "words"} selected to back: “${point}”`,
+  use: "Use this",
+  cancel: "Cancel",
+};
+
+/** What the board does not check (06 6.8): said where the writer can read it, not left to the README. */
+export const HELP_COPY = {
+  button: "Help",
+  title: "What this board does and does not check",
+  limits: [
+    {
+      lead: "A quote proves words, not meaning.",
+      body: "It shows the words are in the source. It does not show that your sentence follows from them.",
+    },
+    {
+      lead: "Numbers are checked as digits.",
+      body: "The check reads figures written in digits. “Seven years” is your arithmetic, so check it yourself.",
+    },
+    {
+      lead: "The plain writer is plain.",
+      body: "It puts your own sentences in order, so the draft is correct and traceable but reads like notes. ChatGPT or a model writer can make it read better; the same checks run on whatever they write.",
+    },
+    {
+      lead: "One kind of message.",
+      body: "There are no sections, headings or citations here. It is for a message of about five paragraphs, not a report.",
+    },
+    {
+      lead: "Not yet seen in ChatGPT.",
+      body: "Until it has been run there, “works in ChatGPT” is a reading of the documentation.",
+    },
+  ],
+};

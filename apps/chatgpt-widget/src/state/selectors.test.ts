@@ -10,6 +10,7 @@ import claimed from "./fixtures/letter-board-claimed.json";
 import letter from "./fixtures/letter-board.json";
 import {
   cardAction,
+  connectTargets,
   draftRows,
   lengthLine,
   moveChange,
@@ -24,6 +25,7 @@ import {
   threadTint,
   sourceSegments,
   trace,
+  trayItems,
   updateButton,
   updateNotice,
 } from "./selectors";
@@ -908,5 +910,76 @@ describe("words not in your graph (3.4)", () => {
       row.kind === "paragraph" ? row.sentences.flatMap((s) => s.parts) : [],
     );
     expect(parts.some((part) => part.kind === "added")).toBe(false);
+  });
+});
+
+// What is not connected (2.4: not placed, so not written) and where it could go (5.7).
+describe("trayItems and connectTargets", () => {
+  const P1 = "pt_5dd60ed619f4";
+  const P2 = "pt_ed0ce401cb56";
+  const P3 = "pt_d33fdd1d3346";
+  const EV1 = "ev_bdb0a361d7d5";
+  const EV2 = "ev_db5d3487a371";
+  const GAP = "gap_80a79cfa0e26";
+  const MAIN = "mp_dca09f0fd5a8";
+
+  /** The board as the server would send it with some edges gone and those nodes unplaced. */
+  function without(edgesGone: (e: BoardView["graph"]["edges"][number]) => boolean, unplaced: string[]): BoardView {
+    const base = email as unknown as BoardView;
+    return {
+      ...base,
+      graph: { ...base.graph, edges: base.graph.edges.filter((e) => !edgesGone(e)) },
+      outline: { ...base.outline, unplaced },
+    } as BoardView;
+  }
+
+  it("is empty when everything is placed", () => {
+    expect(trayItems(view)).toEqual([]);
+  });
+
+  it("lists a detached point once, with how much hangs from it, not its support separately", () => {
+    const detached = without((e) => e.source === P1 && e.relation === "supports", [P1, EV1, EV2]);
+    expect(trayItems(detached)).toEqual([
+      {
+        id: P1,
+        kind: "point",
+        text: "The billing data is not ready for a 14 January cutover.",
+        label: null,
+        under: 2,
+      },
+    ]);
+  });
+
+  it("lists support that lost its point one by one", () => {
+    const loose = without((e) => e.target === P1 && e.relation === "supports", [EV1, EV2]);
+    expect(trayItems(loose).map((i) => [i.id, i.kind, i.under])).toEqual([
+      [EV1, "evidence", 0],
+      [EV2, "evidence", 0],
+    ]);
+  });
+
+  it("lists a missing detail with its label and question", () => {
+    const loose = without((e) => e.target === GAP, [GAP]);
+    expect(trayItems(loose)).toEqual([
+      { id: GAP, kind: "gap", text: "What would two more weeks cost?", label: "cost of delay", under: 0 },
+    ]);
+  });
+
+  it("a point may go to the top level or under another top-level point", () => {
+    const detached = without((e) => e.source === P1 && e.relation === "supports", [P1, EV1, EV2]);
+    const targets = connectTargets(spine(detached, []), "point");
+    expect(targets.map((t) => t.id)).toEqual([MAIN, P2, P3]);
+    expect(targets[0]?.label).toBe("Top-level point");
+    // The board numbers the points it shows, so with P1 away P2 is point 1. Labels are cut at 48 characters.
+    expect(targets[1]?.label).toBe("Under point 1: Cutting over on the original date would cost mo…");
+  });
+
+  it("support and missing details may go under any point on the board", () => {
+    const loose = without((e) => e.target === P1 && e.relation === "supports", [EV1, EV2]);
+    const board = spine(loose, []);
+    // P1 is still on the board, so the support that lost it can go back under it.
+    expect(connectTargets(board, "evidence").map((t) => t.id)).toEqual([P1, P2, P3]);
+    expect(connectTargets(board, "gap").map((t) => t.id)).toEqual([P1, P2, P3]);
+    expect(connectTargets(board, "evidence")[0]?.label).toBe("Point 1: The billing data is not ready for a 14 January …");
   });
 });
