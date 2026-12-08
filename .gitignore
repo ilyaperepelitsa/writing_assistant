@@ -17,3 +17,11 @@ apps/desktop/src-tauri/resources/
 apps/desktop/src-tauri/gen/
 services/assistant-api/build/
 *.egg-info/
+
+# Secrets: never commit
+.env
+.env.*
+.keys
+*.pem
+*.key
+credentials/
