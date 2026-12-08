@@ -231,7 +231,8 @@ draft" / "Draft checked", "Writing" / "Draft updated", "Reading the history" / "
 
 Every changing tool takes `session_id` and `expected_version`. Arguments are pydantic models, so
 the JSON schema the model sees is generated, strict about unknown fields, and identical to what
-the tests use.
+the tests use. FastMCP's own argument model ignores unknown top-level arguments, so the server sets
+`extra="forbid"` on each tool's arguments after registering them (`forbid_unknown_arguments`).
 
 ```python
 # create_writing_graph(**CreatePayload fields)          -> GraphResult
@@ -318,10 +319,11 @@ class BoardView(BaseModel):             # everything the board draws; board only
     labels: ProfileLabels               # "Ask" or "Close", "Reader needs" or "Role requirements"
 ```
 
-Each result is returned as a pydantic model (so `structuredContent` and the output schema come
-for free, per probe A) **except** `open_writing_graph`, which builds a `CallToolResult` by hand so
-it can set the text the model reads. Every tool's text content is one or two plain sentences made
-by `summarise`, for example:
+Every tool returns `Annotated[CallToolResult, Model]`: a `CallToolResult` built by hand so the
+text content is the sentence the model reads, annotated with the model, so the output schema and a
+validated `structuredContent` still come from the model (verified on mcp 1.27.2; a bare pydantic
+return would make the text a JSON dump). Every tool's text content is one or two plain sentences
+made by `writing_graph_mcp/text.py`, for example:
 
 ```text
 Graph saved, version 3. Three points: two backed, one with nothing behind it ("Customers will not
@@ -709,7 +711,7 @@ is written back into this section.
 | A plugin created from a custom server can carry a skill | Where the rules live. | Server instructions and tool descriptions already carry them. |
 | The host sends its style variables (`--color-*`, `--font-*`) to the board | Native look. | The board has complete fallback values for every token (part 5). |
 | Full-screen display mode is available for a custom plugin | The editor. | The board works at inline size with the Structure / Draft switch. |
-| `FastMCP(instructions=...)` is returned to the client | Rules without the skill. | Not probed. One assertion in the server test settles it. |
+| `FastMCP(instructions=...)` is returned to the client | Rules without the skill. | Verified in S11: `initialize` returns them (`test_initialize_returns_the_instructions`). |
 | The URL of a custom server can be changed after it is added | A quick tunnel's hostname changes on every start (8.6). | Delete the entry and add it again with the new URL; or `ngrok` with a fixed hostname (the owner's account). |
 | A node-link canvas (`@xyflow/react`) works inside the host's iframe: pointer drag, wheel zoom, focus | Map mode (8.3). | Map stays read-only apart from the node menu; zoom by buttons only. |
 | The host does not ask for confirmation on every `restore_writing_graph` in a way that breaks the flow | History in the conversation (8.4). | Restore from the board only; the model only lists and compares. |

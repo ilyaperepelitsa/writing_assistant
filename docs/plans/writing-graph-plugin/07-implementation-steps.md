@@ -399,8 +399,9 @@ routes (4.2, 4.4, 4.5).
   to settle the unverified packaging note of 1.5. The tests do not depend on it.
 
 Done when: `pt services/assistant-api/tests/test_mcp_server.py -q` passes with only the resource
-test skipped, and `python3 -m writing_graph_mcp.cli --port 8811` answers
-`curl -s 127.0.0.1:8811/health`.
+test skipped, and `WRITING_GRAPH_DEV=1 python3 -m writing_graph_mcp.cli --port 8811` (as a
+`systemd-run --user` unit; the board is not built until S12, so without the variable the CLI refuses
+to start) answers `curl -s 127.0.0.1:8811/health`.
 
 ### S12. The widget workspace
 

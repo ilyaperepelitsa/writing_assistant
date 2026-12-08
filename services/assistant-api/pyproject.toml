@@ -11,7 +11,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+plugin = [
+  "mcp>=1.27,<2"
+]
 dev = [
+  "mcp>=1.27,<2",
   "pillow>=11,<12",
   "pyinstaller>=6.16,<7",
   "pytest>=8.4,<9",
@@ -21,6 +25,13 @@ dev = [
 
 [project.scripts]
 writing-assistant-api = "assistant_api.cli:main"
+writing-graph-mcp = "writing_graph_mcp.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["assistant_api*", "writing_graph_mcp*"]
+
+[tool.setuptools.package-data]
+writing_graph_mcp = ["fixtures/*.json", "static/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

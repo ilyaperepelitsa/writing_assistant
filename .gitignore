@@ -25,3 +25,6 @@ services/assistant-api/build/
 *.pem
 *.key
 credentials/
+
+# The built board (npm run build:plugin-board); never committed
+services/assistant-api/writing_graph_mcp/static/
