@@ -5,6 +5,7 @@
   "workspaces": [
     "apps/web",
     "apps/desktop",
+    "apps/chatgpt-widget",
     "packages/contracts",
     "packages/ui-core"
   ],
@@ -13,6 +14,8 @@
     "dev:api": "cd services/assistant-api && python3 -m uvicorn assistant_api.main:app --host 127.0.0.1 --port 8810 --reload",
     "dev:web": "npm --workspace apps/web run dev",
     "build:web": "npm --workspace apps/web run build",
+    "build:widget": "npm --workspace apps/chatgpt-widget run build",
+    "dev:mcp": "cd services/assistant-api && WRITING_GRAPH_DEV=1 python3 -m writing_graph_mcp.cli --port 8811",
     "typecheck": "npm --workspaces --if-present run typecheck",
     "test": "npm --workspaces --if-present test",
     "lint": "npm --workspace apps/web run lint",
@@ -21,7 +24,8 @@
     "desktop:build": "npm --workspace apps/desktop run tauri:build",
     "desktop:check": "cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml",
     "smoke:packaged": "bash scripts/smoke-packaged-runtime.sh",
-    "verify": "bash scripts/verify.sh"
+    "verify": "bash scripts/verify.sh",
+    "verify:plugin": "bash scripts/verify-plugin.sh"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

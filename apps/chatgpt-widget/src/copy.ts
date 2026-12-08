@@ -1,0 +1,54 @@
+// Every string the interface says lives here (5.10): one place to read for tone, one place to
+// change. Components import from this file and never write a sentence of their own.
+
+export const NAMES = {
+  openEditor: "Open editor",
+  copyDraft: "Copy draft",
+  updateDraft: "Update draft",
+  writeDraft: "Write draft",
+  mainPoint: "Main point",
+  point: "Point",
+  support: "Support",
+  ask: "Ask",
+} as const;
+
+export const SAVE_FAILED = "That did not save. Check your connection and try again.";
+
+const ERRORS: Record<string, string> = {
+  version_conflict: "The graph changed. Here is the latest.",
+  unknown_session: "This graph is no longer available. Ask ChatGPT to start a new one.",
+  too_many_threads: "Five points is the limit. Merge two to add another.",
+  text_too_long: "That is over 600 characters. Split it into two points.",
+  too_deep: "A point under a point cannot have points under it.",
+  cycle: "A point cannot sit under itself.",
+  role_not_allowed: "This cannot become that. Pick one of the listed options.",
+  style_out_of_bounds: "Use 1 to 16 sentences and 3 to 60 words.",
+  cannot_remove_required: "Every document needs a main point and an ask. Edit it instead.",
+  quote_not_found: "Those words are not in the source. Select them in Sources instead.",
+  quote_ambiguous: "Those words appear more than once. Select the one you mean in Sources.",
+  copy_failed: "Copying did not work here. Open the editor and copy the draft from there.",
+};
+
+export const DOC_TYPE_NAMES: Record<string, string> = {
+  email: "Email",
+  cover_letter: "Cover letter",
+};
+
+export const NOTICES = {
+  draftUpdated: "Draft updated.",
+  draftCopied: "Draft copied.",
+} as const;
+
+/** The sentence for an error code; anything we have no words for is a failure to save. */
+export function errorCopy(code: string): string {
+  return ERRORS[code] ?? SAVE_FAILED;
+}
+
+export const FINDINGS_NONE = "Every point is backed and nothing is missing.";
+
+export const NO_STATE = "Waiting for ChatGPT to open a graph.";
+export const LOADING = "Opening the graph.";
+
+export function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}

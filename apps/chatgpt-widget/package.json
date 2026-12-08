@@ -1,0 +1,28 @@
+{
+  "name": "@writing-assistant/chatgpt-widget",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@modelcontextprotocol/core": "^2.5.0",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@writing-assistant/contracts": "0.1.0",
+    "@writing-assistant/ui-core": "0.1.0",
+    "lucide-react": "^0.555.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.6",
+    "@types/react-dom": "^19.2.3",
+    "esbuild": "0.28.2"
+  }
+}

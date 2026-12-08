@@ -1,0 +1,100 @@
+/* Design tokens (05 §5.5). Each colour reads the host's style variable first and falls back to
+   the value chosen here; scripts/check-contrast.py recomputes the ratios from these fallbacks. */
+
+:root {
+  color-scheme: light;
+
+  --wg-bg: var(--color-background-primary, #FFFFFF);
+  --wg-surface-1: var(--color-background-secondary, #F5F5F5);
+  --wg-surface-2: var(--color-background-tertiary, #EEEEEE);
+  --wg-rule: var(--color-border-tertiary, #E2E2E2);
+  --wg-rule-strong: var(--color-border-secondary, #BBBBBB);
+  --wg-socket: #929292;
+  --wg-ink: var(--color-text-primary, #0D0D0D);
+  --wg-ink-2: var(--color-text-secondary, #5D5D5D);
+  --wg-ink-3: var(--color-text-tertiary, #6E6E6E);
+  --wg-thread-1: #1F5FBF;
+  --wg-thread-2: #C4490E;
+  --wg-thread-3: #0B7A5B;
+  --wg-thread-4: #A8327E;
+  --wg-thread-5: #7A6400;
+  --wg-danger: var(--color-text-danger, #B42318);
+  --wg-tint-1: #E0E9F6;
+  --wg-tint-2: #F7E6DD;
+  --wg-tint-3: #DDECE8;
+  --wg-tint-4: #F3E2ED;
+  --wg-tint-5: #ECE9DB;
+  --wg-pill-bg: var(--color-background-inverse, #0D0D0D);
+  --wg-pill-ink: var(--color-text-inverse, #FFFFFF);
+  --wg-ring: var(--color-ring-primary, #1F5FBF);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --wg-bg: var(--color-background-primary, #212121);
+  --wg-surface-1: var(--color-background-secondary, #292929);
+  --wg-surface-2: var(--color-background-tertiary, #2F2F2F);
+  --wg-rule: var(--color-border-tertiary, #393939);
+  --wg-rule-strong: var(--color-border-secondary, #5A5A5A);
+  --wg-socket: #7C7C7C;
+  --wg-ink: var(--color-text-primary, #ECECEC);
+  --wg-ink-2: var(--color-text-secondary, #B4B4B4);
+  --wg-ink-3: var(--color-text-tertiary, #9A9A9A);
+  --wg-thread-1: #7FB0FF;
+  --wg-thread-2: #FF9466;
+  --wg-thread-3: #4CC9A0;
+  --wg-thread-4: #F08CC6;
+  --wg-thread-5: #D9BE4A;
+  --wg-danger: var(--color-text-danger, #FF8A7D);
+  --wg-tint-1: #2E3540;
+  --wg-tint-2: #40312B;
+  --wg-tint-3: #273933;
+  --wg-tint-4: #3E3038;
+  --wg-tint-5: #3B3727;
+  --wg-pill-bg: var(--color-background-inverse, #ECECEC);
+  --wg-pill-ink: var(--color-text-inverse, #212121);
+  --wg-ring: var(--color-ring-primary, #7FB0FF);
+}
+
+:root {
+  --wg-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+
+  --wg-text-xs: 12px;
+  --wg-lh-xs: 16px;
+  --wg-text-sm: 13px;
+  --wg-lh-sm: 18px;
+  --wg-text-md: 14px;
+  --wg-lh-md: 20px;
+  --wg-text-lg: 16px;
+  --wg-lh-lg: 26px;
+  --wg-text-xl: 20px;
+  --wg-lh-xl: 26px;
+
+  --wg-weight-body: 400;
+  --wg-weight-label: 500;
+  --wg-weight-title: 600;
+
+  --wg-space-1: 4px;
+  --wg-space-2: 8px;
+  --wg-space-3: 12px;
+  --wg-space-4: 16px;
+  --wg-space-5: 24px;
+  --wg-space-6: 32px;
+
+  --wg-radius-chip: 6px;
+  --wg-radius-popover: 10px;
+  --wg-radius-pill: 999px;
+
+  --wg-rail: 3px;
+  --wg-target: 44px;
+  --wg-focus-width: 2px;
+  --wg-shadow: var(--shadow-md, 0 4px 16px rgb(0 0 0 / 0.14));
+  --wg-press: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --wg-press: 0ms;
+  }
+}

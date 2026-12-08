@@ -93,7 +93,7 @@ re-proved by `scripts/check-contrast.py` (5.13).
 | `--wg-thread-4` | `#A8327E` | 6.14 | `#F08CC6` | 7.11 | magenta |
 | `--wg-thread-5` | `#7A6400` | 5.75 | `#D9BE4A` | 8.75 | ochre |
 | `--wg-danger` | `#B42318` | 6.57 | `#FF8A7D` | 7.04 | unbacked claim, invalid quote, rejected draft, errors |
-| `--wg-tint-1` .. `-5` | `#E0E9F6` `#F7E6DD` `#DDECE8` `#F3E2ED` `#ECE9DB` | ink on tint 15.7 to 16.0 | `#2E3540` `#40312B` `#273933` `#3E3038` `#3B3727` | | selected sentence, selected row |
+| `--wg-tint-1` .. `-5` | `#E0E9F6` `#F7E6DD` `#DDECE8` `#F3E2ED` `#ECE9DB` | ink on tint 15.88 16.03 15.95 15.65 15.96 | `#2E3540` `#40312B` `#273933` `#3E3038` `#3B3727` | ink on tint 10.46 10.50 10.34 10.55 10.09 | selected sentence, selected row |
 | `--wg-pill-bg` / `--wg-pill-ink` | `#0D0D0D` / `#FFFFFF` | | `#ECECEC` / `#212121` | | the one primary button |
 
 Rules that follow from the numbers:

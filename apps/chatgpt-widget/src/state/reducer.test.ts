@@ -1,0 +1,110 @@
+import type { BoardView, GraphSummary } from "@writing-assistant/contracts";
+import { describe, expect, it } from "vitest";
+import { initialState, reducer, type HostInfo } from "./reducer";
+
+const HOST: HostInfo = {
+  theme: "light",
+  displayMode: "inline",
+  availableModes: ["inline", "fullscreen"],
+  locale: "en",
+};
+
+function summary(version: number): GraphSummary {
+  return {
+    session_id: "s1",
+    version,
+    doc_type: "email",
+    title: "Move the Atlas cutover to 28 January",
+    reader: "Dana Okafor, VP Operations",
+    main_point: "We should move the Atlas cutover from 14 January to 28 January.",
+    points: [],
+    ask: { text: "Please approve the 28 January date.", open: 1 },
+    requirements: null,
+    findings: { problems: 1, open: 2, hints: 0, by_code: { no_support: 1, open_gap: 2 }, top: [] },
+    draft: { status: "in_sync", words: 83, target: { min: 80, max: 140 }, out_of_date: 0 },
+  };
+}
+
+// The reducer reads only `version` and `summary` of a view; the rest is the board's business.
+function view(version: number): BoardView {
+  return { session_id: "s1", version, summary: summary(version) } as unknown as BoardView;
+}
+
+describe("board state", () => {
+  it("starts empty, with the host's facts", () => {
+    const state = initialState(HOST);
+    expect(state.view).toBeNull();
+    expect(state.summary).toBeNull();
+    expect(state.host).toEqual(HOST);
+    expect(state.ui.pending).toEqual([]);
+    expect(state.ui.error).toBeNull();
+  });
+
+  it("a BoardView replaces the view and clears pending and the error", () => {
+    let state = reducer(initialState(HOST), { type: "board", view: view(1) });
+    state = reducer(state, { type: "pending", edit: { id: "A1", text: "A new wording" } });
+    state = reducer(state, { type: "failed", error: { code: "network", message: "offline" } });
+    state = reducer(state, { type: "pending", edit: { id: "A1", text: "Again" } });
+    expect(state.ui.pending).toHaveLength(1);
+
+    state = reducer(state, { type: "board", view: view(2) });
+    expect(state.view?.version).toBe(2);
+    expect(state.summary).toEqual(summary(2));
+    expect(state.ui.pending).toEqual([]);
+    expect(state.ui.error).toBeNull();
+  });
+
+  it("a tool result sets the summary and leaves any view alone", () => {
+    const withView = reducer(initialState(HOST), { type: "board", view: view(1) });
+    const state = reducer(withView, { type: "summary", summary: summary(3) });
+    expect(state.summary?.version).toBe(3);
+    expect(state.view?.version).toBe(1);
+  });
+
+  it("keeps one pending edit per node, the latest", () => {
+    let state = reducer(initialState(HOST), { type: "pending", edit: { id: "A1", text: "one" } });
+    state = reducer(state, { type: "pending", edit: { id: "B1", text: "other" } });
+    state = reducer(state, { type: "pending", edit: { id: "A1", text: "two" } });
+    expect(state.ui.pending).toEqual([
+      { id: "A1", text: "two" },
+      { id: "B1", text: "other" },
+    ]);
+  });
+
+  it("a failure drops the optimistic edits and records the error", () => {
+    let state = reducer(initialState(HOST), { type: "board", view: view(1) });
+    state = reducer(state, { type: "pending", edit: { id: "A1", text: "x" } });
+    state = reducer(state, {
+      type: "failed",
+      error: { code: "version_conflict", message: "expected 1, current 2" },
+    });
+    expect(state.ui.pending).toEqual([]);
+    expect(state.ui.error).toEqual({ code: "version_conflict", message: "expected 1, current 2" });
+    expect(state.view?.version).toBe(1);
+  });
+
+  it("keeps a notice until the next board or failure replaces it", () => {
+    let state = reducer(initialState(HOST), { type: "notice", text: "Draft updated." });
+    expect(state.ui.notice).toBe("Draft updated.");
+    state = reducer(state, { type: "failed", error: { code: "network", message: "offline" } });
+    expect(state.ui.notice).toBeNull();
+    state = reducer(state, { type: "notice", text: "Draft copied." });
+    expect(state.ui.error).toBeNull();
+    state = reducer(state, { type: "board", view: view(2) });
+    expect(state.ui.notice).toBeNull();
+  });
+
+  it("merges a change of host facts", () => {
+    const state = reducer(initialState(HOST), { type: "host", change: { theme: "dark" } });
+    expect(state.host).toEqual({ ...HOST, theme: "dark" });
+  });
+
+  it("never changes the state it was given", () => {
+    const before = initialState(HOST);
+    const frozen = JSON.stringify(before);
+    reducer(before, { type: "board", view: view(1) });
+    reducer(before, { type: "pending", edit: { id: "A1", text: "x" } });
+    reducer(before, { type: "host", change: { theme: "dark" } });
+    expect(JSON.stringify(before)).toBe(frozen);
+  });
+});

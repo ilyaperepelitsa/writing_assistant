@@ -18,7 +18,7 @@ def main(argv: Sequence[str] | None = None, *, settings: Settings | None = None)
     settings = settings or Settings.from_env()
     if not settings.dev and not settings.board_path().exists():
         raise SystemExit(
-            f"{settings.board_path()} is missing: build the board first (npm run build:plugin-board), "
+            f"{settings.board_path()} is missing: build the board first (npm run build:widget), "
             "or set WRITING_GRAPH_DEV=1 to serve without it."
         )
     uvicorn.run(build_app(settings), host=args.host, port=args.port, log_level="warning")

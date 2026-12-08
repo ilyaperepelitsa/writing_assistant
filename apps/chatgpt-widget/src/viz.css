@@ -1,0 +1,93 @@
+/* Support map and length bar (05 §5.9). Drawn by hand: three glyph-sized marks need no library. */
+
+.wg-marks {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--wg-ink);
+}
+
+.wg-marks[data-danger] {
+  color: var(--wg-danger);
+}
+
+.wg-marks svg {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+
+.wg-mark-filled {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.wg-mark-dashed {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 2.2 1.14;
+}
+
+.wg-mark-thin {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.wg-length {
+  display: grid;
+  grid-template-columns: max-content minmax(80px, 1fr) max-content;
+  gap: var(--wg-space-3);
+  align-items: center;
+  font-size: var(--wg-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.wg-length-left {
+  color: var(--wg-ink);
+}
+
+.wg-length-right {
+  color: var(--wg-ink-2);
+}
+
+.wg-length-track {
+  position: relative;
+  height: 12px;
+}
+
+.wg-length-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--wg-surface-2);
+}
+
+.wg-length-bar {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: 4px;
+  background: var(--wg-ink);
+}
+
+.wg-length-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--wg-ink-2);
+}
+
+@container (max-width: 480px) {
+  .wg-length {
+    grid-template-columns: 1fr max-content;
+  }
+
+  .wg-length-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

@@ -281,7 +281,7 @@ def register_resource(mcp: FastMCP, settings: Settings) -> None:
     def board() -> str:
         path = settings.board_path()
         if not path.exists():
-            raise FileNotFoundError(f"{path} is not built; run npm run build:plugin-board")
+            raise FileNotFoundError(f"{path} is not built; run npm run build:widget")
         return path.read_text(encoding="utf-8")
 
 
