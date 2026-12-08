@@ -9,7 +9,14 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from assistant_api.graph.draft import DraftStatus, DraftUpdate, body_words, draft_status
+from assistant_api.graph.compose import WritingBrief
+from assistant_api.graph.draft import (
+    DraftStatus,
+    DraftUpdate,
+    body_words,
+    draft_status,
+    paragraph_label,
+)
 from assistant_api.graph.findings import (
     Finding,
     FindingCounts,
@@ -104,6 +111,44 @@ class DraftResult(BaseModel):
     text: str
 
 
+ReadPart = Literal["outline", "findings", "graph", "draft", "brief", "draft_with_sources"]
+
+
+class GraphRead(BaseModel):
+    """What `get_writing_graph` returns: the summary plus the parts `include` names (4)."""
+
+    summary: GraphSummary
+    outline: Outline | None = None
+    findings: list[Finding] | None = None
+    graph: WritingGraph | None = None  # without source texts; sources listed by id and label
+    draft: GraphDraft | None = None
+    brief: WritingBrief | None = None  # paragraphs that need writing (3.3)
+    draft_with_sources: str | None = None  # the draft with numbered sources (8.5)
+
+
+class SourceUse(BaseModel):
+    """How many quotes a source gives and the paragraphs that use them (8.5)."""
+
+    quotes: int
+    paragraphs: list[str]  # paragraph labels, in document order
+
+
+def source_use(graph: WritingGraph, draft: GraphDraft | None) -> dict[str, SourceUse]:
+    quoting = {n.id: n.quote.source_id for n in graph.nodes if n.quote is not None}
+    used: dict[str, list[str]] = {s.id: [] for s in graph.sources}
+    for paragraph in draft.paragraphs if draft is not None else []:
+        label = paragraph_label(draft, paragraph)
+        for sentence in paragraph.sentences:
+            for link in sentence.links:
+                labels = used.get(quoting.get(link.evidence_id, ""))
+                if labels is not None and label not in labels:
+                    labels.append(label)
+    return {
+        s.id: SourceUse(quotes=sum(1 for v in quoting.values() if v == s.id), paragraphs=used[s.id])
+        for s in graph.sources
+    }
+
+
 class BoardView(BaseModel):
     session_id: str
     version: int
@@ -112,6 +157,7 @@ class BoardView(BaseModel):
     roles: dict[str, str]
     status: dict[str, str]
     support: dict[str, SupportCount]
+    source_use: dict[str, SourceUse]
     findings: list[Finding]
     draft: GraphDraft | None
     draft_status: DraftStatus
@@ -244,6 +290,7 @@ def build_board(
         roles=d.roles,
         status=status,
         support=support,
+        source_use=source_use(graph, draft),
         findings=d.findings,
         draft=draft,
         draft_status=d.status,

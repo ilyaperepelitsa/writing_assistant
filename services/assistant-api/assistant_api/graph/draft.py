@@ -357,6 +357,16 @@ def draft_status(
     return DraftStatus(overall=overall, paragraphs=paragraphs, manual=manual)
 
 
+def needs_writing(
+    graph: WritingGraph, draft: GraphDraft | None, *, outline: Outline | None = None
+) -> list[str]:
+    """Body paragraphs the host writer is given (3.3): out of date, or still in plain wording."""
+    outline = outline or build_outline(graph)
+    status = draft_status(graph, draft, outline=outline)
+    plain = {p.id for p in draft.paragraphs if p.writer == "plain"} if draft else set()
+    return [p.id for p in outline.body() if status.paragraphs[p.id] != "fresh" or p.id in plain]
+
+
 def body_words(draft: GraphDraft) -> int:
     """Words in the opening, thread and closing paragraphs; the fixed lines are not counted."""
     return sum(
@@ -672,7 +682,7 @@ def _find_sentence(
     return hits[0]
 
 
-def _paragraph_label(draft: GraphDraft, paragraph: DraftParagraph) -> str:
+def paragraph_label(draft: GraphDraft, paragraph: DraftParagraph) -> str:
     if paragraph.id == "p_greeting":
         return "Greeting"
     if paragraph.id == "p_signoff":
@@ -695,7 +705,7 @@ def trace_sentence(
     trace = SentenceTrace(
         sentence_id=sentence.id,
         sentence=wording,
-        paragraph=_paragraph_label(draft, paragraph),
+        paragraph=paragraph_label(draft, paragraph),
         node=None,
         evidence=[],
         requirements=[],

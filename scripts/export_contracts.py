@@ -21,7 +21,7 @@ from assistant_api.graph.models import (  # noqa: E402
     StyleBrief,
     WritingGraph,
 )
-from assistant_api.graph.views import BoardView, GraphSummary  # noqa: E402
+from assistant_api.graph.views import BoardView, GraphRead, GraphSummary, SourceUse  # noqa: E402
 from assistant_api.models import (  # noqa: E402
     Annotation,
     ContentPlan,
@@ -67,6 +67,8 @@ def build_schema() -> dict:
                     HistoryRead,  # version history (S10A)
                     CheckpointSummary,
                     HistoryCompare,
+                    GraphRead,  # get_writing_graph and copy with sources (S10B)
+                    SourceUse,
                 )
             },
         },

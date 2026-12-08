@@ -9,11 +9,11 @@ from __future__ import annotations
 import secrets
 from collections.abc import Sequence
 from itertools import count
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from pydantic import Field
 
-from assistant_api.graph.compose import Composer
+from assistant_api.graph.compose import Composer, build_brief
 from assistant_api.graph import draft as _draft
 from assistant_api.graph import history as _history
 from assistant_api.graph.draft import DraftUpdate, NodeTrace, SentenceTrace, regenerate
@@ -35,6 +35,7 @@ from assistant_api.graph.models import (
 from assistant_api.graph.ops import apply_changes
 from assistant_api.graph.outline import build_outline, outline_to_content_plan
 from assistant_api.graph.profiles import ID_PREFIX, default_style, get_profile
+from assistant_api.graph.sources import draft_with_sources
 from assistant_api.graph.rules import (
     GraphError,
     assign_threads,
@@ -44,8 +45,10 @@ from assistant_api.graph.rules import (
 from assistant_api.graph.views import (
     BoardView,
     DraftResult,
+    GraphRead,
     GraphResult,
     ComposerName,
+    ReadPart,
     build_board,
     build_summary,
     out_of_date_labels,
@@ -389,6 +392,39 @@ async def update_draft(
 def load_board(session_id: str, *, store: SessionStore | None = None) -> BoardView:
     session = _load(_store(store), session_id)
     return build_board(session_id, _graph_of(session), session.graph_draft, writers())
+
+
+def get(
+    session_id: str,
+    include: Sequence[ReadPart] = ("outline", "findings"),
+    *,
+    store: SessionStore | None = None,
+) -> GraphRead:
+    """The summary plus the parts `include` names (4); the graph comes without source texts."""
+    unknown = [part for part in include if part not in get_args(ReadPart)]
+    if unknown:
+        allowed = ", ".join(get_args(ReadPart))
+        raise GraphError("invalid_include", f"include takes {allowed}, not {', '.join(unknown)}.")
+    session = _load(_store(store), session_id)
+    graph, draft = _graph_of(session), session.graph_draft
+    outline = build_outline(graph)
+    read = GraphRead(summary=build_summary(session_id, graph, draft))
+    if "outline" in include:
+        read.outline = outline
+    if "findings" in include:
+        read.findings = compute_findings(graph, draft=draft)
+    if "graph" in include:
+        texts = [s.model_copy(update={"text": ""}) for s in graph.sources]
+        read.graph = graph.model_copy(update={"sources": texts})
+    if "draft" in include:
+        read.draft = draft
+    if "brief" in include:
+        read.brief = build_brief(
+            graph, outline, _draft.needs_writing(graph, draft, outline=outline)
+        )
+    if "draft_with_sources" in include and draft is not None:
+        read.draft_with_sources = draft_with_sources(draft, graph)
+    return read
 
 
 def trace_sentence(
