@@ -8,9 +8,9 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const target = resolve(here, "../../services/assistant-api/writing_graph_mcp/static/board.html");
 
-// 07 S17A: 15% above the measured size of the board with the map and the document (1,063,297 bytes;
-// 766,083 before @xyflow/react and the two modes). S17B measures again with the history panel.
-const BUDGET_BYTES = 1_222_000;
+// 07 S17B: 15% above the measured size of the board with the map, the document and the history panel
+// (1,083,629 bytes; 1,063,297 before the panel; 766,083 before @xyflow/react and the two modes).
+const BUDGET_BYTES = 1_246_000;
 
 const result = await build({
   entryPoints: [resolve(here, "src/main.tsx")],

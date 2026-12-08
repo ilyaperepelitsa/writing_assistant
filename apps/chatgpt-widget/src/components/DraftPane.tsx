@@ -71,16 +71,29 @@ export function DraftPane({ view, onGo }: Props) {
           >
             {NAMES.showAdded}
           </button>
-          <button
-            type="button"
-            className="wg-button"
-            aria-disabled={draft === null || undefined}
-            onClick={() => {
-              if (draft !== null) void actions.copyDraft();
-            }}
-          >
-            {NAMES.copyDraft}
-          </button>
+          <div className="wg-draft-copy">
+            <button
+              type="button"
+              className="wg-button"
+              aria-disabled={draft === null || undefined}
+              onClick={() => {
+                if (draft !== null) void actions.copyDraft();
+              }}
+            >
+              {NAMES.copyDraft}
+            </button>
+            <button
+              type="button"
+              className="wg-button"
+              data-wg-copy-sources
+              aria-disabled={draft === null || undefined}
+              onClick={() => {
+                if (draft !== null) void actions.copyWithSources();
+              }}
+            >
+              {NAMES.copyWithSources}
+            </button>
+          </div>
         </div>
         <p className="wg-draft-status" role="status">
           {status}

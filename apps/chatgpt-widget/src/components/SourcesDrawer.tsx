@@ -2,6 +2,7 @@ import type { BoardView } from "@writing-assistant/contracts";
 import { useEffect, useRef, useState } from "react";
 import { NAMES, QUOTE_COPY, TRACE_COPY } from "../copy";
 import { quoteSelectedIn } from "../lib/sourceSelection";
+import { sourceUseText } from "../lib/sourceUse";
 import { sourceSegments, type SentenceTrace } from "../state/selectors";
 import { useBoard } from "./BoardContext";
 import { TracePanel } from "./TracePanel";
@@ -105,6 +106,9 @@ export function SourcesDrawer({ view, traced, onClose, onGo }: Props) {
               </button>
             ))}
           </div>
+          <p className="wg-source-use" data-wg-source-use={shown}>
+            {sourceUseText(view.source_use[shown])}
+          </p>
           <div className="wg-quotebar" data-wg-quotebar role="status">
             <p className="wg-quote-line">
               {waitingFor !== null

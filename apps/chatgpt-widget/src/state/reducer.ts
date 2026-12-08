@@ -1,4 +1,4 @@
-import type { BoardMode, BoardView, GraphSummary } from "@writing-assistant/contracts";
+import type { BoardMode, BoardView, GraphSummary, HistoryCompare, HistoryRead } from "@writing-assistant/contracts";
 import type { SelectedQuote } from "../lib/offsets";
 
 export type Theme = "light" | "dark";
@@ -24,6 +24,14 @@ export type MapPosition = { x: number; y: number };
 
 /** What the host keeps for the board between openings (8.3): the mode last used and the dragged nodes. */
 export type ViewState = { mode: BoardMode; mapPositions: Record<string, MapPosition> };
+
+/** The History panel (8.4): the list from the server, the version the writer picked and what is asked of it. */
+export type HistoryUi = {
+  read: HistoryRead | null;
+  selected: number | null;
+  compare: HistoryCompare | null;
+  ask: "restore" | "name" | null;
+};
 
 export type State = {
   view: BoardView | null;
@@ -64,6 +72,8 @@ export type State = {
     mode: BoardMode;
     /** Nodes the writer dragged on the map, by id. "Tidy" clears them. */
     mapPositions: Record<string, MapPosition>;
+    /** Open when not null. One drawer at a time: it and the Sources drawer put each other away. */
+    history: HistoryUi | null;
   };
 };
 
@@ -84,6 +94,11 @@ export type Action =
   | { type: "mode"; mode: BoardMode }
   | { type: "mapPosition"; id: string; at: MapPosition }
   | { type: "tidy" }
+  | { type: "history"; open: boolean }
+  | { type: "historyRead"; read: HistoryRead }
+  | { type: "historyNamed"; read: HistoryRead }
+  | { type: "historySelect"; seq: number | null }
+  | { type: "historyAsk"; ask: HistoryUi["ask"] }
   | { type: "writing" }
   | { type: "updated"; changed: string[]; notice: string }
   | { type: "failed"; error: UiError; unsent?: PendingEdit }
@@ -115,6 +130,7 @@ export function initialState(host: HostInfo, saved?: ViewState | null): State {
       showAdded: false,
       mode: saved?.mode ?? "board",
       mapPositions: saved?.mapPositions ?? {},
+      history: null,
     },
   };
 }
@@ -195,18 +211,26 @@ export function reducer(state: State, action: Action): State {
       return { ...state, ui: { ...state.ui, error: null, notice: action.text } };
     case "select":
       // A sentence and a node are two ways in to the same trace: only one is held at a time.
-      return { ...state, ui: { ...state.ui, selected: action.id, node: null } };
+      return { ...state, ui: { ...state.ui, selected: action.id, node: null, history: action.id !== null ? null : state.ui.history } };
     case "node":
-      return { ...state, ui: { ...state.ui, node: action.id, selected: null } };
+      return { ...state, ui: { ...state.ui, node: action.id, selected: null, history: action.id !== null ? null : state.ui.history } };
     case "requirement":
       return { ...state, ui: { ...state.ui, requirement: action.id } };
     case "sources":
-      return { ...state, ui: { ...state.ui, sources: action.open } };
+      return { ...state, ui: { ...state.ui, sources: action.open, history: action.open ? null : state.ui.history } };
     case "passage":
       return { ...state, ui: { ...state.ui, passage: action.passage } };
     case "quoting":
       // Waiting for a passage opens the drawer, where it is chosen; giving up leaves it as it is.
-      return { ...state, ui: { ...state.ui, quoting: action.id, sources: action.id !== null || state.ui.sources } };
+      return {
+        ...state,
+        ui: {
+          ...state.ui,
+          quoting: action.id,
+          sources: action.id !== null || state.ui.sources,
+          history: action.id !== null ? null : state.ui.history,
+        },
+      };
     case "show":
       return {
         ...state,
@@ -219,6 +243,44 @@ export function reducer(state: State, action: Action): State {
       return { ...state, ui: { ...state.ui, mapPositions: { ...state.ui.mapPositions, [action.id]: action.at } } };
     case "tidy":
       return { ...state, ui: { ...state.ui, mapPositions: {} } };
+    case "history":
+      // Opening it puts away the Sources drawer and the selection that opened it: they share the room.
+      return {
+        ...state,
+        ui: action.open
+          ? { ...state.ui, history: { read: null, selected: null, compare: null, ask: null }, sources: false, selected: null, node: null, quoting: null }
+          : { ...state.ui, history: null },
+      };
+    case "historyRead": {
+      const open = state.ui.history;
+      if (!open) return state; // closed while the list was on its way
+      const kept = open.selected !== null && action.read.entries.some((e) => e.seq === open.selected);
+      return {
+        ...state,
+        ui: {
+          ...state.ui,
+          history: {
+            read: action.read,
+            selected: kept ? open.selected : null,
+            compare: kept ? action.read.compare : null,
+            ask: kept ? open.ask : null,
+          },
+        },
+      };
+    }
+    case "historyNamed":
+      // Naming changes a tag, not what is being looked at.
+      return state.ui.history
+        ? { ...state, ui: { ...state.ui, history: { ...state.ui.history, read: action.read, ask: null } } }
+        : state;
+    case "historySelect":
+      return state.ui.history
+        ? { ...state, ui: { ...state.ui, history: { ...state.ui.history, selected: action.seq, compare: null, ask: null } } }
+        : state;
+    case "historyAsk":
+      return state.ui.history
+        ? { ...state, ui: { ...state.ui, history: { ...state.ui.history, ask: action.ask } } }
+        : state;
     case "writing":
       return { ...state, ui: { ...state.ui, writing: true } };
     case "updated":

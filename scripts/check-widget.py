@@ -38,13 +38,17 @@ FIXTURE = "email_atlas"
 # (theme, width): the two shots the plan asks for, plus one narrow phone-width run of the
 # container-query layout.
 RUNS = (("light", 640), ("dark", 640), ("light", 360))
-# (theme, width, height) of the full-screen board. 1280 is wide, 1000 medium, 390 narrow (05 5.6).
+# (theme, width, height) of the full-screen board. 1280 is wide, 1000 medium, 390 narrow (05 5.6). With the
+# inline runs above, and the cover letter's own below, this is 5.13's cross of fixture, theme and size.
 BOARD_RUNS = (
     ("light", 1280, 800),
     ("dark", 1280, 800),
     ("light", 1000, 800),
+    ("dark", 1000, 800),
     ("light", 390, 800),
+    ("dark", 390, 800),
 )
+LETTER_INLINE_RUNS = (("light", 640), ("dark", 640))
 WIDE = 1180  # the container query: three columns from here up
 
 # What the plan says the email fixture shows at 640 px (07, S12 and 05 5.6).
@@ -962,7 +966,7 @@ def loop(page, tally: Tally, base: str, url: str, theme: str, width: int, shots:
     )
 
     # The sources button: every source with the quoted words marked.
-    page.get_by_role("button", name="Sources").click()
+    page.get_by_role("button", name="Sources", exact=True).click()
     page.wait_for_selector("[data-wg-source]", timeout=5000)
     source = page.locator("[data-wg-source]").text_content() or ""
     tally.check(
@@ -975,7 +979,7 @@ def loop(page, tally: Tally, base: str, url: str, theme: str, width: int, shots:
     shot = shots / f"s14-sources-{theme}-{width}.png"
     page.screenshot(path=str(shot))
     taken.append(shot)
-    page.get_by_role("button", name="Sources").click()
+    page.get_by_role("button", name="Sources", exact=True).click()
 
     # Fill the deadline, from the pill in the draft; then update again: no pill says "deadline".
     pills = page.locator("[data-wg-pill]").all_text_contents()
@@ -1117,6 +1121,45 @@ LETTER_TEXT = [
     "Answered in paragraph 2",
     "Answered in paragraph 3",
 ]
+
+
+def check_letter_inline(
+    browser, base: str, theme: str, width: int, shots: Path
+) -> tuple[list[str], int, list[Path]]:
+    """The cover letter as the card in the conversation (5.13 step 3: the cross includes the inline size)."""
+    tally = Tally(f"letter inline {theme} {width}")
+    context, page, problems = new_page(browser, width, 900)
+    session = post_json(f"{base}/dev/seed", {"fixture": LETTER})["session_id"]
+    page.goto(f"{base}/dev/widget?session={session}&theme={theme}")
+    page.wait_for_selector(".wg-card", timeout=10000)
+    card = page.locator(".wg-card").text_content() or ""
+    for expected in (
+        "Senior Data Engineer, Halden Energy",
+        "Cover letter to Hiring manager, Halden Energy",
+    ):
+        tally.check(expected in card, f"the card does not say {expected!r}")
+    tally.check(
+        page.evaluate("document.documentElement.dataset.theme") == theme,
+        "data-theme is not applied",
+    )
+    tally.check(
+        page.evaluate(
+            "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+        )
+        <= 0,
+        "the card scrolls sideways",
+    )
+    smallest = page.evaluate(
+        "Math.min(...[...document.querySelectorAll('button')].map(b => b.getBoundingClientRect().height))"
+    )
+    tally.check(smallest >= 44, f"a button is {smallest}px high; the minimum is 44")
+    shot = shots / f"s12-inline-letter-{theme}-{width}.png"
+    page.screenshot(path=str(shot), full_page=True)
+    context.close()
+    for problem in problems:
+        tally.check(False, problem)
+    tally.check(not problems, "the page logged errors")
+    return tally.failures, tally.checks, [shot]
 
 
 def letter_para(page, number: int):
@@ -1885,7 +1928,7 @@ def e3(page, tally: Tally, base: str, url: str, theme: str, width: int, shots: P
     )
 
     # E3 step 2: Sources, a real selection of 333 to 388, "Quote from a source" on C.
-    page.get_by_role("button", name="Sources").click()
+    page.get_by_role("button", name="Sources", exact=True).click()
     page.wait_for_selector("[data-wg-source]", timeout=5000)
     marks_before = page.locator("[data-wg-source] mark.wg-quoted").count()
     tally.check(
@@ -1961,7 +2004,7 @@ def e3(page, tally: Tally, base: str, url: str, theme: str, width: int, shots: P
     taken.append(shot)
     page.keyboard.press("Escape")
     if page.locator("[data-wg-drawer]").count():
-        page.get_by_role("button", name="Sources").click()
+        page.get_by_role("button", name="Sources", exact=True).click()
 
     # E3 step 3: the deadline.
     page.locator(".wg-socket", has_text="deadline").locator("textarea").click()
@@ -2137,6 +2180,9 @@ A2_TEXT = "The vendor's ledger fix ships on 9 January."
 POINT_B = "Cutting over on the original date would cost more than waiting."
 WCAG_GRAPHIC = 3.0  # graphical objects against their background (WCAG 1.4.11)
 CANNOT_CONNECT = "These two cannot be connected."
+# The words the board says to the writer. Not the page's text: that holds the bundle's own strings, so a
+# notice's words are "there" before anything has been said.
+TOAST = "(document.querySelector('.wg-toast-region')?.textContent ?? '')"
 
 
 def call_tool(base: str, name: str, args: dict) -> dict:
@@ -2481,7 +2527,7 @@ def modes_run(browser, base: str, shots: Path, tally: Tally) -> list[Path]:
     drag_link(page, a2, main_point)
     tally.settles(
         page,
-        f"document.body.textContent.includes({json.dumps(CANNOT_CONNECT)})",
+        f"{TOAST}.includes({json.dumps(CANNOT_CONNECT)})",
         "linking support to the main point is refused with the notice",
     )
     tally.check(
@@ -2586,11 +2632,466 @@ def check_modes(browser, base: str, shots: Path) -> tuple[list[str], int, list[P
     return tally.failures, tally.checks, taken
 
 
+HISTORY_EXPECTED_RUNS = (
+    4,
+    3,
+)  # E2's paragraph 2 against E1: four runs removed, three added
+HISTORY_TAG = "Sent to Dana"
+
+
+def history_edit(base: str, session: str, view: dict) -> dict:
+    """E2 as a writer makes it on the board: the first detail reworded, then the draft updated."""
+    first = next(n for n in view["graph"]["nodes"] if n["kind"] == "evidence")
+    edited = call_tool(
+        base,
+        "board_edit",
+        {
+            "session_id": session,
+            "expected_version": view["version"],
+            "changes": [{"op": "edit", "id": first["id"], "text": A1_E2}],
+        },
+    )
+    call_tool(
+        base,
+        "update_draft",
+        {"session_id": session, "expected_version": edited["version"]},
+    )
+    return call_tool(base, "board_load", {"session_id": session})
+
+
+def history_of(base: str, session: str, **extra) -> dict:
+    return call_tool(
+        base, "get_writing_graph_history", {"session_id": session, **extra}
+    )
+
+
+def words_sentence(read: dict, target: dict) -> str:
+    """What the chart says in words: the first and the last number of words, and the target."""
+    entries = [e for e in read["entries"] if e["words"] is not None]
+    first, last = entries[-1], entries[0]
+    now = "now" if last["seq"] == read["current_seq"] else f"at version {last['seq']}"
+    return (
+        f"{first['words']} words at version {first['seq']}, {last['words']} {now}; "
+        f"target {target['min']} to {target['max']}."
+    )
+
+
+def open_history(page, tally: Tally) -> bool:
+    page.get_by_role("button", name="History", exact=True).click()
+    return tally.settles(
+        page,
+        "document.querySelectorAll('[data-wg-history] [data-wg-version]').length > 0",
+        "History lists the versions after the button is pressed",
+    )
+
+
+def history_chart(page, tally: Tally, theme: str, background: str) -> None:
+    """The chart's marks against the panel: dots, ring and band each readable as a graphic (1.4.11)."""
+    marks = page.evaluate(
+        """() => {
+        const style = (sel, prop) => {
+            const e = document.querySelector(sel);
+            return e ? getComputedStyle(e)[prop] : null;
+        };
+        return {
+            dot: style('.wg-words-dot', 'fill'),
+            ring: style('[data-wg-dot][data-selected] .wg-words-ring', 'stroke'),
+            band: style('.wg-words-band', 'stroke'),
+            dots: document.querySelectorAll('[data-wg-dot]').length,
+            bands: document.querySelectorAll('.wg-words-band').length,
+        };
+    }"""
+    )
+    for name in ("dot", "ring", "band"):
+        colour = marks[name]
+        tally.check(colour is not None, f"{theme}: the chart has no {name}")
+        if colour is not None:
+            ratio = contrast(colour, background)
+            tally.check(
+                ratio >= WCAG_GRAPHIC,
+                f"{theme}: the chart's {name} is {ratio:.2f}:1 against the panel, under {WCAG_GRAPHIC}:1",
+            )
+    return marks
+
+
+def history_compare(
+    page, tally: Tally, theme: str, base: str, session: str, view: dict, edited: dict
+) -> dict:
+    """Open History after E2, pick version 1 and compare it with the current one."""
+    page.goto(
+        f"{base}/dev/widget?theme={theme}&display=fullscreen&mode=board&session={session}"
+    )
+    page.wait_for_selector("[data-wg-point]", timeout=10000)
+    before = mode_boxes(page)
+    tally.check(
+        page.get_by_role("button", name="History", exact=True).get_attribute(
+            "aria-pressed"
+        )
+        == "false",
+        f"{theme}: the History button reads pressed before it was pressed",
+    )
+    if not open_history(page, tally):
+        return {}
+    panel = page.locator("[data-wg-history]")
+    read = history_of(base, session)
+    target = edited["summary"]["draft"]["target"]
+    tally.check(
+        [e["seq"] for e in read["entries"]] == [3, 2, 1],
+        f"{theme}: the server lists versions {[e['seq'] for e in read['entries']]}, not 3, 2, 1",
+    )
+    rows = page.locator("[data-wg-history] [data-wg-version]")
+    tally.check(
+        rows.count() == len(read["entries"]),
+        f"{theme}: {rows.count()} version rows for {len(read['entries'])} versions",
+    )
+    tally.check(
+        [int(r.get_attribute("data-wg-version")) for r in rows.all()]
+        == [e["seq"] for e in read["entries"]],
+        f"{theme}: the versions are not listed newest first",
+    )
+    tally.check(
+        page.locator("[data-wg-version][data-current]").count() == 1
+        and page.locator("[data-wg-version][data-current]").get_attribute(
+            "data-wg-version"
+        )
+        == str(read["current_seq"]),
+        f"{theme}: the current version is not the one marked Current",
+    )
+    for entry in read["entries"]:
+        row = page.locator(f'[data-wg-version="{entry["seq"]}"]')
+        text = row.text_content() or ""
+        tally.check(
+            entry["summary"] in text,
+            f"{theme}: version {entry['seq']} does not read {entry['summary']!r}: {text!r}",
+        )
+    tally.check(
+        words_sentence(read, target)
+        == (page.locator("[data-wg-words] figcaption").text_content() or "").strip(),
+        f"{theme}: the chart's text reads "
+        f"{page.locator('[data-wg-words] figcaption').text_content()!r}, "
+        f"not {words_sentence(read, target)!r}",
+    )
+    tally.check(
+        page.locator("[data-wg-dot][data-selected]").count() == 0,
+        f"{theme}: a version is ringed before one is picked",
+    )
+    tally.check(
+        page.get_by_role("button", name="History", exact=True).get_attribute(
+            "aria-pressed"
+        )
+        == "true",
+        f"{theme}: the History button does not read pressed while the panel is open",
+    )
+    tally.check(
+        mode_boxes(page) == before,
+        f"{theme}: History moved the top bar, the primary button or the draft header: "
+        f"{before} then {mode_boxes(page)}",
+    )
+
+    # Pick version 1: the three things that can be done with it, and the comparison.
+    page.locator('[data-wg-version="1"]').click()
+    marks = history_chart(
+        page,
+        tally,
+        theme,
+        page.evaluate(
+            "getComputedStyle(document.querySelector('[data-wg-history]')).backgroundColor"
+        ),
+    )
+    tally.check(
+        marks["dots"] == len(read["entries"])
+        and marks["bands"] == 1
+        and page.locator("[data-wg-dot][data-selected]").get_attribute("data-wg-dot")
+        == "1",
+        f"{theme}: the chart draws {marks['dots']} dots and {marks['bands']} bands for "
+        f"{len(read['entries'])} versions and one target, with version 1 ringed",
+    )
+    for name in ("Compare with current", "Restore this version", "Name this version"):
+        tally.check(
+            page.get_by_role("button", name=name).is_visible(),
+            f"{theme}: no {name!r} button for a picked earlier version",
+        )
+    page.get_by_role("button", name="Compare with current").click()
+    tally.settles(
+        page,
+        "document.querySelector('section[data-wg-compare]') !== null",
+        f"{theme}: Compare with current draws the comparison",
+    )
+    compare = history_of(base, session, compare_from=1)["compare"]
+    summary = (page.locator(".wg-compare-summary").text_content() or "").strip()
+    tally.check(
+        summary == compare["summary"],
+        f"{theme}: the comparison opens with {summary!r}, the server says {compare['summary']!r}",
+    )
+    # The edited detail sits under the point it supports, not under "Not under a point": the server gives
+    # a thread to a point only, so the widget places a piece of support by the point it supports.
+    graph = edited["graph"]
+    detail = next(n for n in graph["nodes"] if n["id"] == compare["nodes"][0]["id"])
+    link = next(e for e in graph["edges"] if e["source"] == detail["id"])
+    point = next(n for n in graph["nodes"] if n["id"] == link["target"])
+    groups = page.locator("[data-wg-compare-thread]")
+    titles = {
+        groups.nth(i).get_attribute("data-wg-compare-thread"): (
+            groups.nth(i).locator(".wg-compare-thread-title").text_content() or ""
+        ).strip()
+        for i in range(groups.count())
+    }
+    tally.check(
+        titles == {str(point["thread"]): point["text"]},
+        f"{theme}: the changed detail is listed under {titles!r}, not under its point "
+        f"{point['thread']}: {point['text']!r}",
+    )
+    para = page.locator('[data-wg-compare-para="Paragraph 2 of 5"]')
+    tally.check(para.count() == 1, f"{theme}: no Paragraph 2 of 5 in the comparison")
+    removed = para.locator('del[data-wg-diff="removed"]').count()
+    added = para.locator('ins[data-wg-diff="added"]').count()
+    tally.check(
+        (removed, added) == HISTORY_EXPECTED_RUNS,
+        f"{theme}: paragraph 2 shows {removed} removed and {added} added runs, "
+        f"not {HISTORY_EXPECTED_RUNS[0]} and {HISTORY_EXPECTED_RUNS[1]}",
+    )
+    tally.check(
+        page.locator("[data-wg-compare-para]").count() == 1,
+        f"{theme}: the comparison lists {page.locator('[data-wg-compare-para]').count()} paragraphs, "
+        "not only the one that changed",
+    )
+    tally.check(
+        page.get_by_role("button", name="Restore this version").is_visible(),
+        f"{theme}: Restore this version went away when the comparison opened",
+    )
+    tally.check(
+        panel.bounding_box() is not None
+        and panel.bounding_box()["x"] + panel.bounding_box()["width"] <= 1280 + 1,
+        f"{theme}: the panel leaves the screen",
+    )
+    small = page.evaluate(SMALL_CONTROLS)
+    tally.check(not small, f"{theme}: controls under 44px high: {small}")
+    return {"before": before, "read": read}
+
+
+def history_actions(
+    page, tally: Tally, base: str, session: str, view: dict, edited: dict
+) -> None:
+    """Cancel, name, copy with sources, then restore version 1; the board, the draft and the toast follow."""
+    read = history_of(base, session)
+    start = len(read["entries"])
+
+    # Restore asks first; Cancel puts the question away and leaves the history as it was.
+    page.get_by_role("button", name="Restore this version").click()
+    question = page.locator("[data-wg-history-actions] .wg-confirm-question")
+    tally.check(
+        (question.text_content() or "").strip()
+        == "Restore version 1? The current version stays in the history.",
+        f"the question reads {question.text_content()!r}",
+    )
+    page.get_by_role("button", name="Cancel").click()
+    tally.check(
+        page.locator(".wg-confirm-question").count() == 0
+        and len(history_of(base, session)["entries"]) == start,
+        "Cancel did not leave the history as it was",
+    )
+
+    # Name: Escape cancels, Enter saves, and the name shows on the row and on the server.
+    page.get_by_role("button", name="Name this version").click()
+    field = page.get_by_label("Name", exact=False)
+    tally.check(
+        field.evaluate("e => e === document.activeElement"),
+        "the name field is not focused when it opens",
+    )
+    field.fill("not kept")
+    page.keyboard.press("Escape")
+    tally.check(
+        page.locator("[data-wg-history]").count() == 1
+        and page.locator("[data-wg-history-actions] input").count() == 0,
+        "Escape in the name field did not cancel the name and keep the panel open",
+    )
+    page.get_by_role("button", name="Name this version").click()
+    page.get_by_label("Name", exact=False).fill(HISTORY_TAG)
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        f"{TOAST}.includes('Named.')",
+        "naming a version says Named.",
+    )
+    tally.settles(
+        page,
+        f"(document.querySelector('[data-wg-version=\"1\"]')?.textContent ?? '').includes({json.dumps(HISTORY_TAG)})",
+        "the name is shown on version 1's row",
+    )
+    tally.check(
+        any(
+            e["seq"] == 1 and e["label"] == HISTORY_TAG
+            for e in history_of(base, session)["entries"]
+        ),
+        "the server does not hold the name on version 1",
+    )
+
+    # The panel lies over the draft column, so the draft's own buttons wait until Escape has put it away.
+    page.keyboard.press("Escape")
+    tally.check(
+        page.locator("[data-wg-history]").count() == 0
+        and page.get_by_role("button", name="History", exact=True).get_attribute(
+            "aria-pressed"
+        )
+        == "false",
+        "Escape did not close History",
+    )
+
+    # Copy with sources reads back, from the clipboard, what the server's draft with sources says.
+    page.get_by_role("button", name="Copy with sources").first.click()
+    tally.settles(
+        page,
+        f"{TOAST}.includes('Draft copied with sources.')",
+        "Copy with sources says the draft was copied",
+    )
+    server = call_tool(
+        base,
+        "get_writing_graph",
+        {"session_id": session, "include": ["draft_with_sources"]},
+    )["draft_with_sources"]
+    # The system clipboard takes a moment to hold what was written, so read until it does.
+    tally.settles(
+        page,
+        f"navigator.clipboard.readText().then(t => t === {json.dumps(server)})",
+        "the clipboard holds the server's draft with sources",
+    )
+    tally.check(
+        "\n\nSources\n[1]" in server and "[1]" in server.split("\n\nSources")[0],
+        "the draft with sources has no numbers in its text and no list of sources under it",
+    )
+
+    # Restore version 1: the draft is E1 again, and the toast names both versions.
+    open_history(page, tally)
+    page.locator('[data-wg-version="1"]').click()
+    page.get_by_role("button", name="Restore this version").click()
+    page.locator("[data-wg-history-actions]").get_by_role(
+        "button", name="Restore", exact=True
+    ).click()
+    made = start + 1
+    tally.settles(
+        page,
+        f"{TOAST}.includes('Restored version 1 as version {made}.')",
+        f"Restore says 'Restored version 1 as version {made}.'",
+    )
+    again = call_tool(base, "board_load", {"session_id": session})
+    tally.check(
+        again["draft"]["text"] == view["draft"]["text"],
+        "the draft after Restore is not the draft of version 1",
+    )
+    tally.check(
+        again["version"] > edited["version"],
+        f"the graph version is {again['version']}, not past {edited['version']}",
+    )
+    second = view["draft"]["paragraphs"][2]
+    first = view["draft"]["text"][second["char_start"] : second["char_end"]]
+    tally.check(
+        para_text(page, 2) == first,
+        f"paragraph 2 on screen reads {para_text(page, 2)!r}, not version 1's {first!r}",
+    )
+    rows = page.locator("[data-wg-history] [data-wg-version]")
+    tally.check(
+        rows.count() == made
+        and rows.first.get_attribute("data-wg-version") == str(made)
+        and rows.first.get_attribute("data-current") is not None,
+        f"the list does not show version {made} first and current after Restore",
+    )
+    tally.check(
+        page.locator("section[data-wg-compare]").count() == 0,
+        "the old comparison stays on screen after Restore",
+    )
+
+
+def history_sources(page, tally: Tally, base: str, session: str) -> None:
+    """The Sources drawer says where each source is used; opening it closes History."""
+    page.get_by_role("button", name="Sources", exact=True).click()
+    page.wait_for_selector("[data-wg-source-use]", timeout=10000)
+    tally.check(
+        page.locator("[data-wg-history]").count() == 0,
+        "History stays open under the Sources drawer",
+    )
+    use = (page.locator("[data-wg-source-use]").first.text_content() or "").strip()
+    tally.check(
+        use == "3 quotes, used in paragraphs 2 and 3",
+        f"the source's use reads {use!r}",
+    )
+
+
+def check_history(browser, base: str, shots: Path) -> tuple[list[str], int, list[Path]]:
+    tally = Tally("history")
+    taken: list[Path] = []
+
+    for theme in ("light", "dark"):
+        session, view = seed_view(base, FIXTURE)
+        edited = history_edit(base, session, view)
+        context, page, problems = new_page(browser, 1280, 800)
+        context.grant_permissions(["clipboard-read", "clipboard-write"])
+        tally.tag = f"history {theme} 1280"
+        done = history_compare(
+            page=page,
+            tally=tally,
+            theme=theme,
+            base=base,
+            session=session,
+            view=view,
+            edited=edited,
+        )
+        if done:
+            name = f"s17b-history-compare-email-{theme}-1280.png"
+            page.screenshot(path=str(shots / name), full_page=False)
+            taken.append(shots / name)
+        if done and theme == "light":
+            history_actions(page, tally, base, session, view, edited)
+            history_sources(page, tally, base, session)
+        context.close()
+        for problem in problems:
+            tally.check(False, problem)
+
+    # Narrow: History is a sheet over the bottom; the frame under it stays, and nothing reaches past the screen.
+    session, view = seed_view(base, FIXTURE)
+    history_edit(base, session, view)
+    context, page, problems = new_page(browser, 390, 800)
+    tally.tag = "history light 390"
+    page.goto(
+        f"{base}/dev/widget?theme=light&display=fullscreen&mode=board&session={session}"
+    )
+    page.wait_for_selector("[data-wg-point]", timeout=10000)
+    if open_history(page, tally):
+        page.locator('[data-wg-version="1"]').click()
+        page.get_by_role("button", name="Compare with current").click()
+        page.wait_for_selector("section[data-wg-compare]", timeout=10000)
+        box = page.locator("[data-wg-history]").bounding_box()
+        tally.check(
+            box is not None
+            and box["x"] >= 0
+            and box["x"] + box["width"] <= 390 + 1
+            and box["y"] + box["height"] <= 800 + 1,
+            f"the sheet leaves the screen: {box}",
+        )
+        tally.check(
+            page.evaluate("document.documentElement.scrollWidth <= 390"),
+            "the page scrolls sideways under the History sheet",
+        )
+        small = page.evaluate(SMALL_CONTROLS)
+        tally.check(not small, f"controls under 44px high: {small}")
+        path = shots / "s17b-history-compare-email-light-390.png"
+        page.screenshot(path=str(path), full_page=False)
+        taken.append(path)
+        page.keyboard.press("Escape")
+        tally.check(
+            page.locator("[data-wg-history]").count() == 0,
+            "Escape did not close the History sheet",
+        )
+    context.close()
+    for problem in problems:
+        tally.check(False, problem)
+    return tally.failures, tally.checks, taken
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--only",
-        choices=["modes"],
+        choices=["modes", "history"],
         help="run one group of checks and leave the rest; the full run is the default",
     )
     only = parser.parse_args().only
@@ -2630,8 +3131,9 @@ def main() -> int:
             )
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch()
-                if only == "modes":
-                    found, count, taken = check_modes(browser, base, shots)
+                if only in ("modes", "history"):
+                    run_only = check_modes if only == "modes" else check_history
+                    found, count, taken = run_only(browser, base, shots)
                     browser.close()
                     return finish(found, count, taken, shots)
                 for theme, width in RUNS:
@@ -2654,11 +3156,22 @@ def main() -> int:
                     failures += found
                     total += count
                     screenshots += taken
+                for theme, width in LETTER_INLINE_RUNS:
+                    found, count, taken = check_letter_inline(
+                        browser, base, theme, width, shots
+                    )
+                    failures += found
+                    total += count
+                    screenshots += taken
                 found, count, taken = check_safe_guard(browser, base, shots)
                 failures += found
                 total += count
                 screenshots += taken
                 found, count, taken = check_modes(browser, base, shots)
+                failures += found
+                total += count
+                screenshots += taken
+                found, count, taken = check_history(browser, base, shots)
                 failures += found
                 total += count
                 screenshots += taken

@@ -402,3 +402,83 @@ describe("the three modes (8.3)", () => {
     expect(state.ui.mapPositions).toEqual({ pt_1: { x: 1, y: 1 } });
   });
 });
+
+describe("the history panel (8.4)", () => {
+  const entries = [
+    { seq: 3, at: "t3", cause: "draft", channel: "server", summary: "Paragraph 2 of 5 rewritten.", label: null, graph_version: 2, words: 81, restored_from: null },
+    { seq: 2, at: "t2", cause: "change", channel: "board", summary: "1 detail edited.", label: null, graph_version: 2, words: 83, restored_from: null },
+    { seq: 1, at: "t1", cause: "create", channel: "model", summary: "Created with 3 points.", label: null, graph_version: 1, words: 83, restored_from: null },
+  ];
+  const read = { session_id: "s1", current_seq: 3, entries, compare: null };
+  const compare = {
+    from_seq: 1, to_seq: 3, nodes: [], edges_added: [], edges_removed: [], style: [], paragraphs: [],
+    words: [83, 81] as [number, number], summary: "1 paragraph rewritten.",
+  };
+
+  it("is closed to begin with, and opens empty until the server's list arrives", () => {
+    let state = initialState(HOST);
+    expect(state.ui.history).toBeNull();
+    state = reducer(state, { type: "history", open: true });
+    expect(state.ui.history).toEqual({ read: null, selected: null, compare: null, ask: null });
+    state = reducer(state, { type: "history", open: false });
+    expect(state.ui.history).toBeNull();
+  });
+
+  it("a list that arrives is kept, and ignored if the panel was closed meanwhile", () => {
+    const open = reducer(initialState(HOST), { type: "history", open: true });
+    expect(reducer(open, { type: "historyRead", read }).ui.history?.read).toEqual(read);
+    const closed = reducer(initialState(HOST), { type: "historyRead", read });
+    expect(closed.ui.history).toBeNull();
+  });
+
+  it("selecting a version drops the comparison and any question asked about the one before", () => {
+    let state = reducer(initialState(HOST), { type: "history", open: true });
+    state = reducer(state, { type: "historyRead", read: { ...read, compare } });
+    state = reducer(state, { type: "historySelect", seq: 1 });
+    state = reducer(state, { type: "historyAsk", ask: "restore" });
+    expect(state.ui.history).toMatchObject({ selected: 1, compare: null, ask: "restore" });
+    state = reducer(state, { type: "historySelect", seq: 2 });
+    expect(state.ui.history).toMatchObject({ selected: 2, compare: null, ask: null });
+  });
+
+  it("a list with a comparison shows it and keeps the selection; one without clears the comparison", () => {
+    let state = reducer(initialState(HOST), { type: "history", open: true });
+    state = reducer(state, { type: "historySelect", seq: 1 });
+    state = reducer(state, { type: "historyRead", read: { ...read, compare } });
+    expect(state.ui.history).toMatchObject({ selected: 1, compare });
+    state = reducer(state, { type: "historyRead", read });
+    expect(state.ui.history).toMatchObject({ selected: 1, compare: null });
+  });
+
+  it("drops a selection the new list no longer has", () => {
+    let state = reducer(initialState(HOST), { type: "history", open: true });
+    state = reducer(state, { type: "historySelect", seq: 9 });
+    state = reducer(state, { type: "historyRead", read });
+    expect(state.ui.history?.selected).toBeNull();
+  });
+
+  it("naming a version keeps what the writer is looking at, and ends the question", () => {
+    let state = reducer(initialState(HOST), { type: "history", open: true });
+    state = reducer(state, { type: "historyRead", read: { ...read, compare } });
+    state = reducer(state, { type: "historySelect", seq: 1 });
+    state = reducer(state, { type: "historyRead", read: { ...read, compare } });
+    state = reducer(state, { type: "historyAsk", ask: "name" });
+    const named = { ...read, entries: entries.map((e) => (e.seq === 1 ? { ...e, label: "Sent to Dana" } : e)) };
+    state = reducer(state, { type: "historyNamed", read: named });
+    expect(state.ui.history).toMatchObject({ read: named, selected: 1, compare, ask: null });
+  });
+
+  it("opening it puts away the sources drawer, and opening the drawer or a node puts it away", () => {
+    let state = reducer(initialState(HOST), { type: "sources", open: true });
+    state = reducer(state, { type: "history", open: true });
+    expect(state.ui.sources).toBe(false);
+    expect(state.ui.history).not.toBeNull();
+    expect(reducer(state, { type: "sources", open: true }).ui.history).toBeNull();
+    expect(reducer(state, { type: "node", id: "pt_1" }).ui.history).toBeNull();
+    expect(reducer(state, { type: "select", id: "s_1" }).ui.history).toBeNull();
+    expect(reducer(state, { type: "quoting", id: "pt_1" }).ui.history).toBeNull();
+    // Letting go of a selection is not asking for the drawer.
+    expect(reducer(state, { type: "node", id: null }).ui.history).not.toBeNull();
+    expect(reducer(state, { type: "sources", open: false }).ui.history).not.toBeNull();
+  });
+});

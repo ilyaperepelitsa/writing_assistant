@@ -674,3 +674,159 @@ describe("the map's actions (8.3)", () => {
     expect(dispatched).toEqual(Array(4).fill({ type: "notice", text: "This link cannot be removed." }));
   });
 });
+
+describe("history actions (8.4)", () => {
+  const ENTRIES = [
+    { seq: 4, at: "t4", cause: "restore", channel: "model", summary: "Restored version 1 as version 4.", label: null, graph_version: 5, words: 83, restored_from: 1 },
+    { seq: 1, at: "t1", cause: "create", channel: "model", summary: "Created with 3 points.", label: null, graph_version: 1, words: 83, restored_from: null },
+  ];
+  const READ = { session_id: "s1", current_seq: 4, entries: ENTRIES, compare: null };
+  const RESULT = { summary: { ...SUMMARY, version: 5 }, update: { changed: [] }, text: "x" } as unknown as DraftResult;
+
+  it("opens the panel and then asks the server for the list", async () => {
+    const callTool = vi.fn(async () => READ) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool);
+    await actions.openHistory();
+    expect(callTool).toHaveBeenCalledWith("get_writing_graph_history", { session_id: "s1", limit: 30 });
+    expect(dispatched).toEqual([
+      { type: "history", open: true },
+      { type: "historyRead", read: READ },
+    ]);
+  });
+
+  it("closes the panel without asking the server anything", () => {
+    const callTool = vi.fn();
+    const { actions, dispatched } = setup(callTool as unknown as Bridge["callTool"]);
+    actions.closeHistory();
+    expect(callTool).not.toHaveBeenCalled();
+    expect(dispatched).toEqual([{ type: "history", open: false }]);
+  });
+
+  it("a failed list is an error on the board, not a thrown one", async () => {
+    const callTool = vi.fn(async () => {
+      throw new BridgeError("unknown_session", "Error executing tool get_writing_graph_history: unknown_session: gone");
+    }) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool);
+    await actions.openHistory();
+    expect(dispatched.at(-1)).toMatchObject({ type: "failed", error: { code: "unknown_session" } });
+  });
+
+  it("reloads the list when the board moved on, asking for the open comparison again", async () => {
+    const callTool = vi.fn(async () => READ) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool);
+    await actions.reloadHistory();
+    expect(callTool).toHaveBeenLastCalledWith("get_writing_graph_history", { session_id: "s1", limit: 30 });
+    await actions.reloadHistory(2);
+    expect(callTool).toHaveBeenLastCalledWith("get_writing_graph_history", { session_id: "s1", compare_from: 2, limit: 30 });
+    expect(dispatched).toEqual([
+      { type: "historyRead", read: READ },
+      { type: "historyRead", read: READ },
+    ]);
+  });
+
+  it("compares a version with the current one by asking for the difference", async () => {
+    const withCompare = { ...READ, compare: { from_seq: 1, to_seq: 4 } };
+    const callTool = vi.fn(async () => withCompare) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool);
+    await actions.compareVersion(1);
+    expect(callTool).toHaveBeenCalledWith("get_writing_graph_history", { session_id: "s1", compare_from: 1, limit: 30 });
+    expect(dispatched).toEqual([{ type: "historyRead", read: withCompare }]);
+  });
+
+  it("restores at the version of the board on screen, reloads the board, then says which version it made", async () => {
+    const callTool = vi.fn(async (name: string) => {
+      if (name === "restore_writing_graph") return RESULT;
+      if (name === "board_load") return AFTER;
+      return READ;
+    }) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool);
+    await actions.restoreVersion(1);
+    expect(callTool).toHaveBeenNthCalledWith(1, "restore_writing_graph", { session_id: "s1", expected_version: 4, seq: 1 });
+    expect(callTool).toHaveBeenNthCalledWith(2, "board_load", { session_id: "s1" });
+    expect(callTool).toHaveBeenNthCalledWith(3, "get_writing_graph_history", { session_id: "s1", limit: 30 });
+    expect(dispatched).toEqual([
+      { type: "board", view: AFTER },
+      { type: "historySelect", seq: null },
+      { type: "historyRead", read: READ },
+      { type: "notice", text: "Restored version 1 as version 4." },
+    ]);
+  });
+
+  it("shows the latest board when the graph moved on while the writer was deciding", async () => {
+    const conflict = new BridgeError("version_conflict", "Error executing tool restore_writing_graph: version_conflict: x");
+    const callTool = vi.fn(async (name: string) => {
+      if (name === "restore_writing_graph") throw conflict;
+      return AFTER;
+    }) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool);
+    await actions.restoreVersion(1);
+    expect(dispatched).toEqual([
+      { type: "board", view: AFTER },
+      { type: "failed", error: { code: "version_conflict", message: conflict.message } },
+    ]);
+  });
+
+  it("names a version, keeps the panel as it is, and says so", async () => {
+    const named = { ...READ, entries: [ENTRIES[0], { ...ENTRIES[1], label: "Sent to Dana" }] };
+    const callTool = vi.fn(async () => named) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool);
+    await actions.nameVersion(1, "  Sent to Dana ");
+    expect(callTool).toHaveBeenCalledWith("name_writing_graph_version", { session_id: "s1", seq: 1, label: "Sent to Dana" });
+    expect(dispatched).toEqual([
+      { type: "historyNamed", read: named },
+      { type: "notice", text: "Named." },
+    ]);
+  });
+
+  it("an empty name takes the name away, and says that", async () => {
+    const callTool = vi.fn(async () => READ) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool);
+    await actions.nameVersion(1, "   ");
+    expect(callTool).toHaveBeenCalledWith("name_writing_graph_version", { session_id: "s1", seq: 1, label: "" });
+    expect(dispatched.at(-1)).toEqual({ type: "notice", text: "Name removed." });
+  });
+
+  it("asks and selects through the reducer, never the server", () => {
+    const callTool = vi.fn();
+    const { actions, dispatched } = setup(callTool as unknown as Bridge["callTool"]);
+    actions.selectVersion(2);
+    actions.askHistory("restore");
+    actions.askHistory(null);
+    expect(callTool).not.toHaveBeenCalled();
+    expect(dispatched).toEqual([
+      { type: "historySelect", seq: 2 },
+      { type: "historyAsk", ask: "restore" },
+      { type: "historyAsk", ask: null },
+    ]);
+  });
+});
+
+describe("Copy with sources (8.5)", () => {
+  const WITH = "Hi Dana,\n\nWe should move the date.[1]\n\nSources\n[1] Cutover notes: \"11 of 38\"";
+
+  it("copies the server's own string, asked for by name", async () => {
+    const callTool = vi.fn(async () => ({ summary: SUMMARY, draft_with_sources: WITH })) as unknown as Bridge["callTool"];
+    const copy = vi.fn(async () => true);
+    const { actions, dispatched } = setup(callTool, { copy });
+    await actions.copyWithSources();
+    expect(callTool).toHaveBeenCalledWith("get_writing_graph", { session_id: "s1", include: ["draft_with_sources"] });
+    expect(copy).toHaveBeenCalledWith(WITH);
+    expect(dispatched).toEqual([{ type: "notice", text: "Draft copied with sources." }]);
+  });
+
+  it("says there is nothing to copy when there is no draft yet, and does not touch the clipboard", async () => {
+    const callTool = vi.fn(async () => ({ summary: SUMMARY, draft_with_sources: null })) as unknown as Bridge["callTool"];
+    const copy = vi.fn(async () => true);
+    const { actions, dispatched } = setup(callTool, { copy });
+    await actions.copyWithSources();
+    expect(copy).not.toHaveBeenCalled();
+    expect(dispatched).toEqual([{ type: "notice", text: "There is no draft to copy yet." }]);
+  });
+
+  it("says so when the host would not let it copy", async () => {
+    const callTool = vi.fn(async () => ({ summary: SUMMARY, draft_with_sources: WITH })) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool, { copy: async () => false });
+    await actions.copyWithSources();
+    expect(dispatched).toEqual([{ type: "failed", error: { code: "copy_failed", message: "Copy was refused." } }]);
+  });
+});

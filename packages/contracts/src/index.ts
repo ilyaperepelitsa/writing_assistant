@@ -388,6 +388,66 @@ export type BoardView = {
   labels: { ask: string; requirements: string };
 };
 
+// Version history (8.4): mirrored by hand from assistant_api/graph/history.py.
+
+export type HistoryCause = "create" | "change" | "draft" | "restore";
+export type HistoryChannel = "model" | "board" | "web" | "server";
+
+/** A checkpoint without its snapshots: what the History drawer lists, newest first. */
+export type CheckpointSummary = {
+  seq: number;
+  at: string;
+  cause: string;
+  channel: string;
+  summary: string;
+  label: string | null;
+  graph_version: number;
+  words: number | null;
+  restored_from: number | null;
+};
+
+export type EdgeRef = { source: string; target: string; relation: Relation };
+
+export type NodeChange = {
+  id: string;
+  kind: NodeKind;
+  thread: number | null;
+  change: "added" | "removed" | "edited" | "moved" | "restyled" | "basis";
+  before: string | null;
+  after: string | null;
+};
+
+export type DiffRun = { op: "same" | "removed" | "added"; text: string };
+
+export type ParagraphDiff = {
+  paragraph_id: string;
+  label: string;
+  change: "added" | "removed" | "rewritten" | "moved" | "unchanged";
+  runs: DiffRun[];
+};
+
+export type HistoryCompare = {
+  from_seq: number;
+  to_seq: number;
+  nodes: NodeChange[];
+  edges_added: EdgeRef[];
+  edges_removed: EdgeRef[];
+  style: string[];
+  paragraphs: ParagraphDiff[];
+  words: [number | null, number | null];
+  summary: string;
+};
+
+export type HistoryRead = {
+  session_id: string;
+  current_seq: number;
+  entries: CheckpointSummary[];
+  compare: HistoryCompare | null;
+};
+
+/** What `get_writing_graph` returns when asked only for the draft with its numbered sources (8.5). */
+export type DraftWithSources = { summary: GraphSummary; draft_with_sources: string | null };
+
 // Change sets (2.10): what `board_edit` takes. Mirrored by hand from assistant_api/graph/models.py.
 
 export type QuoteIn = { source: string; exact: string; prefix?: string; suffix?: string };

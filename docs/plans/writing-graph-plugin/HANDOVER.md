@@ -30,7 +30,9 @@ plan error with its fix, and what S19 needs from the owner.
 | S15 | 43c307b (pushed) | `pt services/assistant-api/tests/test_mcp_server.py -q`, then the full suite, `ruff check`, `export_contracts.py --check`, `npm run verify:plugin` (exit 0) | red first: 15 of 30 tests in `test_mcp_server.py` failed on the missing eight tools and the thirteen-tool listing. Then 30 passed there (13 new or rewritten for the other eight tools); full suite 284 passed, 0 skipped; ruff clean on `assistant_api`, `tests` and `writing_graph_mcp`; contracts exit 0. `verify:plugin`: vitest 11 files, 154 tests; `board.html` 718754 bytes (701.9 KiB); contrast 32 pairs OK; server and graph tests 266 passed with the board required; check-widget 302 checks, 26 screenshots. `tools/list` has exactly thirteen tools with the 4.4 hints and meta. `add_to_writing_graph` and `change_writing_graph` share one `apply` and differ in their schema unions (`AddChange`, `EditChange`; `confirm` is in neither) and annotations. Over the wire: E2, history compare from 1 (one paragraph rewritten), restore of 1 (draft equals E1), naming; an invented quote gives `quote_not_found` and an unconfirmed node; `submit_draft` takes a clean paragraph as `writer == "host"`, rejects a paragraph that adds "12" with `number_not_backed` and leaves the stored text, revision and history unchanged, takes the good paragraph and refuses an up-to-date one. A submit that takes nothing saves nothing; one that takes something is a history entry with cause `draft` and channel `model` (the first assertion on that entry failed against `server`, so `_save_draft` now takes the channel). `instructions.py` gains the send-once-then-`update_draft` line (15 lines, the limit). |
 | S16 | 39d3f5d (pushed) | `pt services/assistant-api/tests/test_graph_demo.py -q`, then the full suite, `ruff check`, `export_contracts.py --check`, `npm run verify:plugin` (exit 0) | red first: the C tests failed on the missing fixture; the selectors, actions and reducer tests failed on the missing `lane`, `moveUnderTargets`, `addPoint(raw, requirementId)` and `requirement` action. Then `test_graph_demo.py` 12 passed (7 asked for); full suite 293 passed, 0 skipped; ruff clean, touched files formatted; contracts exit 0. `verify:plugin`: vitest 11 files, 169 tests; `board.html` 726901 bytes (709.9 KiB, up 8 KiB from S15); contrast 32 pairs OK; server and graph tests 275 passed with the board required; check-widget 452 checks, 36 screenshots, text asserted with `text_content()`, no console error, failed request, sideways scroll or control under 44 px. Service, 6.4 to the letter: C1 draft is 604 characters, 99 words, B4 "I led a team of 6 engineers." unconfirmed and in no paragraph; C2 `add_point` with the C sentence addressing R3 makes it `claimed`, "Move under…" B3 under C makes R3 "Answered in paragraph 4", removing B4 and updating leaves paragraph 4 equal to "I already mentor the engineers around me. I mentored 4 junior engineers, and two were promoted to mid-level." and paragraph A is not out of date after step 1; C3 a long B1 gives `sentence_out_of_range`. The trace of a sentence now carries the requirements it answers with the job-posting quote (plan error 21). Board, at 1280 by 800 light and dark, 1000 and 390: three requirement chips with a mark labelled Answered, Answered, Not answered yet; R3's socket reads "No point answers this yet." with "Add a point"; one "Suggested by ChatGPT" socket holds the B4 sentence with Confirm and Remove; "99 words, 1 under" in the draft header and neither B4 nor the suggestion in the draft pane; the email board has no lane and does not move. The loop: press a requirement chip (`aria-pressed`, the points that answer it get `data-answers`), add the C point (R3 reads "Its point has no support yet"), "Move under…" on B3 (R3 reads "Answered in paragraph 4"), Remove twice on the suggestion (button, then confirm), Update draft (paragraph 4 equals the C2 string; the button reads "Up to date"); the top bar, the primary button, the draft header and both panes do not move by a pixel; a click on paragraph 4's first sentence opens the trace with "What the job asks for", "Job posting" and the quoted words marked. Screenshots opened and looked at: letter at light 1280 (taller than the screen so the whole board is in the picture), dark 1280, light 1000, light 390, picked, answered and trace at light and dark 1280. Found by the check: the board pane scrolled sideways at 1280 (plan error 22). Found by looking: the opening shot cut off R3 and the suggestion below the fold, so it is now 1700 px tall; the trace shot showed the wrong part of the drawer, so it scrolls the requirement block into view. Deviations: at 390 the label "Answers:" sits on a line above the requirement, not on its line (the plan says one line); `SuggestionSocket` is the suggestion variant of `EvidenceChip`, not its own file. Open, none blocks S17A: the toast overlaps the bottom of the drawer; the disabled primary button is pale; the chip editor's focus ring is crowded; the Sources button reads pressed while the drawer is open; the unconnected tray, the invalid-quote chip state, click-to-edit title and a browser check of sub-points are still deferred; text-only edits are optimistic. First contact in ChatGPT not yet tried (no tunnel). |
 | S17 | 132c14b (draft header) and 5d2754d (the rest), pushed | `npm run verify:plugin` (exit 0): widget `tsc --noEmit`; vitest 15 files, 250 tests (plus `packages/ui-core`, 1 file, 3 tests); `build:widget`; `scripts/check-contrast.py`; `WRITING_GRAPH_REQUIRE_BOARD=1` pytest on `test_graph_*.py` and `test_mcp_server.py`; `scripts/check-widget.py` | red first: `actions.test.ts` failed on a Style sheet reopened after Reset while its press was still on the way (fixed with `pendingStyle`); `style.test.ts` and `styling.test.ts` failed on the missing modules; `selectors.test.ts` and `reducer.test.ts` on the missing reverse-trace fields. Then widget 250 passed; full server suite 293 passed, 0 skipped (no file under `services/` changed since that run); the verify chain's server and graph subset 275 passed; contrast 32 pairs OK; ruff clean; `export_contracts.py --check` exit 0. `board.html` 766083 bytes (748.1 KiB, up 39 KiB from S16); the budget is now 881000, 15% above that size (it was the provisional 1500000), and S17A sets it again. check-widget: 1222 checks, 82 screenshots, exit 0, text asserted with `text_content()`, no console error, failed request, sideways scroll or control under 44 px. E3 to the letter (06 6.3): C reads "Support cannot cover a 14 January cutover."; the selection of chars 333 to 388 of Cutover notes (11 words) becomes a chip "From Cutover notes" under C and the server resolves it to `chars:333-388`; the deadline answer "I need your answer by Friday 18 December so we can rebook the vendor." gives "81 words, 105 after update" (after A1 is reworded first, per E2); Update draft gives the toast "Draft updated. 2 paragraphs rewritten, 3 unchanged."; the Style sheet 80 to 140 to 60 to 100 gives "105 words, 5 over". Screenshots opened and looked at, all 46 `s17-*` files (light and dark at 1280, light at 1000 and 390 where taken): e3-planned, e3-done, quote-selected, quote, style-sheet, length, tray, role, help, chip-trace, changes, over, letter-long. Marks drawn, thread colours matching across the panes, nothing clipped, dark theme legible, no layout jump. Found by looking: the first quote shots showed the state after the quote, not the selection and its bar, so `s17-quote-selected-*` is taken first, with the selection scrolled into the middle of the drawer (it sat on the bottom edge at 800 px) and asserted inside the screen. Found by the check: popovers on a narrow pane hung past the right edge and `scrollIntoView` moved the board pane 90 px sideways at 390; the Greeting input was 36 px; both are fixed (see S17 notes). Deviation from the plan's wording, no error: the plan's `Popover` scroll became a measured translate plus a vertical scroll. Open, none blocks S17A: see the S17 notes. First contact in ChatGPT not yet tried (no tunnel). |
-| S17A | (hash in the S17B row) | `npx vitest run` in `apps/chatgpt-widget`; `npx tsc --noEmit`; `npm run verify:plugin` (exit 0, counts below); `python3 scripts/check-widget.py --only modes` (140 checks, 8 screenshots) | red first: `mapLayout.test.ts` (a point's link to the main point had no thread; the source-to-quote gap), `mapSelectors.test.ts`, `reducer.test.ts` and `actions.test.ts` for the mode, `pickNode` and the connect/disconnect normalisation, `dev.test.ts` for `mode=`; the browser checks were run and failed before each fix below. Counts of the verify run: widget `tsc` clean; vitest 17 files, 320 tests; contrast 32 pairs OK; graph and server subset 275 passed; `check-widget` OK, 1362 checks, 90 screenshots (1222 and 82 before S17A). `board.html` **766,083 bytes before, 1,063,297 after** (1038.4 KiB); budget reset to 1,222,000 (15% above) |
+| S17A | 0675fca (pushed) | `npx vitest run` in `apps/chatgpt-widget`; `npx tsc --noEmit`; `npm run verify:plugin` (exit 0, counts below); `python3 scripts/check-widget.py --only modes` (140 checks, 8 screenshots) | red first: `mapLayout.test.ts` (a point's link to the main point had no thread; the source-to-quote gap), `mapSelectors.test.ts`, `reducer.test.ts` and `actions.test.ts` for the mode, `pickNode` and the connect/disconnect normalisation, `dev.test.ts` for `mode=`; the browser checks were run and failed before each fix below. Counts of the verify run: widget `tsc` clean; vitest 17 files, 320 tests; contrast 32 pairs OK; graph and server subset 275 passed; `check-widget` OK, 1362 checks, 90 screenshots (1222 and 82 before S17A). `board.html` **766,083 bytes before, 1,063,297 after** (1038.4 KiB); budget reset to 1,222,000 (15% above) |
+| S17B | (this commit; hash in the next line of history) | `npx tsc --noEmit` and `npx vitest run` in `apps/chatgpt-widget`; `python3 scripts/check-widget.py --only history`; `npm run verify:plugin` (exit 0, counts below); full pytest, `ruff check`, `export_contracts.py --check` | red first: `history.test.ts` and `sourceUse.test.ts` failed with "no tests" on the missing modules, then 3 of the 21 `history.test.ts` tests failed on `groupChanges` (plan error 26); the browser checks of the History panel were run against each fix below. Counts of the final verify run: widget `tsc` clean; vitest 19 files, 367 tests; contrast 32 pairs OK; graph and server subset 275 passed with the board required; `check-widget` OK, **1810 checks, 121 screenshots** (1362 and 90 after S17A); full server suite 293 passed, 0 skipped (no file under `services/` changed in S17B); ruff clean; contracts exit 0. `board.html` **1,083,629 bytes before the last two CSS fixes, 1,083,724 after** (1058.3 KiB; 766,083 after S17, 1,063,297 after S17A); budget set to 1,246,000 (15% above the S17B size, up from 1,222,000) |
+| Gate 3 | (S17B commit) | `npm run verify:plugin` (exit 0, 1810 checks, 121 screenshots, `board.html` 1,083,724 bytes) | The 24 screenshots of 5.13 and 8.7 were opened and looked at on the final build. Board, 16: email and cover letter, light and dark, at inline 640 (`s12-inline-*-640`, `s12-inline-letter-*-640`), 1280, 1000 and 390 (`s13-board-*`, `s16-letter-*`). Map, 3: email light and dark at 1280, letter light at 1280 (`s17a-map-*`). Document, 3: email light and dark at 1280, light at 390 (`s17a-document-*`). History, 2: compare after E2, email light and dark at 1280 (`s17b-history-compare-*`). Also looked at, beyond the 24: Map at 390 and the connected Map (`s17a-map-email-light-390`, `s17a-map-connected-light-1280`), History compare at 390, the Sources drawer light and dark, and the earlier S12 to S17A sets. Found by looking and fixed, see plan errors 30 to 32: the cover letter's top bar at 1280, the draft header's copy pair, the History sheet at 390. Found by counting: 10 of the 16 Board cells existed (plan error 33). Seen, not fixed: see the S17B notes |
 
 ## S17 notes
 
@@ -138,6 +140,56 @@ What S17A settled that the plan left open, and what the check run found.
 **Seen in the screenshots, not fixed**
 - Map text is small at Fit (zoom about 0.5 at 1280, 0.25 at 390); the strip and the zoom buttons carry the reading.
 - The disabled primary button is grey ("Up to date"), as noted for S17.
+
+## S17B notes
+
+What S17B settled that the plan left open, and what the check run found.
+
+**History**
+- The panel is a right-hand overlay (680 px at most) beside the board and a bottom sheet (60% of the height, as tall as the Sources sheet) below
+  860 px. It overlays the draft column, so the draft header's buttons are covered while it is open; the top bar,
+  the primary button and the draft header keep their boxes (the stillness check compares them). It and the Sources
+  drawer are exclusive: opening one closes the other. Escape closes it, the History button reads pressed while open.
+- `WordsOverTime` draws one dot per version, the target range as a dashed band and a ring on the picked version;
+  its caption is the sentence of `wordsText` ("83 words at version 1, 81 now; target 80 to 140."), not a number
+  to read off the marks. Its marks are 3:1 against the panel in both themes (the check measures them).
+- Compare is offered for a version other than the current one. Restore asks in place ("Restore version 1? The
+  current version stays in the history.", Restore / Cancel); naming is an inline field (40 characters, Enter saves,
+  Escape cancels, an empty name removes the tag). After a restore the board reloads and the toast reads "Restored
+  version 1 as version 4.".
+- When the graph's version moves on while the panel is open, `reloadHistory` asks again, and asks for the open
+  comparison again too.
+
+**Sources**
+- "Copy with sources" is in the draft header and in Document mode; it copies the server's `draft_with_sources`
+  string unchanged and says "Draft copied with sources.". The check reads the clipboard back and compares it with
+  the server's string.
+- The Sources drawer shows how a source is used: "3 quotes, used in paragraphs 2 and 3", or "Not used yet", from
+  `BoardView.source_use`.
+
+**Check-widget changes**
+- `--only history` runs the history checks; the full run includes them after the modes.
+- The role selectors for the top-bar buttons are exact. "Copy with sources" matched `name="Sources"` as a substring
+  and broke S17's loop (see the plan errors).
+
+**Check-widget: the 5.13 matrix**
+- The Board is run at every cell of fixture, theme and size 5.13 names: the email and the cover letter, light and
+  dark, at 640 inline, 1280, 1000 and 390 (the 640 and 360 inline runs of the email were there from S12; the
+  letter's inline run is `check_letter_inline`, a short check of the card, its theme, its buttons and the sideways
+  scroll). Until the last S17B commit the check produced 10 of those 16 board cells (plan error 33).
+
+**Seen in the screenshots, not fixed**
+- At 1280 the three version actions take two rows: "Name this version" drops under "Compare with current" and
+  "Restore this version".
+- Version 1 of a seeded session reads "ChatGPT" (a graph is created on the model channel, `graph/service.py:242`); a
+  restore made from the board reads the same (plan error 25).
+- At 1000 the draft header puts the copy pair on its own row at the right edge, and the top bar's tools take a
+  second row under the title (both fixtures); at 1280 the tools sit beside the title.
+- In the cover letter's Map some edge labels are clipped at the Fit zoom (the nodes are small there, see S17A).
+- The history panel hides the right half of the Board while it is open, by design; the card text under it is cut at
+  the panel's edge, not wrapped.
+- The earlier S17 and S17A notes still stand for the toast over a drawer, the quote bar at 390 px, the Sign-off field,
+  the cut-off passage list and `sentenceRow`.
 
 ## Plan errors and fixes
 
@@ -298,3 +350,43 @@ Each fix is in the same commit as the step that found it.
 24. **Quote labels need a wider gap than the columns (08 8.3).** 8.3 sets one column gap, and a quote link's label (the
     first four words) is wider than 56 px, so it ran behind the cards. Fix: `QUOTE_GAP` of 136 px between a source and its
     quotes only (`mapLayout.test.ts`). Found in S17A.
+25. **A restore from the board is attributed to "ChatGPT" (08 8.4, 8.2).** `restore_writing_graph` has no channel
+    argument and `service.restore` defaults `channel` to `"model"` (`graph/service.py:513`), so the version a board
+    restore makes reads "ChatGPT" in the list, not "You". Not fixed: the tool's input shape is settled in 08 and
+    changing it touches the contracts; the History list is right for every other cause. Found in S17B. An owner
+    decision for after S19: add `channel` to the restore tool, or let the server read it from the caller.
+26. **A change to a piece of support has no thread (08 8.4).** 8.4 groups the node changes "by thread", but
+    `NodeChange.thread` is `node.thread` (`graph/history.py:465`), which only a point has; the probe gave
+    `thread: null` for an edited quote, so every change to support landed under "Not under a point". Fix:
+    `groupChanges` in `lib/history.ts` places a change by its own thread, else by the point its `supports` edge
+    goes to in the current graph, else leaves it unplaced (a removed piece); `history.test.ts` has the three cases
+    and `check_history` asserts the group's title is the point's text. Found in S17B from the screenshot.
+27. **`document.body.textContent` is not the page's words (5.13 step 4).** The board is one inlined script, so the
+    body's text holds every string of the bundle. An assertion like `body.textContent.includes("Named.")` is true
+    before the notice is ever shown. Four checks were vacuous this way (three in S17B, one in S17A: "These two
+    cannot be connected."). Fix: the check reads `.wg-toast-region` for a notice (the `TOAST` expression in
+    `check-widget.py`), and the clipboard check polls until the system clipboard equals the server's text, which
+    headless Chromium lags behind the toast by a moment. Found in S17B; the S17A check is repaired in the same commit.
+28. **The top bar's tools run past 390 px with one more button (05 5.6, 08 8.1).** The History button made the tools
+    row 451 px wide in a 390 px frame (`flex: none`). Fix: below 860 px `.wg-topbar-tools` may shrink and wrap
+    (`history.css`); the stillness check at 1280 is unchanged. Found in S17B.
+29. **A role name matches by substring (5.13).** `get_by_role("button", name="Sources")` is a case-insensitive
+    substring match, so the new "Copy with sources" button made S17's drawer loop fail with a strict-mode error
+    (the first `verify:plugin` of Gate 3 exited 2). Fix: the top-bar selectors are `exact=True`; `--only history`
+    alone did not run that loop, which is why the full run found it. Found in S17B.
+30. **The cover letter's top bar wrapped at 1280 (05 5.6, 08 8.1).** With the History button the tools did not fit
+    beside the title and the reader line, so they dropped to a second row on the letter only (the email's title is
+    shorter). Fix: `.wg-topbar-name` is `flex: 1 1 280px`, so the reader line drops under the title before the tools
+    drop a row (`board.css`). Found in S17B from the 1280 letter screenshot.
+31. **The draft header's two copy buttons wrapped one at a time (05 5.8, 08 8.5).** With "Copy with sources" the
+    header held four controls and the last one sat alone on a second row. Fix: the two copy buttons are one
+    `.wg-draft-copy` group at the right edge (`DraftPane.tsx`, `draft.css`), so they wrap together. Found in S17B from
+    the screenshots.
+32. **The History sheet covered the top bar at 390 px (08 8.4).** At 80% of the height its edge ran through the row of
+    tools; at 68% through the Structure and Draft switch. Fix: 60% of the height, as tall as the Sources sheet, so the
+    whole top bar shows (`history.css`). Found in S17B by opening it at 390 and looking.
+33. **The check covered 10 of the 16 Board cells of 5.13 step 3.** The plan crosses two fixtures with light and dark at
+    inline, 1280, 1000 and 390; `BOARD_RUNS` had no dark 1000 or dark 390 and the cover letter had no inline run.
+    A passing check was not the whole matrix, and Gate 3 asks for all twenty-four pictures. Fix: `BOARD_RUNS` gains
+    dark 1000 and dark 390, and `LETTER_INLINE_RUNS` adds the letter at 640, light and dark. Found in S17B by
+    counting the screenshots against 5.13 before the gate.

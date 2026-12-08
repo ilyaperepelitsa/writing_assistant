@@ -93,8 +93,11 @@
   align-items: center;
 }
 
-/* Copy draft stays at the right edge, the two toggles at the left. */
-.wg-draft-tools > :last-child {
+/* The two copy buttons stay together at the right edge, the two toggles at the left; when the pane is too
+   narrow for all four on one row, the pair wraps as one. */
+.wg-draft-copy {
+  display: flex;
+  gap: var(--wg-space-3);
   margin-inline-start: auto;
 }
 

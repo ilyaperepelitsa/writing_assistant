@@ -210,8 +210,12 @@ button {
   border-bottom: 1px solid var(--wg-rule);
 }
 
+/* The name may be narrower than the title and the reader side by side: the reader drops under the title
+   before the tools drop to a second row (the History button made the cover letter's bar a few pixels too
+   wide at 1280). */
 .wg-topbar-name {
   display: flex;
+  flex: 1 1 280px;
   flex-wrap: wrap;
   gap: var(--wg-space-1) var(--wg-space-4);
   align-items: baseline;

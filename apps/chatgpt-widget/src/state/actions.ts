@@ -4,15 +4,20 @@ import type {
   Change,
   DocRole,
   DraftResult,
+  DraftWithSources,
   GraphSummary,
+  HistoryRead,
   NodeStyle,
 } from "@writing-assistant/contracts";
 import type { Bridge } from "../bridge/types";
-import { NOTICES } from "../copy";
+import { NOTICES, restoredNotice } from "../copy";
 import { asBridgeError } from "../lib/codes";
 import type { Action, MapPosition, Passage, PendingEdit } from "./reducer";
 import { sentencesForNode, updateNotice } from "./selectors";
 import { type DocumentStyle, roleChange } from "./styling";
+
+/** How many versions the History panel asks for: the newest thirty (8.4). */
+const HISTORY_LIMIT = 30;
 
 export type Dispatch = (action: Action) => void;
 
@@ -136,6 +141,13 @@ export function createActions(
     dispatch({ type: "busy", id: at });
     return send(view, changes, at, unsent);
   }
+
+  const readHistory = (sessionId: string, extra: { compare_from?: number } = {}) =>
+    bridge.callTool<HistoryRead>("get_writing_graph_history", {
+      session_id: sessionId,
+      ...extra,
+      limit: HISTORY_LIMIT,
+    });
 
   return {
     loadBoard: async () => {
@@ -345,6 +357,76 @@ export function createActions(
       }
     },
 
+    /** The History panel opens at once and fills when the list comes. */
+    openHistory: async () => {
+      dispatch({ type: "history", open: true });
+      await run(async (summary) => {
+        dispatch({ type: "historyRead", read: await readHistory(summary.session_id) });
+      });
+    },
+    /** Reload the list while the panel is open: a change was made, so there is a newer version. */
+    reloadHistory: (compareFrom?: number) =>
+      run(async (summary) => {
+        const extra = compareFrom === undefined ? {} : { compare_from: compareFrom };
+        dispatch({ type: "historyRead", read: await readHistory(summary.session_id, extra) });
+      }),
+    closeHistory: () => dispatch({ type: "history", open: false }),
+    selectVersion: (seq: number | null) => dispatch({ type: "historySelect", seq }),
+    askHistory: (ask: "restore" | "name" | null) => dispatch({ type: "historyAsk", ask }),
+
+    /** What differs between a version and the current one: the server works it out. */
+    compareVersion: (seq: number) =>
+      run(async (summary) => {
+        dispatch({ type: "historyRead", read: await readHistory(summary.session_id, { compare_from: seq }) });
+      }),
+
+    /**
+     * Make an old version current again. The restore is a new version: reload the board it made, then the
+     * list, whose newest number is the one the restore took.
+     */
+    restoreVersion: async (seq: number) => {
+      const summary = getSummary();
+      if (!summary) return;
+      try {
+        await bridge.callTool<DraftResult>("restore_writing_graph", {
+          session_id: summary.session_id,
+          expected_version: getView()?.version ?? summary.version,
+          seq,
+        });
+        const view = await bridge.callTool<BoardView>("board_load", { session_id: summary.session_id });
+        const read = await readHistory(summary.session_id);
+        dispatch({ type: "board", view });
+        dispatch({ type: "historySelect", seq: null });
+        dispatch({ type: "historyRead", read });
+        dispatch({ type: "notice", text: restoredNotice(seq, read.current_seq) });
+      } catch (thrown) {
+        const error = asBridgeError(thrown);
+        if (error.code === "version_conflict") {
+          // Somebody else moved the graph on: show the latest, then say so.
+          try {
+            const latest = await bridge.callTool<BoardView>("board_load", { session_id: summary.session_id });
+            dispatch({ type: "board", view: latest });
+          } catch {
+            // The failure below is the one worth showing.
+          }
+        }
+        dispatch({ type: "failed", error: { code: error.code, message: error.message } });
+      }
+    },
+
+    /** Give a version a name; an empty one takes the name away. */
+    nameVersion: (seq: number, raw: string) =>
+      run(async (summary) => {
+        const label = raw.trim();
+        const read = await bridge.callTool<HistoryRead>("name_writing_graph_version", {
+          session_id: summary.session_id,
+          seq,
+          label,
+        });
+        dispatch({ type: "historyNamed", read });
+        dispatch({ type: "notice", text: label === "" ? NOTICES.nameRemoved : NOTICES.named });
+      }),
+
     select: (id: string | null) => dispatch({ type: "select", id }),
     /** Trace from a point or a piece of support to its sentences; false when the draft does not say it yet. */
     traceNode: (id: string): boolean => {
@@ -369,6 +451,22 @@ export function createActions(
         });
         if (await bridge.copy(view.draft?.text ?? "")) {
           dispatch({ type: "notice", text: NOTICES.draftCopied });
+        } else {
+          dispatch({ type: "failed", error: { code: "copy_failed", message: "Copy was refused." } });
+        }
+      }),
+
+    /** The draft with a number after each sentence that rests on a quote, and the quotes listed at the end (8.5). */
+    copyWithSources: () =>
+      run(async (summary) => {
+        const read = await bridge.callTool<DraftWithSources>("get_writing_graph", {
+          session_id: summary.session_id,
+          include: ["draft_with_sources"],
+        });
+        if (read.draft_with_sources === null) {
+          dispatch({ type: "notice", text: NOTICES.noDraftToCopy });
+        } else if (await bridge.copy(read.draft_with_sources)) {
+          dispatch({ type: "notice", text: NOTICES.sourcesCopied });
         } else {
           dispatch({ type: "failed", error: { code: "copy_failed", message: "Copy was refused." } });
         }

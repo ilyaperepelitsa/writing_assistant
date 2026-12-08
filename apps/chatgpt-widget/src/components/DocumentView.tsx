@@ -42,6 +42,19 @@ export function DocumentView({ onGo }: Props) {
   let placed = 0;
   return (
     <section className="wg-document" aria-label={DOC_COPY.label} aria-busy={ui.writing || undefined}>
+      <div className="wg-document-tools">
+        <button
+          type="button"
+          className="wg-button"
+          data-wg-copy-sources
+          aria-disabled={view.draft === null || undefined}
+          onClick={() => {
+            if (view.draft !== null) void actions.copyWithSources();
+          }}
+        >
+          {NAMES.copyWithSources}
+        </button>
+      </div>
       <RequirementChecklist items={items} />
       {view.draft === null ? (
         <p className="wg-empty">{NAMES.noDraft}</p>

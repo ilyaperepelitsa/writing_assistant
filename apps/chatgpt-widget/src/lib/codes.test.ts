@@ -62,3 +62,11 @@ describe("unwrapping a tool result", () => {
     );
   });
 });
+
+describe("the words for the history tools' errors", () => {
+  it("has a sentence for each, not the save failure", () => {
+    expect(errorText("already_current")).toBe("That is already the current version.");
+    expect(errorText("unknown_checkpoint")).toBe("That version is not in the history any more.");
+    expect(errorText("label_too_long")).toBe("A name can be up to 40 characters.");
+  });
+});

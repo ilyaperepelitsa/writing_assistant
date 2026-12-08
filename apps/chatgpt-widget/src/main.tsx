@@ -6,6 +6,7 @@ import "./draft.css";
 import "./viz.css";
 import "./map.css";
 import "./document.css";
+import "./history.css";
 import { chooseBridge, type Bridge } from "./bridge";
 import { AppShell } from "./components/AppShell";
 import { InlineCard } from "./components/InlineCard";

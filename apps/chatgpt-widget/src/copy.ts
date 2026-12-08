@@ -4,6 +4,7 @@
 export const NAMES = {
   openEditor: "Open editor",
   copyDraft: "Copy draft",
+  copyWithSources: "Copy with sources",
   showChanges: "Show changes",
   showAdded: "Show words not in your graph",
   nothingChanged: "The last update changed nothing here.",
@@ -77,6 +78,9 @@ const ERRORS: Record<string, string> = {
   quote_ambiguous: "Those words appear more than once. Select the one you mean in Sources.",
   empty_text: "Write something, or press Escape to keep what was there.",
   copy_failed: "Copying did not work here. Open the editor and copy the draft from there.",
+  already_current: "That is already the current version.",
+  unknown_checkpoint: "That version is not in the history any more.",
+  label_too_long: "A name can be up to 40 characters.",
 };
 
 export const DOC_TYPE_NAMES: Record<string, string> = {
@@ -87,10 +91,59 @@ export const DOC_TYPE_NAMES: Record<string, string> = {
 export const NOTICES = {
   draftUpdated: "Draft updated.",
   draftCopied: "Draft copied.",
+  sourcesCopied: "Draft copied with sources.",
+  noDraftToCopy: "There is no draft to copy yet.",
+  named: "Named.",
+  nameRemoved: "Name removed.",
   nothingRewritten: "Nothing needed rewriting.",
   cannotConnect: "These two cannot be connected.",
   connectedAlready: "These two are connected already.",
   cannotDisconnect: "This link cannot be removed.",
+} as const;
+
+/** "Restored version 4 as version 9." (8.4): the version brought back, and the new one that is the restore. */
+export const restoredNotice = (from: number, to: number) => `Restored version ${from} as version ${to}.`;
+
+/** The History panel's words (8.4). */
+export const HISTORY_COPY = {
+  button: "History",
+  title: "History",
+  current: "Current",
+  loading: "Opening the history.",
+  empty: "Nothing has been saved yet.",
+  close: "Close history",
+  compare: "Compare with current",
+  restore: "Restore this version",
+  name: "Name this version",
+  nameLabel: "Name",
+  namePlaceholder: "Sent to Dana",
+  nameHint: "Enter saves. Escape cancels.",
+  confirmRestore: "Restore",
+  cancel: "Cancel",
+  restoreAsk: (seq: number) => `Restore version ${seq}? The current version stays in the history.`,
+  version: (seq: number) => `Version ${seq}`,
+  versions: "Versions",
+  chartLabel: "Words over time",
+  pick: "Pick a version to compare it, restore it or give it a name.",
+  comparing: (seq: number) => `Version ${seq} compared with the current version`,
+  noDifference: "Nothing differs between these two versions.",
+  draftHeading: "Draft",
+  graphHeading: "Graph",
+  styleHeading: "Style",
+  unchanged: (n: number) => `${plural(n, "paragraph", "paragraphs")} unchanged.`,
+  elsewhere: "Not under a point",
+  goneThread: "A point that is no longer there",
+  /** What happened to a paragraph or a node between the two versions, in a word. */
+  change: {
+    added: "added",
+    removed: "removed",
+    rewritten: "rewritten",
+    edited: "edited",
+    moved: "moved",
+    restyled: "restyled",
+    basis: "basis changed",
+    unchanged: "unchanged",
+  },
 } as const;
 
 /** Why a version of a paragraph was set aside: its own wording is shown instead. */

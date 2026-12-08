@@ -1,5 +1,6 @@
 import type { GraphSummary } from "@writing-assistant/contracts";
-import { NAMES } from "../copy";
+import { History } from "lucide-react";
+import { HISTORY_COPY, NAMES } from "../copy";
 import type { Actions } from "../state/actions";
 import type { Pane, State } from "../state/reducer";
 import { readerLine } from "../state/selectors";
@@ -38,6 +39,16 @@ export function TopBar({ summary, ui, actions, onPane }: Props) {
           }}
         >
           {NAMES.sources}
+        </button>
+        <button
+          type="button"
+          className="wg-button wg-history-button"
+          data-wg-history-button
+          aria-pressed={ui.history !== null}
+          onClick={() => (ui.history !== null ? actions.closeHistory() : void actions.openHistory())}
+        >
+          <History size={16} aria-hidden="true" />
+          {HISTORY_COPY.button}
         </button>
         <StyleSheet />
         <HelpSheet />

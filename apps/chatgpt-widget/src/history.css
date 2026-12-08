@@ -1,0 +1,335 @@
+/* History (08 §8.4): a drawer on the right with the length of the draft over its versions, the versions
+   newest first, and for the picked one what can be done. It is laid over the panes, so nothing under it
+   changes size when it opens. Narrow, it is a sheet over the bottom, as the sources drawer is. */
+
+.wg-history-button {
+  display: inline-flex;
+  gap: var(--wg-space-1);
+  align-items: center;
+}
+
+.wg-history {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100%);
+  border-left: 1px solid var(--wg-rule-strong);
+  background: var(--wg-bg);
+  box-shadow: var(--wg-shadow);
+  overflow: hidden;
+}
+
+.wg-history:focus {
+  outline: none;
+}
+
+.wg-history-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--wg-space-1) var(--wg-space-2) var(--wg-space-1) var(--wg-space-4);
+  border-bottom: 1px solid var(--wg-rule);
+}
+
+.wg-history-title {
+  margin: 0;
+  font-size: var(--wg-text-md);
+  font-weight: var(--wg-weight-title);
+}
+
+.wg-history-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wg-space-4);
+  align-content: start;
+  min-height: 0;
+  padding: var(--wg-space-3) var(--wg-space-4) var(--wg-space-5);
+  overflow: auto;
+}
+
+.wg-history-side,
+.wg-history-main {
+  display: grid;
+  gap: var(--wg-space-3);
+  align-content: start;
+  min-width: 0;
+}
+
+.wg-history-hint {
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+}
+
+.wg-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wg-space-1) var(--wg-space-2);
+  align-items: center;
+}
+
+.wg-history-name {
+  display: grid;
+  flex: 1 1 100%;
+  gap: var(--wg-space-1);
+}
+
+.wg-history-name-label {
+  display: grid;
+  gap: var(--wg-space-1);
+  font-size: var(--wg-text-sm);
+  font-weight: var(--wg-weight-label);
+}
+
+/* The length of the draft over its versions */
+
+.wg-words {
+  display: grid;
+  gap: var(--wg-space-1);
+  margin: 0;
+}
+
+.wg-words-mark {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.wg-words-band {
+  fill: var(--wg-surface-2);
+  stroke: var(--wg-ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.wg-words-line {
+  fill: none;
+  stroke: var(--wg-ink-3);
+  stroke-width: 1.5;
+}
+
+.wg-words-dot {
+  fill: var(--wg-ink-2);
+}
+
+.wg-words-dot[data-current] {
+  fill: var(--wg-ink);
+}
+
+.wg-words-ring {
+  fill: none;
+  stroke: var(--wg-ring);
+  stroke-width: 2;
+}
+
+.wg-words-value {
+  fill: var(--wg-ink);
+  font-family: var(--wg-font);
+  font-size: 12px;
+}
+
+.wg-words-text {
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+/* The versions */
+
+.wg-versions {
+  display: grid;
+  gap: var(--wg-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wg-version {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--wg-target);
+  padding: var(--wg-space-2) var(--wg-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--wg-radius-chip);
+  background: transparent;
+  color: var(--wg-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wg-version:hover {
+  background: var(--wg-surface-1);
+}
+
+.wg-version[aria-pressed="true"] {
+  border-color: var(--wg-rule-strong);
+  background: var(--wg-surface-2);
+}
+
+.wg-version-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wg-space-1) var(--wg-space-2);
+  align-items: center;
+}
+
+.wg-version-number {
+  font-size: var(--wg-text-sm);
+  font-weight: var(--wg-weight-title);
+}
+
+.wg-version-mark,
+.wg-version-tag {
+  padding: 0 var(--wg-space-2);
+  border-radius: var(--wg-radius-pill);
+  font-size: var(--wg-text-xs);
+  font-weight: var(--wg-weight-label);
+  line-height: var(--wg-lh-xs);
+}
+
+.wg-version-mark {
+  border: 1px solid var(--wg-ink-2);
+}
+
+.wg-version-tag {
+  background: var(--wg-pill-bg);
+  color: var(--wg-pill-ink);
+}
+
+.wg-version-summary {
+  font-size: var(--wg-text-sm);
+  line-height: var(--wg-lh-sm);
+  overflow-wrap: anywhere;
+}
+
+.wg-version-meta {
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+/* The comparison */
+
+.wg-compare {
+  display: grid;
+  gap: var(--wg-space-4);
+  padding-top: var(--wg-space-3);
+  border-top: 1px solid var(--wg-rule);
+}
+
+.wg-compare-summary {
+  margin: 0;
+  font-weight: var(--wg-weight-label);
+}
+
+.wg-compare-part {
+  display: grid;
+  gap: var(--wg-space-2);
+}
+
+.wg-compare-heading {
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+  font-weight: var(--wg-weight-title);
+}
+
+.wg-compare-para {
+  padding-left: var(--wg-space-3);
+  border-left: 3px solid var(--wg-rule-strong);
+}
+
+.wg-compare-label,
+.wg-compare-kind {
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  font-weight: var(--wg-weight-label);
+  line-height: var(--wg-lh-xs);
+}
+
+.wg-compare-text {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wg-compare-quiet {
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+}
+
+.wg-compare-thread {
+  display: grid;
+  gap: var(--wg-space-1);
+  padding-left: var(--wg-space-3);
+  border-left: 3px solid var(--wg-row-colour, var(--wg-rule-strong));
+}
+
+.wg-compare-thread-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--wg-text-sm);
+  font-weight: var(--wg-weight-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wg-compare-nodes {
+  display: grid;
+  gap: var(--wg-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+/* What the drawer's sources say about their use, and the document's one tool */
+
+.wg-source-use {
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+.wg-document-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--wg-space-3);
+}
+
+/* Wide: the versions beside what is done with them. */
+@container (min-width: 1180px) {
+  .wg-history-body {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+}
+
+/* Narrow: a sheet over the bottom, as tall as the sources sheet. That leaves the whole top bar showing:
+   at 80% its edge ran through the row of tools, at 68% through the Structure and Draft switch. The tools
+   are one button more than the width holds, so they take a second line rather than run past the edge. */
+@container (max-width: 859px) {
+  .wg-topbar-tools {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+  }
+
+  .wg-history {
+    position: fixed;
+    inset: auto 0 0;
+    width: auto;
+    height: 60vh;
+    border-top: 1px solid var(--wg-rule-strong);
+    border-left: 0;
+  }
+}

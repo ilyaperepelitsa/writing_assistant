@@ -8,6 +8,7 @@ import { BoardContext } from "./BoardContext";
 import { DocumentView } from "./DocumentView";
 import { DraftPane } from "./DraftPane";
 import { ErrorBanner } from "./ErrorBanner";
+import { HistoryPanel } from "./HistoryPanel";
 import { MapView } from "./MapView";
 import { SourcesDrawer } from "./SourcesDrawer";
 import { Spine } from "./Spine";
@@ -82,10 +83,23 @@ export function AppShell({ view, state, actions, dispatch }: Props) {
       if (now.selected !== null || now.node !== null) act.select(null);
       else if (now.quoting !== null) act.quoteFor(null);
       else if (now.sources) act.showSources(false);
+      else if (now.history !== null) act.closeHistory();
     };
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, []);
+
+  // The list of versions follows the board: when it changes under an open panel there is a newer version, and an
+  // open comparison is asked for again against it.
+  const version = view?.version;
+  const open = ui.history !== null;
+  const compared = ui.history?.compare?.from_seq;
+  useEffect(() => {
+    if (!open) return;
+    void latest.current.actions.reloadHistory(compared);
+    // Only a new version of the graph: opening, picking and comparing load the list themselves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
 
   return (
     // The top bar is inside the context too: the document's Style sheet reads and changes the board.
@@ -132,6 +146,7 @@ export function AppShell({ view, state, actions, dispatch }: Props) {
                 onGo={goToGap}
               />
             )}
+            {ui.history !== null && <HistoryPanel />}
             {ui.mode !== "document" && (
               <div className="wg-pane wg-pane-draft">
                 <DraftPane view={view} onGo={goToGap} />
