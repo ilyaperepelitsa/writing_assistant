@@ -10,11 +10,11 @@ and the smallest build that shows the editable constructor working.
  +--------------------------------------------------------------------------+
  |  model  <--- skill: when to build a graph, how to quote, when to stop    |
  |    |                                                                     |
- |    | MCP tools (7)                      +-----------------------------+  |
+ |    | MCP tools (7 + 4 shared)           +-----------------------------+  |
  |    |                                    |  board (iframe, one HTML)   |  |
  |    v                                    |  inline card / full screen  |  |
  +----|------------------------------------|--------------^--------------+--+
-      |                                    | MCP tools (3 app-only + 1 shared)
+      |                                    | MCP tools (2 app-only + 4 shared)
       v                                    v
  +--------------------------------------------------------------------------+
  |  writing_graph_mcp  (FastMCP, streamable HTTP at /mcp, port 8811)         |
@@ -24,10 +24,13 @@ and the smallest build that shows the editable constructor working.
 
 | Part | What it is | Where it lives |
 |---|---|---|
-| MCP server | The only thing ChatGPT connects to. Ten tools and one UI resource. | `services/assistant-api/writing_graph_mcp/` |
+| MCP server | The only thing ChatGPT connects to. Thirteen tools and one UI resource. | `services/assistant-api/writing_graph_mcp/` |
 | Board | One self-contained HTML file served as the UI resource. The inline card and the full-screen editor are the same file in two display modes. | built from `apps/chatgpt-widget/` into `writing_graph_mcp/static/board.html` |
-| Skill | Instructions for the model: when to start a graph, how to fill it honestly, how to write from it. | `plugin/writing-graph/skills/writing-graph/SKILL.md` |
-| Plugin package | The manifest that ties the server and the skill together for distribution. | `plugin/writing-graph/` |
+| Skill | Instructions for the model: when to start a graph, how to fill it honestly, how to write from it. | `plugin/writing-assistant/skills/writing-assistant/SKILL.md` |
+| Plugin package | The manifest that ties the server and the skill together for distribution. | `plugin/writing-assistant/` |
+
+The plugin is called "Writing Assistant" (8.2). Internal names keep "writing graph", because the
+graph is the object the tools act on.
 
 The graph logic is not in any of these. It is in `assistant_api/graph/` (parts 2 and 3) and is
 tested without MCP. The server is a thin layer: parse arguments, call one service function, shape
@@ -66,7 +69,7 @@ Settings, all from the environment:
 ```python
 def build_server(settings: Settings) -> FastMCP:
     mcp = FastMCP(
-        "writing-graph",
+        "writing-assistant",
         instructions=INSTRUCTIONS,
         stateless_http=True,
         json_response=True,
@@ -170,7 +173,8 @@ behaves comes from the documentation read on 2026-12-08, not from a run. The lis
 
 ## 4.4 The tools
 
-Seven tools the model can call, two only the board can call, and one both can.
+Seven tools only the model can call, two only the board can call, and four both can. The three
+history tools are specified in 8.4; their rows are repeated here so this table stays complete.
 
 | Tool | Who | Changes data | What it is for |
 |---|---|---|---|
@@ -182,6 +186,9 @@ Seven tools the model can call, two only the board can call, and one both can.
 | `submit_draft` | model | yes | Hand in paragraphs ChatGPT wrote from the brief. |
 | `trace_sentence` | model | no | Say what a sentence of the draft rests on. |
 | `update_draft` | model and board | yes | Let the server write the out-of-date paragraphs. |
+| `get_writing_graph_history` | model and board | no | List the saved versions, or compare two. |
+| `restore_writing_graph` | model and board | yes, replaces the current state | Make an earlier version current again, as a new version. |
+| `name_writing_graph_version` | model and board | a name only | Name a version. |
 | `board_load` | board | no | Everything the board draws. |
 | `board_edit` | board | yes | The writer's own edits, including "Confirm". |
 
@@ -203,6 +210,9 @@ Annotations and metadata:
 | `submit_draft` | false | false | false | false | invocation texts |
 | `trace_sentence` | true | | | false | |
 | `update_draft` | false | false | true | false | `ui.visibility: ["model","app"]`, `openai/widgetAccessible: true` |
+| `get_writing_graph_history` | true | | | false | `ui.visibility: ["model","app"]`, `openai/widgetAccessible: true`, invocation texts |
+| `restore_writing_graph` | false | true | false | false | `ui.visibility: ["model","app"]`, `openai/widgetAccessible: true`, invocation texts |
+| `name_writing_graph_version` | false | false | true | false | `ui.visibility: ["model","app"]`, `openai/widgetAccessible: true`, invocation texts |
 | `board_load` | true | | | false | `ui.visibility: ["app"]`, `openai/widgetAccessible: true` |
 | `board_edit` | false | true | false | false | `ui.visibility: ["app"]`, `openai/widgetAccessible: true` |
 
@@ -214,7 +224,8 @@ rejection at review.
 Invocation texts (`openai/toolInvocation/invoking` and `/invoked`) are short and say what
 happened in the writer's words: "Building the graph" / "Graph ready", "Adding to the graph" /
 "Added", "Changing the graph" / "Changed", "Opening the board" / "Board open", "Checking the
-draft" / "Draft checked", "Writing" / "Draft updated".
+draft" / "Draft checked", "Writing" / "Draft updated", "Reading the history" / "History read",
+"Restoring" / "Restored", "Naming the version" / "Named".
 
 ### Arguments and results
 
@@ -229,16 +240,24 @@ the tests use.
 # change_writing_graph(session_id, expected_version, changes: list[EditChange])    -> GraphResult
 #     EditChange = edit | set_style | move | fill_gap | remove | disconnect | set_document
 # get_writing_graph(session_id, include: list[Literal["outline", "findings", "graph",
-#                   "draft", "brief"]] = ["outline", "findings"])                 -> GraphRead
-# open_writing_graph(session_id)                                                   -> GraphSummary
+#                   "draft", "brief", "draft_with_sources"]] = ["outline", "findings"])
+#                                                                                  -> GraphRead
+# open_writing_graph(session_id, mode: Literal["board", "map", "document"] | None = None)
+#                                                                                  -> GraphSummary
 # submit_draft(session_id, expected_version, paragraphs: list[ComposedParagraph]) -> DraftResult
 # update_draft(session_id, expected_version, scope: "stale" | "all" | list[str] = "stale")
 #                                                                                  -> DraftResult
 # trace_sentence(session_id, sentence_id: str | None = None, text: str | None = None)
 #                                                                                  -> SentenceTrace
+# get_writing_graph_history(session_id, compare_from: int | None = None,
+#                           compare_to: int | None = None, limit: int = 30)       -> HistoryRead
+# restore_writing_graph(session_id, expected_version, seq: int)                    -> DraftResult
+# name_writing_graph_version(session_id, seq: int, label: str)                     -> HistoryRead
 # board_load(session_id)                                                           -> BoardView
 # board_edit(session_id, expected_version, changes: list[Change])                  -> BoardView
 ```
+
+`HistoryRead`, `CheckpointSummary` and `HistoryCompare` are defined in 8.4.
 
 `confirm` is in `Change` but in neither `AddChange` nor `EditChange`, so the model's tools cannot
 even express it; the schema is the first guard and the `channel` check in `apply_changes` is the
@@ -258,6 +277,7 @@ class GraphSummary(BaseModel):          # small: what the inline card and the mo
     requirements: RequirementCounts | None   # answered, claimed, unanswered; None when there are none
     findings: FindingCounts             # problems, open, hints, by_code, top (first three messages)
     draft: DraftSummary                 # status, words, target (IntRange), out_of_date (count)
+    mode: Literal["board", "map", "document"] | None = None   # set only by open_writing_graph (8.3)
 
 class GraphResult(BaseModel):           # result of create / add / change
     summary: GraphSummary
@@ -278,6 +298,7 @@ class GraphRead(BaseModel):
     draft: GraphDraft | None = None
     brief: WritingBrief | None = None   # paragraphs that need writing: out of date, or
                                         # still in plain wording (3.3)
+    draft_with_sources: str | None = None   # the draft with numbered sources (8.5)
 
 class BoardView(BaseModel):             # everything the board draws; board only
     session_id: str
@@ -288,6 +309,7 @@ class BoardView(BaseModel):             # everything the board draws; board only
     status: dict[str, str]              # node id -> backed | open | bare | parked | unplaced |
                                         #            answered | claimed | unanswered
     support: dict[str, SupportCount]    # point id -> have, open, want_min, want_max
+    source_use: dict[str, SourceUse]    # source id -> quotes, paragraph labels (8.5)
     findings: list[Finding]
     draft: GraphDraft | None
     draft_status: DraftStatus           # overall + per paragraph
@@ -329,7 +351,7 @@ BOARD_URI = "ui://writing-graph/v1/board.html"
 
 @mcp.resource(
     BOARD_URI,
-    name="Writing Graph board",
+    name="Writing Assistant board",
     mime_type="text/html;profile=mcp-app",
     meta={
         "ui": {
@@ -415,18 +437,18 @@ the window regains focus. This is observed and written down in step S19.
 
 The skill is where behaviour that is not a tool lives: when to reach for the graph, and the rules
 of honesty that make the product worth using. File
-`plugin/writing-graph/skills/writing-graph/SKILL.md`, in full:
+`plugin/writing-assistant/skills/writing-assistant/SKILL.md`, in full:
 
 ```markdown
 ---
-name: writing-graph
+name: writing-assistant
 description: Plan an email or a cover letter as an editable graph of points, evidence and an ask,
   then write it so every sentence can be traced to its support. Use when someone wants to write
   or fix an email that asks for a decision, or a cover letter for a specific job, and has notes,
   a resume or a job posting to work from.
 ---
 
-# Writing Graph
+# Writing Assistant
 
 You help someone write a short document by building its argument first. The graph is theirs.
 You propose; they decide.
@@ -442,7 +464,8 @@ You propose; they decide.
    - `ask` is one sentence: what the reader should do.
    - For a cover letter, add each thing the posting asks for to `requirements`, quoted from the
      posting, and list which ones each point `addresses`.
-3. Call `open_writing_graph` so they can see and edit it.
+3. Call `open_writing_graph` so they can see and edit it. If they ask for the map or for the
+   document with its sources, pass `mode: "map"` or `mode: "document"`.
 4. Tell them, in two sentences at most, what is missing. Do not describe the board.
 
 ## Rules that do not bend
@@ -482,6 +505,18 @@ You propose; they decide.
   point, the evidence, and the exact source words.
 - "Is this ready?": `get_writing_graph` with `include: ["findings"]`. Say what is unbacked and
   what is missing. Do not say a point is well supported; say how many pieces of support it has.
+- "Give it to me with sources": `get_writing_graph` with `include: ["draft_with_sources"]`, and
+  paste that text as it is.
+
+## History
+
+- "What changed?", "since the first draft": call `get_writing_graph_history` with
+  `compare_from`, and answer from `compare.summary` and the paragraphs that changed.
+- "Go back to the version before ...": find the entry by its summary or its name, then call
+  `restore_writing_graph` with its `seq`. Tell them the restore is a new version and can be undone
+  the same way.
+- "Save this as ...", "call this the one I sent": `name_writing_graph_version` on `current_seq`.
+- After a restore, call `open_writing_graph`.
 
 ## Do not use this for
 
@@ -495,7 +530,7 @@ Next to it, `agents/openai.yaml` declares the dependency on the server:
 dependencies:
   tools:
     - type: "mcp"
-      value: "writing-graph"
+      value: "writing-assistant"
       description: "Stores the writing graph, checks quotes against the writer's sources, and shows the board."
       transport: "streamable_http"
       url: "https://<public host>/mcp"
@@ -515,11 +550,11 @@ One test keeps the three in step: every tool named in backticks in `SKILL.md` ex
 ## 4.8 The plugin package
 
 ```text
-plugin/writing-graph/
+plugin/writing-assistant/
   plugin.json
   mcp.json
-  skills/writing-graph/SKILL.md
-  skills/writing-graph/agents/openai.yaml
+  skills/writing-assistant/SKILL.md
+  skills/writing-assistant/agents/openai.yaml
   assets/logo.png  logo-dark.png  composer-icon.svg  composer-icon-dark.svg
 ```
 
@@ -529,7 +564,7 @@ plugin/writing-graph/
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
-    "writing-graph": {
+    "writing-assistant": {
       "type": "streamable-http",
       "url": "https://<public host>/mcp",
       "extensions": { "com.openai": { "auth": { "type": "none" } } }
@@ -546,7 +581,7 @@ the reference page at build time.
 ```json
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "writing-graph",
+  "name": "writing-assistant",
   "version": "0.1.0",
   "description": "Plan an email or cover letter as a graph of points and evidence, then write it with every sentence traceable to its support.",
   "license": "<to decide>",
@@ -554,7 +589,7 @@ the reference page at build time.
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Writing Graph",
+        "displayName": "Writing Assistant",
         "shortDescription": "Plan the argument, then write",
         "longDescription": "<up to 4000 characters; written in S21>",
         "developerName": "<to decide>",
@@ -583,8 +618,8 @@ the reference page at build time.
 ```
 
 Limits from the reference page: plugin name at most 64 characters, lowercase letters, digits and
-single hyphens; display name and short description at most 30 characters each ("Writing Graph" is
-13, "Plan the argument, then write" is 29); at most three default prompts of at most 128
+single hyphens; display name and short description at most 30 characters each ("Writing
+Assistant" is 17, "Plan the argument, then write" is 29); at most three default prompts of at most 128
 characters each (the three above are 65, 57 and 59).
 
 Rules that shape the build:
@@ -609,10 +644,10 @@ in order.
 | 4. Reference host | `examples/basic-host` from `github.com/modelcontextprotocol/ext-apps`, pointed at the local server | The MCP Apps bridge: does the board receive the tool result, can it call tools, does display mode change. |
 | 5. ChatGPT | A public HTTPS URL for the local server, then in ChatGPT: Plugins, the plus button, "Add custom MCP server", name and description, the URL ending in `/mcp`, no authentication, "I understand and want to continue", "Create as a plugin", review the tools, install. Open a new conversation, type `@` and pick the plugin. | Everything on the unverified list. |
 
-For rung 5 the server needs a public address. Neither `cloudflared` nor `ngrok` is installed on
-this machine; the options are compared in decision D-5. Whichever is used, set
-`WRITING_GRAPH_PUBLIC_HOST` to its host name before starting the server, or every request is
-refused with 421 by the host check (probe C). After changing a tool's name, description or
+For rung 5 the server needs a public address: a `cloudflared` quick tunnel, started with
+`scripts/tunnel.sh up` (8.6, decision D-5). The script sets `WRITING_GRAPH_PUBLIC_HOST` to the
+tunnel's host before starting the server; without it every request is refused with 421 by the
+host check (probe C). After changing a tool's name, description or
 schema, press "Refresh" on the plugin in ChatGPT: the tool list is cached.
 
 ## 4.10 The smallest build that shows the constructor
@@ -645,7 +680,7 @@ before anything in the right-hand column is started.
 | Script injection through node text | The board renders text through React only, never as HTML. The build escapes `</script` in the inlined bundle. No third-party script, no network access (empty CSP lists). | |
 | Oversized input | Limits of 2.2 on every field; at most 20 changes per call; request body limit of 1 MB at the ASGI layer. | No rate limiting. Needed before a public launch. |
 | A request from an unexpected origin | Host and origin allow-lists (probe C). | |
-| Private writing stored on the server | Stored in one JSON file under the data directory, readable only by the server's user. Nothing is logged except ids, tool names, codes and timings. | No encryption at rest, no retention limit, no deletion tool. All three are in decision D-9 and are needed before real users. |
+| Private writing stored on the server | Stored in one JSON file under the data directory, plus one history file per graph that keeps every version (8.4), readable only by the server's user. Nothing is logged except ids, tool names, codes and timings. | No encryption at rest, no retention limit, no deletion tool. All three are in decision D-9 and are needed before real users. |
 | The model writes something the graph does not support | The validator (3.3) rejects it. | It checks numbers, placeholders and links. It does not understand meaning. |
 
 For the hackathon the demo uses synthetic material only (part 6), so the storage limits above are
@@ -675,3 +710,6 @@ is written back into this section.
 | The host sends its style variables (`--color-*`, `--font-*`) to the board | Native look. | The board has complete fallback values for every token (part 5). |
 | Full-screen display mode is available for a custom plugin | The editor. | The board works at inline size with the Structure / Draft switch. |
 | `FastMCP(instructions=...)` is returned to the client | Rules without the skill. | Not probed. One assertion in the server test settles it. |
+| The URL of a custom server can be changed after it is added | A quick tunnel's hostname changes on every start (8.6). | Delete the entry and add it again with the new URL; or `ngrok` with a fixed hostname (the owner's account). |
+| A node-link canvas (`@xyflow/react`) works inside the host's iframe: pointer drag, wheel zoom, focus | Map mode (8.3). | Map stays read-only apart from the node menu; zoom by buttons only. |
+| The host does not ask for confirmation on every `restore_writing_graph` in a way that breaks the flow | History in the conversation (8.4). | Restore from the board only; the model only lists and compares. |

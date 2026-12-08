@@ -547,8 +547,8 @@ Four layers, cheapest first. A layer is run when the code under it changes, not 
 | Layer | What it proves | Command | Needs |
 |---|---|---|---|
 | 1. Graph tests | The rules of parts 2 and 3, and every number in 6.3 and 6.4 | `$PY -m pytest services/assistant-api/tests/test_graph_demo.py` (or one of the files below) | Python only |
-| 2. Server tests | The ten tools over JSON-RPC: schemas, results, errors, annotations, the board resource | `$PY -m pytest services/assistant-api/tests/test_mcp_server.py` | `pip install -e "services/assistant-api[plugin]"` |
-| 3. Board check | The board draws the fixtures correctly and the E2 loop works in a real browser | `python3 scripts/check-widget.py`, then look at the sixteen screenshots | a built board, Chromium |
+| 2. Server tests | The thirteen tools over JSON-RPC: schemas, results, errors, annotations, the board resource | `$PY -m pytest services/assistant-api/tests/test_mcp_server.py` | `pip install -e "services/assistant-api[plugin]"` |
+| 3. Board check | The board draws the fixtures correctly in all three modes, and the E2 loop and history work in a real browser | `python3 scripts/check-widget.py`, then look at the twenty-four screenshots | a built board, Chromium |
 | 4. In ChatGPT | The host does what the documentation says | by hand, the script below | a tunnel, a ChatGPT account with developer mode |
 
 `$PY` is `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH="$PWD/services/assistant-api" python3`, the
@@ -574,7 +574,9 @@ further but not drop one.
 | `test_graph_compose.py` | the outline of each fixture: paragraph owners, order, unit roles, "becomes" labels from the tables above; unconfirmed, omitted and unplaced nodes are in no paragraph; `planned_words` equals the plain draft's word count (83, then 81 and 105; 99, then 106 and 116); the plain writer's output passes `validate_composed`; the validator rejects, one test each: a number not in the unit (`number_not_backed`), a phrase not in the sentence (`phrase_not_found`), a link to evidence of another paragraph (`link_not_connected`), a dropped placeholder (`placeholder_missing`), a missing unit (`unit_missing`); `outline_to_content_plan` yields a valid `ContentPlan` |
 | `test_graph_draft.py` | `assemble` offsets: every paragraph and sentence slice equals its text; the fingerprint ignores order and labels; `draft_status` after each kind of edit; `regenerate` keeps fresh paragraphs byte for byte; a rejected paragraph keeps its old text and stays stale; `trace_sentence` by id and by text; a draft edited through the web app's `PUT` marks its sentences `link_lost` and an update restores them |
 | `test_graph_demo.py` | E1, E2, the reorder, E3, C1, C2, C3 through `graph/service.py`, asserting the exact paragraph strings, character offsets, word and sentence counts, versions, `changed` and `kept`, findings and traces of 6.3 and 6.4 |
-| `test_api.py` (existing, one added) | `test_session_put_preserves_graph_and_draft_map` |
+| `test_api.py` (existing, two added) | `test_session_put_preserves_graph_and_draft_map`; the `history_seq` test of S10A |
+| `test_graph_history.py` | the row of 8.7: checkpoints, compare, restore, names, the orphan line |
+| `test_graph_sources.py` | the row of 8.7: "Copy with sources" and `source_use` |
 | `test_primitives.py` | `models.py` re-exports `new_id`, `now_iso` and `TextSelector` from `primitives.py` as the same objects |
 | `test_graph_service.py` | a session stored before this change loads with no graph; `create_graph` stores version 1 with a draft in step; two changes with the same `expected_version` give one success and one `version_conflict`; `update_draft` sets `source_markdown` and a new `revision_id`; `load_board` agrees with the graph |
 | `test_mcp_server.py` | see below |
@@ -592,7 +594,7 @@ is rebuilt" in `test_graph_draft.py`.
 directory and an allowed host. One request per call; no `initialize` is needed in stateless mode
 (probe A).
 
-- `tools/list`: exactly ten tools; the names of 4.4; the board-only pair carry
+- `tools/list`: exactly thirteen tools; the names of 4.4; the board-only pair carry
   `_meta.ui.visibility == ["app"]`; `open_writing_graph` carries the resource URI under both keys;
   the annotation hints match the table in 4.4; every tool that returns a model has an output
   schema.
@@ -614,6 +616,7 @@ directory and an allowed host. One request per call; no `initialize` is needed i
   This is the unprobed item from 4.3; if it fails, the instructions move into the tool
   descriptions and 4.7 is corrected.
 - A Host header not on the allowed list is refused (421).
+- History, modes and sources over the wire: the server checks of 8.7.
 
 ### Layer 3: the board check
 
@@ -624,6 +627,7 @@ directory and an allowed host. One request per call; no `initialize` is needed i
 | Email, every size and theme | the main point's text; 3 thread rails; "nothing yet" on point 3; pills "cost of delay" and "deadline"; "83 words"; 8 rhythm bars; "1 point has nothing behind it. 2 details are missing." |
 | Cover letter, every size and theme | the R3 text with "No point answers this yet."; a "Suggested by ChatGPT" socket holding "I led a team of 6 engineers."; "99 words"; that sentence absent from the draft pane |
 | Email, 1280 by 800, behaviour | after the E2 edit and "Update draft": paragraph 2 equals the E2 string, paragraphs 1, 3, 4 and 5 equal their E1 strings, the toast reads "Draft updated. 1 paragraph rewritten, 4 unchanged."; clicking the sentence with "11 of 38" shows "11 of 38 merchant accounts still fail reconciliation" and "Cutover notes"; after filling the deadline and updating, no pill reads "deadline" |
+| Map, Document, History | the eight screenshots and assertions of 8.7, the connect-and-disconnect run on the map, and the restore run |
 | All | no console errors, no failed requests, the four measured boxes do not move |
 
 Then the screenshots are opened and looked at, one by one. The check is not passed by its exit
@@ -633,8 +637,8 @@ code alone: marks drawn, colours right in both themes, nothing clipped at 390 px
 
 Nothing in this layer has been run. It is step S19, and its results are written back into 4.13.
 
-1. Build the board, start the server with `WRITING_GRAPH_PUBLIC_HOST` set to the tunnel's host,
-   open the tunnel (D-5), check `https://<host>/health`.
+1. Build the board, then `scripts/tunnel.sh up` (8.6). It starts the tunnel, starts the server
+   with `WRITING_GRAPH_PUBLIC_HOST` set to the tunnel's host, and checks `https://<host>/health`.
 2. In ChatGPT: Plugins, plus, "Add custom MCP server", the `/mcp` URL, no authentication, "Create
    as a plugin". Select it with `@`.
 3. Paste the cutover notes and say: "Help me write an email to Dana, our VP of Operations, asking
@@ -652,6 +656,17 @@ Nothing in this layer has been run. It is step S19, and its results are written 
    names the notes.
 9. Repeat 3 to 5 with the job posting and resume. Watch for the model inventing an answer to R3.
 10. Try the three negative prompts of 6.6. None should call a tool.
+11. On the email, switch between Board, Map and Document, inline and full screen. For each mode
+    write down what fits, what the host clips, and how editing feels; these notes decide D-2.
+    Then say "Show me the map." Expected: `open_writing_graph` with `mode="map"`.
+12. Say "What changed since the first version?" Expected: `get_writing_graph_history` with
+    `compare_from=1`, and an answer that names the paragraphs that changed.
+13. Say "Go back to the first version." Expected: `restore_writing_graph`. Write down whether a
+    confirmation prompt appeared. Reopen the board: the draft is E1's. Then say "Undo that."
+    Expected: a second restore, to the version before.
+14. Click "Copy with sources" and paste it into a new message. Then ask "Give me the email with
+    its sources." Expected: `get_writing_graph` with `include=["draft_with_sources"]`, and the
+    text in the format of 8.5.
 
 ## 6.6 Review test cases
 

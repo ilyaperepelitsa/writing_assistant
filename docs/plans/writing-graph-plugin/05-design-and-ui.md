@@ -165,6 +165,9 @@ every duration is 0 and the tint simply appears and is removed after 1200 ms.
 
 The board measures its own container, not the window (`container-type: inline-size`).
 
+The layouts below are those of Board mode. Map and Document modes (8.3) draw the same
+`BoardView` and keep the same top bar, draft pane rules, popovers and drawers.
+
 ### Inline card (in the conversation)
 
 Summary only. Drawn entirely from `GraphSummary`. No editing, no scrolling, two actions.
@@ -346,6 +349,12 @@ One file each under `src/components/`. "States" lists every state that must be d
 | `ErrorBanner` | A line under the top bar with one action. | load failed, session gone, graph changed elsewhere |
 | `InlineCard` | 5.6. | no draft, draft in sync, draft out of date, nothing missing |
 
+Part 8 adds the components of the two other modes (8.3: `ModeSwitch`, `MapView`, `MapNode`,
+`MapEdge`, `MapToolbar`, `DocumentView`, `DocumentParagraph`, `ReceiptStrip`,
+`RequirementChecklist`, `SourceList`) and of history (8.4: `HistoryPanel`, `VersionRow`,
+`CompareView`, `WordsOverTime`). Their states are listed there. The top bar gains the mode switch
+and "History".
+
 Icons come from `lucide-react` (already used by the web app), outlined, 16 px, `currentColor`:
 `GripVertical`, `MoreHorizontal`, `Plus`, `Quote`, `User`, `Check`, `X`, `Copy`, `RefreshCw`,
 `CornerDownRight`. No icon stands without a text label or an `aria-label`.
@@ -489,7 +498,10 @@ All strings live in `src/copy.ts`. Names for things, used the same way everywher
 | Support, piece of support | Evidence node, citation |
 | Ask (email), Close (cover letter) | CTA, conclusion node |
 | Missing detail | Gap, TODO, placeholder (except for the pill in the draft) |
-| Board | Graph, canvas, editor (except the button "Open editor") |
+| Board (the whole surface, and the first mode) | Graph, canvas, editor (except the button "Open editor") |
+| Map, Document (the two other modes, 8.3) | Canvas, diagram, preview |
+| Version, "History" | Checkpoint, revision, snapshot |
+| Restore | Revert, rollback, undo (except the "Undo that" a writer types) |
 | Out of date | Stale, dirty, invalid |
 | Update draft | Regenerate, sync, rebuild |
 | Leave out of this draft | Omit, disable, hide |
@@ -565,17 +577,20 @@ apps/chatgpt-widget/
       contrast.ts       # the WCAG ratio; shared with the safe-mode guard
       diff.ts           # word-level diff for DiffView
       codes.ts          # error text -> code -> copy
+      mapLayout.ts      # layoutMap(): deterministic columns for Map mode (8.3)
     components/         # 5.7
     viz/                # SupportMap.tsx  LengthBar.tsx  RhythmStrip.tsx
 ```
 
 Tests sit next to the code, as `packages/ui-core/src/index.test.ts` does: `lib/offsets.test.ts`,
 `lib/contrast.test.ts`, `lib/diff.test.ts`, `lib/codes.test.ts`, `state/selectors.test.ts`,
-`state/reducer.test.ts`, `viz/marks.test.ts` (the mark counts of 5.9 as pure functions).
+`state/reducer.test.ts`, `viz/marks.test.ts` (the mark counts of 5.9 as pure functions),
+`lib/mapLayout.test.ts` (8.7).
 
 Dependencies: `react`, `react-dom`, `lucide-react` (versions the web app already uses),
-`@modelcontextprotocol/ext-apps` with its peers, `@writing-assistant/contracts` and
-`@writing-assistant/ui-core` from the workspace. Dev: `esbuild`. Tests run on the root `vitest`.
+`@modelcontextprotocol/ext-apps` with its peers, `@xyflow/react` for Map mode (8.3; exact version
+pinned in S17A), `@writing-assistant/contracts` and `@writing-assistant/ui-core` from the
+workspace. Dev: `esbuild`. Tests run on the root `vitest`.
 No router, no state library, no CSS framework, no component kit, no animation library.
 
 The bridge is the only code that knows which host it is in:
@@ -590,7 +605,8 @@ export interface Bridge {
   tellModel(text: string): Promise<void>;       // model-context update; does nothing if unsupported
   say(prompt: string): Promise<void>;           // follow-up message as the user
   setDisplayMode(mode: "inline" | "fullscreen"): Promise<string>;   // resolves the mode granted
-  saveViewState(state: ViewState): void;        // pane, selection; host widget state or sessionStorage
+  saveViewState(state: ViewState): void;        // pane, selection, mode, mapPositions (8.3);
+                                                // host widget state or sessionStorage
   copy(text: string): Promise<boolean>;
 }
 ```
@@ -614,8 +630,9 @@ Build rules:
   server, the Playwright check).
 
 State: one reducer. The stored state is `{ view: BoardView | null, summary: GraphSummary | null,
-host: HostInfo, ui: { pane, selectedSentence, selectedNode, openPopover, drawer, pending, error,
-lastChanged } }`. Server data is never edited in place except optimistically inside `pending`,
+host: HostInfo, ui: { mode, pane, selectedSentence, selectedNode, openPopover, drawer, pending,
+error, lastChanged }, history: HistoryRead | null, compare: HistoryCompare | null }` (`mode`,
+`history` and `compare` from part 8). Server data is never edited in place except optimistically inside `pending`,
 which is dropped when the server's `BoardView` arrives.
 
 ## 5.13 Checks
@@ -631,7 +648,8 @@ Runs in under a second, no browser.
 3. For each of: fixture (email, cover letter), theme (light, dark), size (inline 640 by auto, full
    1280 by 800, full 1000 by 800, narrow 390 by 800): open the dev page, wait for the board,
    assert with `text_content()` (never `inner_text()`), save a screenshot to
-   `.data/screenshots/<fixture>-<theme>-<size>.png`. Sixteen screenshots.
+   `.data/screenshots/<fixture>-<theme>-<size>.png`. Sixteen screenshots of Board mode; part 8
+   adds eight more for Map, Document and History (8.7), twenty-four in all.
 4. Assertions on content, from the fixtures: the main point's text is present; the number of
    thread rails equals the number of top-level points; the support words for point C read "nothing
    yet"; the placeholder pills read "cost of delay" and "deadline"; the length bar's label reads
@@ -657,7 +675,7 @@ dark mode is legible. A passing assertion with a broken picture is a failure.
 
 | Not chosen | Why | Revisit when |
 |---|---|---|
-| A free-form node canvas (`@xyflow/react`) | A canvas makes the writer do layout, which is not their job; a five-point argument is a tree, and a tree reads better as an outline. It also adds a large dependency to a one-file board. | Graphs stop being trees: shared evidence everywhere, counterpoints (decision D-2). |
+| A free-form node canvas (`@xyflow/react`) as the only view | A canvas makes the writer do layout, which is not their job; a five-point argument is a tree, and a tree reads better as an outline. | Reversed in part: the owner asked for several modes to try in ChatGPT, so Map mode (8.3) uses it with a fixed layout, beside Board and Document. Which mode leads is D-2, decided after S19. |
 | A card for every node | Identical rounded boxes hide the hierarchy and waste the narrow width. | |
 | Colouring evidence by which source it came from | Colour can carry one meaning. The thread is the thing the writer follows; the source is on the chip in words (decision D-7). | |
 | An animation library | Three motions, all expressible in CSS and the View Transitions API (decision D-4). | A motion is needed that CSS cannot do. |
@@ -665,4 +683,4 @@ dark mode is legible. A passing assertion with a broken picture is a failure.
 | A custom typeface | Not allowed by the host. | |
 | Editing the draft text in the board | The product's claim is that the document follows the structure. Free editing is in the web app and the chat (3.5). | Writers ask for a last-mile touch-up in place. |
 | A score ("argument strength 82") | The server does not judge meaning (2.6). A number would claim that it does. | |
-| Undo | Version numbers prevent lost updates; remove asks first. | After the first user test. |
+| A one-step Undo button | Version numbers prevent lost updates; remove asks first. | Replaced by version history (8.4): every change is a version, and restoring one is itself a version that can be restored. |

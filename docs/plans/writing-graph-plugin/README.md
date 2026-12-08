@@ -1,7 +1,9 @@
-# Writing Graph: plan for a ChatGPT plugin
+# Writing Assistant: plan for a ChatGPT plugin
 
 **Status: a plan for review, written 2026-12-08. Nothing in it has been built.**
 Base: this repository at `d468cc0`. Implementation starts only after review, at step S0 of part 7.
+Part 8 was added the same day from the owner's answers: three view modes, version history,
+stronger sources, the tunnel, and the name "Writing Assistant".
 
 ## The idea
 
@@ -26,11 +28,17 @@ Style is part of the graph: length, tone, sentences per paragraph, words per sen
 of support per point are set for the document and can be overridden on any node, in free text or
 in numbers.
 
+Every accepted change is kept as a version that can be compared with any other and restored, and
+the draft can be copied with numbered sources. The same graph can be drawn three ways: Board
+(the outline), Map (nodes and links) and Document (the text with its receipts). Part 8.
+
 ## What the plan recommends
 
-1. **A structured board, not a node canvas.** The argument is a shallow tree whose order is the
-   document's order, so position should mean paragraph order. A free canvas would spend the
-   screen on pan and zoom. This is the decision most open to taste; see D-2 before S13.
+1. **Three modes over one graph, Board first.** The argument is a shallow tree whose order is the
+   document's order, so the structured Board is built first and carries the loop. Map (a
+   node-link canvas with a fixed layout) and Document (the text with its sources) are drawings
+   of the same data, added in S17A, so the owner can try all three in ChatGPT and pick the one
+   that leads (D-2, after S19).
 2. **The server owns the graph and the checks; the model proposes.** Quotes are verified against
    the source character for character. A number in a sentence must appear in that sentence's
    support. A suggestion from the model with no source stays unconfirmed until the writer
@@ -49,15 +57,17 @@ in numbers.
 | File | Lines | What it answers |
 |---|---|---|
 | `README.md` | this file | Summary, hackathon status, what is and is not verified, open decisions |
-| `01-reuse-map.md` | 180 | What is reused from this repository, file by file; which ideas are taken from the two other projects and re-implemented; new dependencies; what each choice costs |
+| `01-reuse-map.md` | 181 | What is reused from this repository, file by file; which ideas are taken from the two other projects and re-implemented; new dependencies; what each choice costs |
 | `02-graph-model.md` | 522 | The smallest graph that serves both documents: types, relations, rules, what each node becomes, quotes and "backed", gaps, style, findings, change sets and versions |
-| `03-pipeline.md` | 489 | Notes to graph to outline to draft; the three writers and the validator; the draft's sentence map; what an edit does to the draft; tracing |
-| `04-plugin-and-mcp.md` | 677 | The MCP server, the ten tools, the board resource, how the writer edits in ChatGPT, the skill, the plugin package, how to run it, the smallest build, security, what is unverified |
-| `05-design-and-ui.md` | 668 | The design: two visual ideas, principles, colour and type tokens, layouts at four sizes, components, interactions, three data marks, wording, accessibility, the front-end build, visual checks |
-| `06-demos-and-verification.md` | 749 | Synthetic material, the two fixtures, both demos step by step with exact expected text and offsets, the four layers of checks, review test cases, a two-minute demo script, limits |
-| `07-implementation-steps.md` | 629 | Steps S0 to S21 with the test written first for each, four gates, a one-day cut |
+| `03-pipeline.md` | 493 | Notes to graph to outline to draft; the three writers and the validator; the draft's sentence map; what an edit does to the draft; tracing |
+| `04-plugin-and-mcp.md` | 715 | The MCP server, the thirteen tools, the board resource, how the writer edits in ChatGPT, the skill, the plugin package, how to run it, the smallest build, security, what is unverified |
+| `05-design-and-ui.md` | 686 | The design: two visual ideas, principles, colour and type tokens, layouts at four sizes, components, interactions, three data marks, wording, accessibility, the front-end build, visual checks |
+| `06-demos-and-verification.md` | 764 | Synthetic material, the two fixtures, both demos step by step with exact expected text and offsets, the four layers of checks, review test cases, a two-minute demo script, limits |
+| `07-implementation-steps.md` | 737 | Steps S0 to S21 (with S10A, S10B, S17A, S17B) with the test written first for each, four gates, a one-day cut |
+| `08-modes-history-sources.md` | 505 | The owner's answers: the name, Board / Map / Document modes, version history with compare and restore, numbered sources, the `cloudflared` tunnel, the checks they add, a cut order |
 
-Read in order. Parts 2 and 3 define the names that parts 4 to 7 use.
+Read in order, 01 to 08. Parts 2 and 3 define the names that parts 4 to 8 use. Part 8 was
+written last and wins where it differs from an earlier part.
 
 ## Where the brief is answered
 
@@ -77,6 +87,7 @@ Read in order. Parts 2 and 3 define the names that parts 4 to 7 use.
 | Open decisions | Below |
 | Unverified sources and dependencies | Below, and 4.13 |
 | Hackathon format and rules for existing projects | Below. Not confirmed; the organisers have to be asked |
+| The owner's follow-up: several modes, version history, sourcing, a tunnel, the name | Part 8 |
 
 Style controls, asked for separately, are in 2.8 (the model), 3.3 (how they reach the writer) and
 5.7 to 5.9 (the style sheet, the length bar, the rhythm strip).
@@ -137,7 +148,8 @@ Part 7, section 7.8, has a schedule for each answer to question 1.
 
 - **Anything inside ChatGPT.** Whether the board renders, receives the tool result, may call
   tools, is refreshed during a model turn, goes full screen, and whether the skill attaches to a
-  plugin made from a custom server. The ten rows of 4.13, each with a fallback.
+  plugin made from a custom server. The thirteen rows of 4.13, each with a fallback.
+- `cloudflared` and `@xyflow/react` have not been installed or run here (8.6, 8.3).
 - The exact `plugin.json` example, and the shape of `author` and of the `apps` entry (4.8).
 - The documentation pages on authentication, extensions and app review.
 - Parts of the `@modelcontextprotocol/ext-apps` 2.0.4 interface: the signature of the
@@ -180,16 +192,11 @@ ChatGPT as writer needs no key and is validated the same way. The server's write
 board's "Update draft" produce polished text without a chat turn; it is built last (S20), and it
 is worth having for a stage demo if API credits are to hand.
 
-**D-2. A structured board or a node canvas.**
-Options: fixed lanes drawn with CSS grid; a free canvas with `@xyflow/react` and an automatic
-layout.
-Recommendation: the structured board. The graph is a shallow tree with at most five branches,
-and its order is the document's order. A canvas adds panning, a layout engine, weight
-in a one-file board and a hard keyboard story, and position on it stops meaning anything.
-Against: a canvas looks more like "a graph" at first glance. The plan answers that with the
-thread colours and the trace line. If a node-link canvas is wanted, say so before S13: it
-changes S13 and S17 and adds two dependencies.
-Revisit when: graphs stop being trees (shared evidence, counterpoints).
+**D-2. Which view leads.**
+Settled 2026-12-08 in part: all three are built (8.3). Board, the structured outline, is built
+first and carries the loop; Map (`@xyflow/react` with the plan's own fixed layout, no layout
+engine) and Document follow in S17A. Still open: which one the demo and the inline card lead
+with. The owner decides after trying all three in ChatGPT (S19).
 
 **D-3. The front-end build.**
 Options: one esbuild script; Vite with a single-file plugin.
@@ -202,11 +209,10 @@ Recommendation: CSS. The design has three motions, each an answer to something t
 Where the View Transitions API is missing, the change is instant.
 
 **D-5. The tunnel.**
-Options: a `cloudflared` quick tunnel (no account; a new hostname on every start); `ngrok` (an
-account; a hostname that can stay fixed); the secure tunnel that OpenAI's documentation names
-(not read). None is installed.
-Recommendation: `cloudflared` for the first connection, and a fixed hostname for demo day so the
-plugin entry does not have to be made again. Blocks: first contact in S12, and S19.
+Settled 2026-12-08: a `cloudflared` quick tunnel, no account, started and stopped by
+`scripts/tunnel.sh` as two systemd user units (8.6). Its hostname changes on every start, so the
+plugin entry in ChatGPT is updated or made again after a restart (4.13). `ngrok` with a fixed
+hostname is the fallback if that proves too slow on the day.
 
 **D-6. One changing tool or three.**
 Options: `add_to_writing_graph` (cannot destroy), `change_writing_graph` (can) and `board_edit`
@@ -234,9 +240,9 @@ Recommendation: do not deploy publicly for the hackathon. Use a tunnel and synth
 Decide this before S21 if the plugin is to be listed.
 
 **D-10. Names.**
-"Writing Graph", plugin id `writing-graph`, tools named `…_writing_graph`.
-Recommendation: keep them. The display name can change at any time. The tool names are in the
-skill, the tests and the review cases, so change them before S11 or leave them.
+Settled 2026-12-08: "Writing Assistant", plugin id `writing-assistant` (8.2). The tools keep
+`…_writing_graph`, because the graph is what they act on, and so do the Python package, the
+environment variables, the resource URI, the branch and this directory.
 
 **D-11. An unsupported point: written and flagged, or held back.**
 Recommendation: written and flagged. The writer sees the weak claim in context, and the brief
@@ -263,14 +269,63 @@ way.
 
 ## Handing this to the builder
 
-The plan is written to be followed by another model without this conversation. A starting
-instruction that works:
+The plan is written to be followed by another model without this conversation. The goal below is
+the whole instruction; D-2 (which mode leads) is the only decision left, and it comes after S19.
 
 ```text
-Read docs/plans/writing-graph-plugin/README.md, then parts 01 to 07 in order, in full.
-Start at step S0 of part 7 and follow the working rules in 7.1.
-Stop at each gate and report: the commands run, the counts passed, and anything in the plan
-that turned out to be wrong. Do not go past gate 2 before the screenshots have been looked at.
+GOAL: Build the Writing Assistant ChatGPT plugin in /home/yamacake/mig/writing_assistant
+(GitHub: ilyaperepelitsa/writing_assistant) by following docs/plans/writing-graph-plugin/
+through step S18, so that the owner can test it in ChatGPT before the hackathon on
+Thursday 2026-12-10.
+
+READ FIRST, IN FULL: the plan's README.md, then parts 01 to 08 in order. Part 08 (view modes,
+version history, sources, the tunnel, the name) was written last and wins where it differs.
+
+HOW: follow 7.1 exactly. Steps in the order of the 7.2 table. Each step's tests first, seen
+failing for the right reason. Part 6's strings, counts and offsets are the acceptance data.
+Branch wip/writing-graph-plugin. Commit after each step whose check passes, staging only that
+step's files. Push the branch after each gate. Do not merge to master (7.1: only after gate 4).
+
+SCOPE: S0 to S18, including S10A, S10B, S17A and S17B. Stop before S19: it needs the owner's
+ChatGPT account. After S12, tell the owner once that a first contact in ChatGPT is possible
+(4.9, rung 5) and carry on without waiting.
+
+DONE WHEN each item has been run and its output seen, not assumed:
+1. Gate 1 (after S10B): `pt services/assistant-api/tests -q` shows a non-zero pass count and no
+   skips, then `bash scripts/verify.sh` exits 0.
+2. Gate 2 (after S14): the loop of 4.10 works on the dev page; `npm run verify:plugin` passes;
+   its screenshots have been opened and looked at.
+3. Gate 3 (after S17B): `npm run verify:plugin` passes, and all twenty-four screenshots of 5.13
+   and 8.7 (Board, Map, Document, History; both fixtures; light and dark) have been opened and
+   looked at. A passing assertion with a broken picture is a failure.
+4. S18: `pt services/assistant-api/tests/test_plugin_package.py -q` and vitest pass; the board
+   runs in the MCP Apps reference host in all three modes; `scripts/tunnel.sh up` starts the two
+   systemd user units and prints an https URL whose /health answers. Then
+   `scripts/tunnel.sh down`, because the server has no sign-in (4.11, 8.6).
+5. `bash scripts/verify.sh` exits 0 once more at the end.
+6. The branch is pushed, and docs/plans/writing-graph-plugin/HANDOVER.md records: how to start,
+   check and stop the tunnel and server; each gate's command and counts; the size of board.html;
+   every place the plan was wrong and how it was fixed; what S19 needs from the owner (the
+   fourteen steps of 6.5, layer 4).
+
+RULES:
+- If code and a plan value disagree, decide which is wrong. If it is the plan, fix the plan in
+  the same commit and list it in HANDOVER.md. Never loosen an assertion, skip a test or add a
+  retry to get past one.
+- Synthetic material only (part 6): no real names, companies or documents anywhere.
+- Do not edit, or copy code from, the law-firm or ilyadays repositories. Part 1 lists the ideas
+  to re-implement.
+- No dependency beyond part 1's list (which now includes @xyflow/react and cloudflared).
+- Long-lived processes run as systemd user units through scripts/tunnel.sh, never nohup or &.
+- No secrets in git or in output.
+
+IF TIME RUNS SHORT: keep the step order. Cut part 8's extras in the order of 8.7, then follow
+7.8. A working gate 2 loop in Board mode beats everything half built. Report partial delivery
+as "S<n> of S18 done, gates passed: <list>" with the evidence.
+
+AT EACH GATE, REPORT: the commands run, the pass counts, the screenshots looked at, and any plan
+errors found.
 ```
 
-Decisions D-2, D-5 and D-10 are best settled before that instruction is given.
+If the session tracks acceptance gates, these names fit the four checks above: `g1-rules`,
+`g2-loop`, `g3-modes-history`, `s18-package`.

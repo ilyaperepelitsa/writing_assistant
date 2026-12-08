@@ -338,7 +338,8 @@ Saving, inside one `SessionStore.update_session` call: `session.graph_draft = dr
 `session.source_markdown = draft.text`, `session.content_plan = outline_to_content_plan(outline)`.
 If the text changed: `session.revision_id = new_id("rev")` and `annotations` and
 `rewrite_suggestions` are cleared, which is what the `PUT` route already does when the text
-changes.
+changes. The same mutator appends a version to the graph's history and advances
+`session.history_seq` (8.4); every accepted change set does the same.
 
 ## 3.5 What a graph edit does to the draft
 
@@ -482,8 +483,11 @@ What a trace can honestly say:
 | `outline.py` | `build_outline`, `resolve_style`, `describe_roles`, `assign_threads`, `count_words`, `outline_to_content_plan` | `models`, `evidence` |
 | `compose.py` | `WritingBrief`, `build_brief`, `PlainComposer`, `OpenAIComposer`, `validate_composed`, `added_word_spans` | `models`, `outline`, `providers` (OpenAI only) |
 | `draft.py` | `GraphDraft` types, `assemble`, `draft_status`, `regenerate`, `reconcile`, `trace_sentence`, `trace_node` | `models`, `outline`, `compose`, `anchors` |
-| `views.py` | `GraphSummary`, `BoardView` builders (part 4) | all of the above |
-| `service.py` | `create_graph`, `change_graph`, `update_draft`, `submit_draft`, `load_board`: each one a `SessionStore.update_session` or `get` | all of the above, `storage` |
+| `sources.py` | `draft_with_sources` (8.5) | `models`, `draft` |
+| `history.py` | `Checkpoint`, `HistoryRead`, `HistoryCompare`, `compare`, `describe_checkpoint`, the JSONL reader and writer (8.4) | `models`, `draft` |
+| `views.py` | `GraphSummary`, `BoardView` builders (part 4), `source_use` (8.5) | all of the above |
+| `service.py` | `create_graph`, `change_graph`, `update_draft`, `submit_draft`, `load_board`, `history`, `restore`, `name_version`: each one a `SessionStore.update_session` or `get` | all of the above, `storage` |
 
-`service.py` is the only module that touches storage. Everything above it is pure functions over
+`service.py` and the JSONL writer in `history.py`, which it calls from inside `update_session`,
+are the only code that touches storage. Everything above it is pure functions over
 models, which is what makes the tests in part 7 small.

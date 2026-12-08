@@ -517,6 +517,6 @@ profile (2.7) and in the wording the writer produces.
 | Counterpoints and objections as a node kind | Neither example needs them. A point can carry "address the objection that..." as a note. | A fifth relation, `answers`. |
 | Evidence strength or scoring | The server does not judge meaning (2.6). | A reviewer pass by a model, kept as findings with their own severity. |
 | Editing or deleting a source | Append-only keeps every stored quote valid. | Source revisions with re-anchoring, as the reading-edition donor does. |
-| Undo history | A version number is enough to prevent lost updates. Remove asks for confirmation instead. | Keep the last N change sets and their inverses. |
+| Undo history | Was left out here; now added. | Part 8 (8.4) keeps a full version history with compare and forward-only restore. |
 | More than two levels of points | A short document has no room for a third level. | Raise the depth rule; the outline already recurses. |
 | Several documents from one graph | One graph, one draft. | A graph could feed an email and a slide. |

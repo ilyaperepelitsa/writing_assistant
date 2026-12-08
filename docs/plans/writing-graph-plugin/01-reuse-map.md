@@ -143,10 +143,11 @@ Dependencies this brings: none. The donor build script uses `numpy`; nothing por
 | `@modelcontextprotocol/ext-apps` | 2.0.4 on npm | widget | The `App` class: handshake, tool calls, host context | API read from the docs; not yet run here. Peer deps `@modelcontextprotocol/client@^2`, `zod@^4.2`, Node 20+ |
 | `esbuild` | 0.28.2 on npm | widget build | One inlined bundle | Not yet run here |
 | `@writing-assistant/ui-core`, `@writing-assistant/contracts` | workspace | widget | `locateSelector`, shared types | In the repo |
-| A tunnel tool (`cloudflared` or `ngrok`) | neither is installed | developer machine | ChatGPT needs an HTTPS URL | Must be installed; choice is decision D-5 |
+| `@xyflow/react` | 13 (major read; exact version pinned in S17A with `npm view`) | widget, Map mode only | Node-link canvas: pan, zoom, keyboard focus | Added by part 8 (8.3). Layout is the plan's own `layoutMap`, so no `dagre` or `elkjs` |
+| `cloudflared` | latest release, checked against its published SHA-256 | developer machine, `~/.local/bin` | ChatGPT needs an HTTPS URL; a quick tunnel needs no account | Not installed yet; settled as D-5, see 8.6. `ngrok` is the fallback |
 
-Considered and not chosen for the first build: `@xyflow/react` 13 with `@dagrejs/dagre` or `elkjs`
-(a free-form node canvas; decision D-2), `motion` 15 (animation; CSS and the View Transitions API cover
+Considered and not chosen for the first build: `@dagrejs/dagre` or `elkjs` (automatic graph
+layout; Map mode's columns are fixed, 8.3), `motion` 15 (animation; CSS and the View Transitions API cover
 the three motions the design needs; decision D-4), `vite` with `vite-plugin-singlefile` (esbuild alone does the
 one job), `@openai/apps-sdk-ui` 0.2.2 (a component kit; the design in part 5 is custom), Tailwind.
 

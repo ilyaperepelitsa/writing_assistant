@@ -1,7 +1,9 @@
 # 7. Implementation steps
 
-Twenty-two steps, S0 to S21, in the order they are built. Parts 2 to 6 say what to build; this
-part says in what order, with which test written first, and how to tell a step is done.
+Twenty-six steps, S0 to S21 with S10A, S10B, S17A and S17B, in the order they are built. Parts 2
+to 6 and 8 say what to build; this part says in what order, with which test written first, and
+how to tell a step is done. The four lettered steps and the additions to S15, S18 and S19 come
+from part 8.
 
 Nothing here has been built. Sizes are estimates, not measurements.
 
@@ -68,16 +70,20 @@ gate. Merge to `master` only when gate 4 has passed.
 | S7 | Brief, plain writer, validator | M | S6 | |
 | S8 | Draft: assemble, status, update, trace | L | S7 | |
 | S9 | Session fields, `PUT` guard, service, views, contracts | M | S8 | |
-| S10 | Email fixture and its demo test | S | S9 | **Gate 1: the rules.** `pt services/assistant-api/tests -q`, then `bash scripts/verify.sh` |
-| S11 | MCP server with the five loop tools | M | S10 | |
+| S10 | Email fixture and its demo test | S | S9 | |
+| S10A | Version history on the service: checkpoints, compare, restore, names | M | S10 | |
+| S10B | "Copy with sources" and where each source is used | S | S10A | **Gate 1: the rules.** `pt services/assistant-api/tests -q`, then `bash scripts/verify.sh` |
+| S11 | MCP server with the five loop tools | M | S10B | |
 | S12 | Widget workspace, build, bridge, inline card, check scripts | L | S11 | |
 | S13 | Board: spine, chips, sockets, editing | L | S12 | |
 | S14 | Draft pane, "Update draft", the trace | L | S13 | **Gate 2: the loop (4.10).** `npm run verify:plugin`, screenshots looked at |
-| S15 | The other five tools, ChatGPT as writer | M | S14 | |
+| S15 | The other eight tools, ChatGPT as writer | M | S14 | |
 | S16 | Cover letter: fixture, demo test, requirement lane, suggestions | M | S15 | |
-| S17 | Rest of the board: sources, style, marks, changes, narrow layout | L | S16 | **Gate 3: both demos.** `npm run verify:plugin`, sixteen screenshots looked at |
-| S18 | Full host bridge, skill, plugin package | M | S17 | |
-| S19 | In ChatGPT: observe, write back, fix | M | S18, D-5 | **Gate 4: in ChatGPT.** The script of 6.5 run, 4.13 rewritten from what was seen |
+| S17 | Rest of the board: sources, style, marks, changes, narrow layout | L | S16 | |
+| S17A | Map and Document modes, the mode switch | L | S17 | |
+| S17B | History panel, compare, restore, names; "Copy with sources"; source use | M | S17A | **Gate 3: both demos, three modes, history.** `npm run verify:plugin`, twenty-four screenshots looked at |
+| S18 | Full host bridge, skill, plugin package named Writing Assistant, the tunnel | M | S17B | |
+| S19 | In ChatGPT: observe, write back, fix; the owner picks a mode | M | S18 | **Gate 4: in ChatGPT.** The script of 6.5 run, 4.13 rewritten from what was seen |
 | S20 | Enhancements: dragging, the server's model writer, accessibility pass | M | S19 | |
 | S21 | Submission: listing text, review cases, recording, deployment decision | S | S19, D-9, D-12 | `bash scripts/verify.sh` |
 
@@ -312,6 +318,44 @@ Goal: prove part 6.3 on the service, before any server exists.
 
 Done when: `pt services/assistant-api/tests/test_graph_demo.py -q` passes.
 
+### S10A. Version history on the service
+
+Goal: every saved state of the graph and the draft is kept, and any one can be compared,
+restored or named (8.4). It comes after S10 because its tests use the email fixture.
+
+- Files: `assistant_api/models.py` (`history_seq: int = 0` on `WritingSession`),
+  `assistant_api/main.py` (the S9 `PUT` guard also keeps `history_seq`),
+  `assistant_api/graph/history.py`, `assistant_api/graph/service.py` (`history`, `restore`,
+  `name_version`; every function that writes `graph` or `graph_draft` now appends a checkpoint),
+  contracts regenerated, `tests/test_graph_history.py`, one test added to `tests/test_api.py`.
+- Tests first: the `test_graph_history.py` row of 8.7, in full. In `test_api.py`: a `PUT` keeps
+  the stored `history_seq`, and a `PUT` that changes `source_markdown` on a graph session appends
+  one checkpoint with cause `draft` and channel `web`.
+- Notes: the file is `store.path.parent / "history" / f"{session_id}.jsonl"`. A session id
+  becomes part of a path only if it matches `^wg_[A-Za-z0-9_-]{22}$`, the form graph sessions are
+  given (`secrets.token_urlsafe(16)`, 4.3); anything else is `unknown_session`. The append happens inside the `update_session` mutator, where the
+  store holds its lock: write the line, flush, `fsync`, then return the session with
+  `history_seq` set, and the store writes it. `compare` and `describe_checkpoint` are pure and do
+  not import `service.py`.
+
+Done when:
+`pt services/assistant-api/tests/test_graph_history.py services/assistant-api/tests/test_graph_service.py services/assistant-api/tests/test_api.py -q`
+passes, and the contract check passes.
+
+### S10B. "Copy with sources" and source use
+
+Goal: the draft can leave with its sources attached, and each source says where it is used
+(8.5).
+
+- Files: `assistant_api/graph/sources.py`, `assistant_api/graph/views.py` (`source_use`),
+  `assistant_api/graph/service.py` (`get` with `include=["draft_with_sources"]`), contracts
+  regenerated, `tests/test_graph_sources.py`.
+- Tests first: the `test_graph_sources.py` row of 8.7.
+- Notes: numbers are given in one pass over the sentence map (3.4), in document order.
+
+Done when: `pt services/assistant-api/tests/test_graph_sources.py -q` passes and the contract
+check passes.
+
 **Gate 1.** `pt services/assistant-api/tests -q` (every Python file so far), then
 `bash scripts/verify.sh`. Commit, push the branch.
 
@@ -433,14 +477,17 @@ state: rehearse the first minute of 6.7 on it.
 
 ## 7.5 Stage three: both demos, whole board (S15 to S17)
 
-### S15. The other five tools, and ChatGPT as writer
+### S15. The other eight tools, and ChatGPT as writer
 
 Goal: everything the model needs after creation: `add_to_writing_graph`, `change_writing_graph`,
-`get_writing_graph`, `trace_sentence`, `submit_draft`.
+`get_writing_graph`, `trace_sentence`, `submit_draft`, and the three history tools of 8.4
+(`get_writing_graph_history`, `restore_writing_graph`, `name_writing_graph_version`). Also the
+`mode` argument of `open_writing_graph` and `include=["draft_with_sources"]` (8.3, 8.5).
 
 - Files: `writing_graph_mcp/server.py`; `assistant_api/graph/service.py` (`submit_draft`);
   `tests/test_mcp_server.py`.
-- Tests first: the rest of 6.5 layer 2. In particular: `tools/list` has exactly ten tools;
+- Tests first: the rest of 6.5 layer 2 and the server checks of 8.7. In particular: `tools/list`
+  has exactly thirteen tools;
   `add_to_writing_graph` refuses an `edit` (schema) and `change_writing_graph` refuses a
   `confirm`; the invented-quote case; `get_writing_graph` with `include=["brief"]` returns the
   paragraphs that need writing and no full source text; `submit_draft` accepts a clean rewrite of
@@ -450,7 +497,7 @@ Goal: everything the model needs after creation: `add_to_writing_graph`, `change
 - Notes: the three changing tools share one implementation and differ in the union of operations
   their schema allows and in their annotations (4.4, D-6).
 
-Done when: `pt services/assistant-api/tests/test_mcp_server.py -q` passes with ten tools.
+Done when: `pt services/assistant-api/tests/test_mcp_server.py -q` passes with thirteen tools.
 
 ### S16. The cover letter
 
@@ -497,7 +544,45 @@ complete; the three layouts.
 
 Done when: `npm run verify:plugin` passes and the sixteen screenshots have been looked at.
 
-**Gate 3.** Both demos pass on the service, over the wire and in a browser. Commit, push.
+### S17A. Map and Document modes
+
+Goal: the same board in three drawings, so the owner can choose one in ChatGPT (8.3).
+
+- Files: `apps/chatgpt-widget/package.json` (`@xyflow/react`, the exact version from
+  `npm view @xyflow/react version`, written into 1.5); `components/` for `ModeSwitch`, `MapView`,
+  `MapNode`, `MapEdge`, `MapToolbar`, `DocumentView`, `DocumentParagraph`, `ReceiptStrip`,
+  `RequirementChecklist`, `SourceList`; `lib/mapLayout.ts`; `state/reducer.ts` (`mode`,
+  `mapPositions`); `bridge/dev.ts` (the `mode=` parameter); `scripts/check-widget.py`.
+- Tests first: `lib/mapLayout.test.ts` and the two reducer tests of 8.7; in `check-widget.py`,
+  the six Map and Document screenshots of 8.7 with their assertions, the connect-and-disconnect
+  run on the map, and the stillness checks across modes.
+- Notes: measure `board.html` before adding the dependency and after the step, put both sizes in
+  the commit message, and set the size budget again at 15% above the new size. The map's layout
+  comes only from `layoutMap`; do not add a layout library. Every map action goes through the
+  same reducer actions and `board_edit` calls as the board.
+
+Done when: vitest passes, `npm run verify:plugin` passes, and the twenty-two screenshots have been
+looked at: the map draws one node per graph node and source, its edges are visible in both
+themes, and Document's paragraphs equal E1.
+
+### S17B. History panel, "Copy with sources", source use
+
+Goal: the board shows what 8.4 and 8.5 built on the service.
+
+- Files: `components/` for `HistoryPanel`, `VersionRow`, `CompareView`, `WordsOverTime`; the
+  "History" button in `TopBar`; "Copy with sources" in `DraftPane` and `DocumentView`; source use
+  in `SourcesDrawer`; `scripts/check-widget.py`.
+- Tests first: in `check-widget.py`, the two History screenshots of 8.7, the restore run with its
+  toast, and "Copy with sources" putting the string of `test_graph_sources.py` on the clipboard
+  (read back through the page). vitest: `WordsOverTime`'s text equivalent for the E1 and E2
+  checkpoints.
+- Notes: the board calls the three history tools directly (they are visible to the app). After a
+  restore it reloads with `board_load`, as after any change.
+
+Done when: `npm run verify:plugin` passes and all twenty-four screenshots have been looked at.
+
+**Gate 3.** Both demos pass on the service, over the wire and in a browser, in all three modes,
+with history and sources. Commit, push.
 
 ## 7.6 Stage four: in ChatGPT (S18 to S19)
 
@@ -506,9 +591,9 @@ Done when: `npm run verify:plugin` passes and the sixteen screenshots have been 
 Goal: everything that only matters inside a host.
 
 - Files: `bridge/mcpApps.ts` (display mode, host context, `tellModel`, `say`, teardown),
-  `bridge/openaiExtras.ts` (widget state); `plugin/writing-graph/` with `plugin.json`,
-  `mcp.json`, `skills/writing-graph/SKILL.md`, `agents/openai.yaml` (4.7, 4.8);
-  `tests/test_plugin_package.py`.
+  `bridge/openaiExtras.ts` (widget state); `plugin/writing-assistant/` with `plugin.json`,
+  `mcp.json`, `skills/writing-assistant/SKILL.md`, `agents/openai.yaml` (4.7, 4.8, names per
+  8.2); `tests/test_plugin_package.py`; `scripts/tunnel.sh` (8.6).
 - Tests first: `test_plugin_package.py` (6.5): both JSON files parse; the interface limits; the
   default prompts' lengths; every tool named in the skill, in `agents/openai.yaml` and in
   `instructions.py` exists on the server, and every model-visible tool is named in the skill.
@@ -517,20 +602,30 @@ Goal: everything that only matters inside a host.
 - Run rungs 3 and 4 of 4.9 (Inspector, the reference host). Note what the reference host does
   with display mode, tool calls from the board, and theme. These are not ChatGPT, but a failure
   here is a failure there.
-- Notes: the names in `plugin.json` depend on D-10. The `apps` and `author` shapes were not
-  captured from the documentation (4.8 and the README): read the manifest reference again before
-  writing them, and record what it says.
+- Notes: the names are settled (8.2): "Writing Assistant", `writing-assistant`; the tool names
+  keep `…_writing_graph`. The `apps` and `author` shapes were not captured from the documentation
+  (4.8 and the README): read the manifest reference again before writing them, and record what it
+  says.
+- The tunnel: install `cloudflared` and write `scripts/tunnel.sh` as 8.6 says. Test first:
+  `scripts/tunnel.sh --dry-run up` prints two `systemd-run --user` commands, each with
+  `Restart=on-failure`, and starts nothing. Then run `scripts/tunnel.sh up` for real and check
+  `https://<host>/health` from outside the units.
 
-Done when: `pt services/assistant-api/tests/test_plugin_package.py -q` passes, vitest passes, and
-the board runs in the reference host.
+Done when: `pt services/assistant-api/tests/test_plugin_package.py -q` passes, vitest passes, the
+board runs in the reference host in all three modes, and `scripts/tunnel.sh up` has printed a
+URL whose `/health` answers.
 
 ### S19. In ChatGPT
 
 Goal: replace every "unverified" in this plan with an observation.
 
-- Needs: decision D-5 made and a tunnel tool installed; a ChatGPT account with developer mode.
-- Do: the ten-step script of 6.5 layer 4, both document types. Keep the server's log (4.12) and a
-  screen recording.
+- Needs: the tunnel of 8.6 up (S18); a ChatGPT account with developer mode. This is the first
+  step that needs the owner.
+- Do: the fourteen-step script of 6.5 layer 4, both document types. Keep the server's log (4.12)
+  and a screen recording.
+- For each mode, write down how it looks and works inline and full screen in ChatGPT: what fits,
+  what is cramped, what the host clips, how it feels to edit. The owner chooses the leading mode
+  from these notes (D-2). The other two stay in the code; the demo uses the chosen one.
 - Write back, in the same commit as any fix: 4.13 becomes a table of what was observed, row by
   row, with the date; 4.6's last paragraph says what a full-screen board does during a model turn;
   the skill and the tool descriptions are corrected where the model misused a tool; for each
@@ -587,8 +682,20 @@ manifest reference.
 The hackathon is one day, 9:00 to 19:00. Two cases, depending on the organisers' answer about
 code written beforehand (README, "Questions for the organisers").
 
-**Earlier work is allowed.** Arrive with gate 2 passed and, if possible, first contact made
-(S12). On the day:
+**Earlier work is allowed, and S18 is done beforehand** (the goal at the end of the README). The
+day starts at S19:
+
+| Time | Work |
+|---|---|
+| 9:00 | `scripts/tunnel.sh up`; paste the URL into ChatGPT. |
+| 9:15 to 12:00 | S19 on the email, then the cover letter, in all three modes. Fix what ChatGPT does differently. |
+| 12:00 | The owner picks the leading mode (D-2). |
+| 12:00 to 16:00 | Fixes in the chosen mode only; the history and "Copy with sources" steps of the script. |
+| 16:00 to 17:30 | Rehearse 6.7 in ChatGPT twice. Record it once as a fallback for a bad network. |
+| 17:30 to 19:00 | Slack. Do not start anything. |
+
+**Earlier work is allowed, but only gate 2 is done.** Arrive with first contact made (S12), if
+possible. On the day:
 
 | Time | Work |
 |---|---|
@@ -603,7 +710,7 @@ code written beforehand (README, "Questions for the organisers").
 
 | Time | Work | Cut |
 |---|---|---|
-| 9:00 to 11:30 | S2 to S10 | Email only. No requirements, no `confirm`, no reorder, no `reconcile`. Operations: `add_point`, `add_evidence`, `add_gap`, `edit`, `fill_gap`. Findings: `no_support`, `open_gap`. Keep quotes, versions, fingerprints, the validator's number check and E1 and E2 as tests. |
+| 9:00 to 11:30 | S2 to S10 | Email only. Board mode only; no history, no "Copy with sources". No requirements, no `confirm`, no reorder, no `reconcile`. Operations: `add_point`, `add_evidence`, `add_gap`, `edit`, `fill_gap`. Findings: `no_support`, `open_gap`. Keep quotes, versions, fingerprints, the validator's number check and E1 and E2 as tests. |
 | 11:30 to 12:30 | S11 | Five tools. |
 | 12:30 to 16:00 | S12 to S14 | One layout (wide). Light and dark from tokens. Spine, chips, sockets, text edit, draft pane, trace. No popovers. |
 | 16:00 to 17:30 | S19 | Tunnel, connect, the E2 loop in ChatGPT. |
@@ -619,8 +726,9 @@ will be used.
 
 | Decision | Blocks | Default if nobody decides |
 |---|---|---|
-| D-5 tunnel tool | S12 first contact, S19 | `cloudflared` quick tunnel |
-| D-10 names | S18 (`plugin.json`) | "Writing Graph", `writing-graph` |
+| D-5 tunnel tool | S12 first contact, S19 | Settled 2026-12-08: `cloudflared` quick tunnel (8.6) |
+| D-10 names | S18 (`plugin.json`) | Settled 2026-12-08: "Writing Assistant", `writing-assistant` (8.2) |
+| D-2 which mode leads | The demo after S19 | Board. All three are built (8.3); the owner chooses after seeing them in ChatGPT |
 | D-1 who writes first | S20 item 2 | plain, then ChatGPT, then the server's writer |
 | D-6 tool split | S19 (may merge tools) | three changing tools |
 | D-9 storage and sign-in | S21, any public address | no public deployment |
