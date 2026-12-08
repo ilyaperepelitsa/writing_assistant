@@ -424,14 +424,21 @@ the inline card and the model-facing text use it.
 File `assistant_api/graph/ops.py`.
 
 ```python
-def apply_changes(graph: WritingGraph, changes: list[Change], *, expected_version: int,
-                  channel: Literal["model", "board"]) -> ChangeResult
+def apply_changes(graph: WritingGraph, changes: list[Change | dict], *, expected_version: int,
+                  channel: Literal["model", "board"]) -> tuple[WritingGraph, ChangeResult]
 ```
 
+The input graph is never modified; the new graph is returned beside the result (the service stores
+it).
+
 - `expected_version` must equal `graph.version`; otherwise `GraphError("version_conflict",
-  "expected 3, current 5")`. Nothing is applied.
-- Changes are applied to a copy, in order. `check_graph` runs on the result. Any `GraphError`
-  discards the copy; the error names the index of the failing change.
+  "expected 3, current 5")`. Nothing is applied. More than 20 changes is `too_many_changes`.
+- Changes are applied to a copy, in order. After each change positions are renumbered, threads
+  assigned and `check_graph` runs, so the failing change is known. Any `GraphError` discards the
+  copy; the error's `index` names the failing change.
+- A payload that does not parse fails with `invalid_change` (`style_out_of_bounds` for a style
+  field, `text_too_long` for an over-long title, reader or label). `disconnect` of an edge that is
+  not there is `unknown_edge`; `after` naming a node that is not a sibling is `not_a_sibling`.
 - On success `version` becomes `version + 1` (one step per set, however many changes it holds),
   sibling positions are renumbered 0..n-1, threads are assigned, and `updated_at` is set.
 - `channel` decides `producer` (`model` or `writer`) and the basis rules of 2.6.
@@ -441,6 +448,12 @@ class ChangeResult(BaseModel):
     version: int
     created: dict[str, str]         # caller's ref -> new node or source id
     issues: list[Issue]             # non-fatal: quote_not_found, quote_ambiguous
+
+class Issue(BaseModel):
+    code: str
+    message: str
+    node_id: str | None             # the node whose quote failed
+    change: int | None              # index of the change in the set
 ```
 
 Changes are a discriminated union on `op`. `ref` is a caller-chosen name for something created in

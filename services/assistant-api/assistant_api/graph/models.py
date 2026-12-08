@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -122,3 +122,155 @@ class WritingGraph(_Strict):
     sources: list[SourceText] = Field(default_factory=list)
     nodes: list[GraphNode] = Field(default_factory=list)
     edges: list[GraphEdge] = Field(default_factory=list)
+
+
+# Change sets (2.10). Field limits are pydantic constraints; node text (600) and source text
+# (20,000) are checked by the operations so they fail with the codes of 2.2.
+
+
+class QuoteIn(_Strict):
+    source: str  # source id, or a ref made earlier in the same set
+    exact: str = Field(min_length=1)
+    prefix: str = ""
+    suffix: str = ""
+
+
+class AddSource(_Strict):
+    op: Literal["add_source"]
+    ref: str | None = None
+    label: str = Field(max_length=60)
+    kind: SourceKind
+    text: str
+
+
+class AddPoint(_Strict):
+    op: Literal["add_point"]
+    ref: str | None = None
+    text: str = Field(min_length=1)
+    parent: str
+    after: str | None = None
+    addresses: list[str] = Field(default_factory=list)
+    doc_role: DocRole = "auto"
+    style: NodeStyle | None = None
+    label: str = Field(default="", max_length=40)
+
+
+class AddEvidence(_Strict):
+    op: Literal["add_evidence"]
+    ref: str | None = None
+    text: str = Field(min_length=1)
+    supports: list[str] = Field(min_length=1)
+    quote: QuoteIn | None = None
+    after: str | None = None
+    doc_role: DocRole = "auto"
+
+
+class AddRequirement(_Strict):
+    op: Literal["add_requirement"]
+    ref: str | None = None
+    text: str = Field(min_length=1)
+    quote: QuoteIn | None = None
+
+
+class AddGap(_Strict):
+    op: Literal["add_gap"]
+    ref: str | None = None
+    on: str
+    label: str = Field(min_length=1, max_length=40)
+    question: str = Field(min_length=1)
+
+
+class Edit(_Strict):
+    op: Literal["edit"]
+    id: str
+    text: str | None = Field(default=None, min_length=1)
+    label: str | None = Field(default=None, max_length=40)
+    doc_role: DocRole | None = None
+    quote: QuoteIn | None = None
+    clear_quote: bool = False
+
+
+class SetStyle(_Strict):
+    op: Literal["set_style"]
+    id: str | None = None
+    style: dict[str, Any]
+
+
+class Move(_Strict):
+    op: Literal["move"]
+    id: str
+    to: str | None = None
+    after: str | None = None
+    first: bool = False
+
+
+class Connect(_Strict):
+    op: Literal["connect"]
+    source: str
+    target: str
+    relation: Relation
+
+
+class Disconnect(_Strict):
+    op: Literal["disconnect"]
+    source: str
+    target: str
+    relation: Relation
+
+
+class FillGap(_Strict):
+    op: Literal["fill_gap"]
+    id: str
+    text: str = Field(min_length=1)
+    quote: QuoteIn | None = None
+
+
+class Confirm(_Strict):
+    op: Literal["confirm"]
+    id: str
+
+
+class Remove(_Strict):
+    op: Literal["remove"]
+    id: str
+    children: Literal["detach", "delete"] = "detach"
+
+
+class SetDocument(_Strict):
+    op: Literal["set_document"]
+    title: str | None = Field(default=None, max_length=120)
+    reader: str | None = Field(default=None, max_length=120)
+
+
+Change = Annotated[
+    AddSource
+    | AddPoint
+    | AddEvidence
+    | AddRequirement
+    | AddGap
+    | Edit
+    | SetStyle
+    | Move
+    | Connect
+    | Disconnect
+    | FillGap
+    | Confirm
+    | Remove
+    | SetDocument,
+    Field(discriminator="op"),
+]
+
+
+class Issue(_Strict):
+    """A non-fatal problem with one change: the set still went through."""
+
+    code: str
+    message: str
+    node_id: str | None = None
+    change: int | None = None
+
+
+class ChangeResult(_Strict):
+    version: int
+    created: dict[str, str] = Field(default_factory=dict)
+    issues: list[Issue] = Field(default_factory=list)
