@@ -1,0 +1,29 @@
+# Handover: Writing Assistant graph plugin
+
+Branch `wip/writing-graph-plugin`. This file is filled in as the steps of GOAL.md land; the final
+version records the tunnel and server commands, the gate results, the size of `board.html`, every
+plan error with its fix, and what S19 needs from the owner.
+
+## Progress
+
+| Step | Commit | Check | Result |
+|---|---|---|---|
+| S0 | (baseline, no commit) | `bash scripts/verify.sh` | exit 0, 87 s; vitest 3 passed, pytest 15 passed |
+| S1 | a4733b7 | `pt tests/test_primitives.py`, `export_contracts.py --check` | 16 passed; contracts exit 0 |
+| S2 | (this commit) | `pt services/assistant-api/tests -q`, `export_contracts.py --check` | 57 passed (41 in `test_graph_rules.py`); contracts exit 0 |
+
+## Plan errors and fixes
+
+Each fix is in the same commit as the step that found it.
+
+1. **Circular import of `Emphasis` (3.7, 1.2.1, 2.2).** The plan had `graph/models.py` import
+   `models.Emphasis`, but in S9 `WritingSession` in `models.py` holds a `WritingGraph`, which makes
+   the import circular. Fix: `Emphasis` moves to `primitives.py` and `models.py` re-exports it, as
+   S1 did for `new_id`, `now_iso` and `TextSelector`. Found in S2.
+2. **`validate_graph` contract (2.4 against 07 S2).** 2.4 said `validate_graph` raises on the first
+   violation; 07 S2 says it returns a list and never raises. Fix: `validate_graph` returns
+   `[(code, message, node_id)]`; the new `check_graph` raises `GraphError` for the first one and is
+   what change sets and loads call (2.4, 2.10 and 3.7 updated). Found in S2.
+3. **No code for a wrong id prefix (2.4 against 07 S2).** 07 S2 requires an id with the wrong
+   prefix for its kind to be rejected, but 2.4 had no code for it. Fix: new code `bad_id` in the
+   2.4 table; evidence may also carry a `gap_` id because a filled gap keeps its id. Found in S2.

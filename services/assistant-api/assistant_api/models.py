@@ -4,12 +4,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from assistant_api.primitives import TextSelector, new_id, now_iso  # noqa: F401  (re-exported)
+from assistant_api.primitives import Emphasis, TextSelector, new_id, now_iso  # noqa: F401  (re-exported)
 
 DetailType = Literal["fact", "example", "argument", "counterpoint", "tone", "constraint"]
 DetailLevel = Literal["brief", "normal", "deep"]
 Importance = Literal["low", "medium", "high", "must_include"]
-Emphasis = Literal["low", "medium", "high", "critical"]
 
 
 class ClarifyingDetail(BaseModel):

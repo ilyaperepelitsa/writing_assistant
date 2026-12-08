@@ -47,7 +47,7 @@ class NodeStyle(BaseModel):
     sentences: IntRange | None = None               # see 2.7 for what this means per role
     words_per_sentence: IntRange | None = None
     support: IntRange | None = None                 # how many pieces of evidence this point should have
-    emphasis: Emphasis | None = None                # reused from models.py
+    emphasis: Emphasis | None = None                # from primitives.py, re-exported by models.py
 
 
 class StyleBrief(BaseModel):
@@ -161,13 +161,16 @@ Two notions follow from the edges and are used everywhere else:
 
 ## 2.4 Structural rules
 
-`assistant_api/graph/rules.py::validate_graph(graph) -> None` raises `GraphError(code, message,
-node_id=None)` on the first violation. It runs after every change set, before anything is saved,
-and on every load (a stored graph that fails validation is reported, not repaired).
+`assistant_api/graph/rules.py::validate_graph(graph) -> list[(code, message, node_id)]` returns
+every violation and never raises for a rule failure (07 S2). `check_graph(graph)` raises
+`GraphError(code, message, node_id=None)` for the first one. They run after every change set,
+before anything is saved, and on every load (a stored graph that fails validation is reported, not
+repaired).
 
 | Rule | Code |
 |---|---|
-| Node ids unique; edge ids unique | `duplicate_id` |
+| Node ids unique; edge ids unique; source ids unique | `duplicate_id` |
+| A node id starts with its kind's prefix (2.2); evidence may also keep a `gap_` id | `bad_id` |
 | Every edge endpoint exists | `unknown_node` |
 | At most one edge per `(source, target, relation)` | `duplicate_edge` |
 | Relation allowed for the two kinds (table 2.3) | `relation_not_allowed` |
@@ -427,7 +430,7 @@ def apply_changes(graph: WritingGraph, changes: list[Change], *, expected_versio
 
 - `expected_version` must equal `graph.version`; otherwise `GraphError("version_conflict",
   "expected 3, current 5")`. Nothing is applied.
-- Changes are applied to a copy, in order. `validate_graph` runs on the result. Any `GraphError`
+- Changes are applied to a copy, in order. `check_graph` runs on the result. Any `GraphError`
   discards the copy; the error names the index of the failing change.
 - On success `version` becomes `version + 1` (one step per set, however many changes it holds),
   sibling positions are renumbered 0..n-1, threads are assigned, and `updated_at` is set.

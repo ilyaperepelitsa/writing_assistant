@@ -474,9 +474,9 @@ What a trace can honestly say:
 
 | File in `assistant_api/graph/` | Holds | Imports |
 |---|---|---|
-| `models.py` | 2.2 types, `Finding`, `Change` union, `ChangeResult` | `primitives`, `models.Emphasis` |
+| `models.py` | 2.2 types, `Finding`, `Change` union, `ChangeResult` | `primitives` (incl. `Emphasis`; importing `models` would be circular once `WritingSession` holds a graph) |
 | `profiles.py` | per document type defaults and expectations | `models` |
-| `rules.py` | `validate_graph`, `GraphError` | `models`, `evidence` |
+| `rules.py` | `validate_graph` (returns problems), `check_graph` (raises), `GraphError`, `renumber_positions`, `assign_threads` | `models`, `evidence` |
 | `evidence.py` | `locate_quote`, `verify_quote_ref`, `resolve_locator`, `canonical_sha256`, `QuoteError` | `models` |
 | `ops.py` | `apply_changes` | `models`, `rules`, `evidence`, `profiles` |
 | `findings.py` | `mark_reachability`, `compute_findings`, `summarise` | `models`, `outline` |
