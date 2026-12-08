@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -2076,8 +2077,523 @@ def e3(page, tally: Tally, base: str, url: str, theme: str, width: int, shots: P
     return taken
 
 
+# ---------------------------------------------------------------------------------------------
+# S17A: the same board drawn three ways (08 8.3, 8.7). The expected numbers come from the seeded
+# BoardView, read the way the board reads it (board_load over /mcp), never hard-coded.
+# ---------------------------------------------------------------------------------------------
+
+MAP_READY = """() => {
+    const nodes = [...document.querySelectorAll('.react-flow__node')];
+    return nodes.length > 0 && nodes.every(e => getComputedStyle(e).visibility !== 'hidden');
+}"""
+CANVAS_BACKGROUND = """() => {
+    for (let e = document.querySelector('.wg-mapcanvas'); e; e = e.parentElement) {
+        const c = getComputedStyle(e).backgroundColor;
+        if (c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c;
+    }
+    return 'rgb(255, 255, 255)';
+}"""
+MAP_EDGES = """() => [...document.querySelectorAll('.react-flow__edge')].map(g => {
+    const path = g.querySelector('path.react-flow__edge-path');
+    const style = getComputedStyle(path);
+    return {id: g.getAttribute('data-id'), label: g.getAttribute('aria-label'),
+            stroke: style.stroke, width: parseFloat(style.strokeWidth),
+            cls: path.getAttribute('class')};
+})"""
+MAP_NODES = """() => [...document.querySelectorAll('.wg-mapnode')].map(e => ({
+    kind: e.dataset.kind, text: e.textContent,
+    id: e.closest('.react-flow__node').getAttribute('data-id')}))"""
+NO_SIDEWAYS = (
+    "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+)
+# A sentence's reference marker sits inside the text, so it is left out of the paragraph's words.
+DOC_PARAGRAPHS = """() => Object.fromEntries([...document.querySelectorAll('.wg-document [data-wg-paragraph]')]
+    .map(e => {
+        const text = e.querySelector('.wg-docpara-text').cloneNode(true);
+        text.querySelectorAll('.wg-ref').forEach(r => r.remove());
+        return [e.dataset.wgParagraph, (text.textContent || '').replace(/\\s+/g, ' ').trim()];
+    }))"""
+# A control's size as the writer meets it. Inside the map's zoomable canvas the layout size counts: the canvas
+# scales it down, and zooming in scales it back. A sentence is inline text, which WCAG 2.5.8 exempts.
+SMALL_CONTROLS = """() => [...document.querySelectorAll(
+    'button, [role=tab], textarea, input, a[href]')]
+    .filter(e => !e.matches('.wg-ref, .react-flow__handle, .wg-sentence-hit'))
+    .map(e => {
+        const r = e.getBoundingClientRect();
+        const h = e.closest('.react-flow__viewport') ? e.offsetHeight : r.height;
+        return {e, w: r.width, h};
+    })
+    .filter(({w, h}) => w > 0 && h > 0 && h < 44)
+    .map(({e, w, h}) => `${e.tagName.toLowerCase()}.${e.className} "${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 24)}" ${Math.round(w)}x${Math.round(h)}`)
+    .slice(0, 8)"""
+MODE_STILL = {
+    "top bar": ".wg-topbar",
+    "primary button": "[data-wg-update]",
+    "draft header": "[data-wg-draft-head]",
+}
+# test_graph_sources.py: E1 numbers three quoted spans, so Document has three reference buttons.
+E1_REFERENCES = 3
+A2_TEXT = "The vendor's ledger fix ships on 9 January."
+POINT_B = "Cutting over on the original date would cost more than waiting."
+WCAG_GRAPHIC = 3.0  # graphical objects against their background (WCAG 1.4.11)
+CANNOT_CONNECT = "These two cannot be connected."
+
+
+def call_tool(base: str, name: str, args: dict) -> dict:
+    """A tool call over /mcp, as the board makes it: the structured result."""
+    request = urllib.request.Request(
+        f"{base}/mcp",
+        data=json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": name, "arguments": args},
+            }
+        ).encode(),
+        headers={
+            "content-type": "application/json",
+            "accept": "application/json, text/event-stream",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=20) as response:
+        body = json.load(response)
+    return body["result"]["structuredContent"]
+
+
+def seed_view(base: str, fixture: str) -> tuple[str, dict]:
+    session = post_json(f"{base}/dev/seed", {"fixture": fixture})["session_id"]
+    return session, call_tool(base, "board_load", {"session_id": session})
+
+
+def node_id(view: dict, text: str) -> str:
+    return next(n["id"] for n in view["graph"]["nodes"] if n["text"] == text)
+
+
+def supporters(view: dict, point: str) -> int:
+    nodes = {n["id"]: n for n in view["graph"]["nodes"]}
+    return sum(
+        1
+        for e in view["graph"]["edges"]
+        if e["relation"] == "supports"
+        and e["target"] == point
+        and nodes[e["source"]]["kind"] == "evidence"
+    )
+
+
+def rgba(colour: str) -> tuple[float, float, float, float]:
+    """A computed `rgb(...)`/`rgba(...)` colour as r, g, b and alpha (1 when it has none)."""
+    numbers = [float(x) for x in re.findall(r"[\d.]+", colour)]
+    if colour.strip() in ("none", "transparent") or len(numbers) < 3:
+        return (0.0, 0.0, 0.0, 0.0)
+    return (numbers[0], numbers[1], numbers[2], numbers[3] if len(numbers) > 3 else 1.0)
+
+
+def luminance(r: float, g: float, b: float) -> float:
+    linear = [
+        c / 255 / 12.92 if c / 255 <= 0.03928 else ((c / 255 + 0.055) / 1.055) ** 2.4
+        for c in (r, g, b)
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(foreground: str, background: str) -> float:
+    """WCAG contrast of a computed colour drawn over an opaque background; clear ink is 1:1."""
+    fr, fg, fb, alpha = rgba(foreground)
+    br, bg, bb, _ = rgba(background)
+    mixed = (
+        fr * alpha + br * (1 - alpha),
+        fg * alpha + bg * (1 - alpha),
+        fb * alpha + bb * (1 - alpha),
+    )
+    high, low = sorted((luminance(*mixed), luminance(br, bg, bb)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def open_mode(page, base: str, session: str, theme: str, mode: str) -> None:
+    page.goto(
+        f"{base}/dev/widget?theme={theme}&display=fullscreen&mode={mode}&session={session}"
+    )
+    page.wait_for_selector(
+        ".wg-mapnode" if mode == "map" else ".wg-docpara", timeout=10000
+    )
+    if mode == "map":
+        page.wait_for_function(MAP_READY, timeout=10000)
+
+
+def check_map_drawn(page, tally: Tally, view: dict, theme: str) -> list[dict]:
+    """One node per graph node and per source; every link drawn, labelled and readable."""
+    graph = view["graph"]
+    nodes = page.evaluate(MAP_NODES)
+    expected = len(graph["nodes"]) + len(graph["sources"])
+    tally.check(
+        len(nodes) == expected,
+        f"the map has {len(nodes)} nodes; the graph has {expected} nodes and sources",
+    )
+    quoted = sum(
+        1 for n in graph["nodes"] if n["kind"] == "evidence" and n.get("quote")
+    )
+    edges = page.evaluate(MAP_EDGES)
+    tally.check(
+        len(edges) == len(graph["edges"]) + quoted,
+        f"the map has {len(edges)} links; the graph has {len(graph['edges'])} and {quoted} quotes",
+    )
+    tally.check(
+        all(e["label"] for e in edges),
+        f"a link has no aria-label: {[e['id'] for e in edges if not e['label']]}",
+    )
+    background = page.evaluate(CANVAS_BACKGROUND)
+    for edge in edges:
+        ratio = contrast(edge["stroke"], background)
+        tally.check(
+            edge["width"] > 0 and ratio >= WCAG_GRAPHIC,
+            f"{theme}: link {edge['label']!r} is {edge['stroke']} on {background}, "
+            f"{ratio:.2f}:1 and {edge['width']}px wide; it needs {WCAG_GRAPHIC}:1",
+        )
+    box = page.locator(".wg-mapcanvas").bounding_box()
+    outside = page.evaluate(
+        """(box) => [...document.querySelectorAll('.wg-mapnode')]
+            .map(e => e.getBoundingClientRect())
+            .filter(r => r.left < box.x - 1 || r.right > box.x + box.width + 1
+                      || r.top < box.y - 1 || r.bottom > box.y + box.height + 1).length""",
+        box,
+    )
+    tally.check(outside == 0, f"{outside} nodes lie outside the map after Fit")
+    tally.check(
+        page.evaluate(NO_SIDEWAYS) <= 0, "the page scrolls sideways in Map mode"
+    )
+    return nodes
+
+
+def check_email_map(page, tally: Tally, view: dict, theme: str) -> None:
+    nodes = check_map_drawn(page, tally, view, theme)
+    kinds = [n["kind"] for n in nodes]
+    sources = view["graph"]["sources"]
+    tally.check(
+        kinds.count("source") == len(sources),
+        f"{kinds.count('source')} source nodes for {len(sources)} sources",
+    )
+    tally.check(
+        any("Cutover notes" in n["text"] for n in nodes if n["kind"] == "source"),
+        'no source node reads "Cutover notes"',
+    )
+    point_c = next(n for n in nodes if n["kind"] == "point" and P_C in n["text"])
+    tally.check(
+        "nothing yet" in point_c["text"],
+        f"point C's node does not read 'nothing yet': {point_c['text']!r}",
+    )
+    gaps = [n["text"] for n in nodes if n["kind"] == "gap"]
+    for label in ("cost of delay", "deadline"):
+        tally.check(any(label in g for g in gaps), f"no gap node reads {label!r}")
+
+
+def check_document(page, tally: Tally, view: dict, width: int) -> None:
+    text = view["draft"]["text"]
+    expected = {
+        p["id"]: re.sub(
+            r"\s+",
+            " ",
+            re.sub(
+                r"\[missing: ([^\]]+)\]", r"\1", text[p["char_start"] : p["char_end"]]
+            ),
+        ).strip()
+        for p in view["draft"]["paragraphs"]
+    }
+    found = page.evaluate(DOC_PARAGRAPHS)
+    tally.check(
+        len(expected) >= 5 and found == expected,
+        f"Document's paragraphs differ from the draft: {found} against {expected}",
+    )
+    sources = page.locator(".wg-sourcelist")
+    tally.check(sources.count() == 1, "Document has no Sources list")
+    tally.check(
+        "Cutover notes" in (sources.text_content() or ""),
+        'the Sources list does not say "Cutover notes"',
+    )
+    refs = page.locator(".wg-ref").count()
+    listed = page.locator(".wg-sourcelist-open").count()
+    tally.check(
+        refs == E1_REFERENCES and listed == E1_REFERENCES,
+        f"{refs} reference buttons and {listed} listed quotes; test_graph_sources.py counts "
+        f"{E1_REFERENCES}",
+    )
+    # What each paragraph rests on is shown under that paragraph only: every piece of support and every
+    # missing detail once, and no receipt carrying another paragraph's.
+    nodes = view["graph"]["nodes"]
+    evidence = sum(1 for n in nodes if n["kind"] == "evidence")
+    gaps = sum(1 for n in nodes if n["kind"] == "gap")
+    chips = page.locator(".wg-document .wg-chip").count()
+    tally.check(
+        chips == evidence,
+        f"Document draws {chips} support chips for {evidence} pieces of support",
+    )
+    sockets = page.locator(".wg-document [data-wg-gap]").count()
+    tally.check(sockets == gaps, f"Document draws {sockets} missing details for {gaps}")
+    tally.check(
+        page.locator(".wg-document .wg-receipt .wg-receipt").count() == 0,
+        "a receipt strip holds another paragraph's receipts",
+    )
+    tally.check(
+        page.evaluate(NO_SIDEWAYS) <= 0, f"Document scrolls sideways at {width}"
+    )
+    tab = page.locator('[role="tab"][aria-selected="true"]').text_content()
+    tally.check(tab == "Document", f"the selected mode tab reads {tab!r}")
+
+
+def mode_boxes(page) -> dict:
+    """The frame's blocks that must not move between modes; a block a mode does not draw is None."""
+    boxes = {}
+    for name, selector in MODE_STILL.items():
+        found = page.locator(selector)
+        boxes[name] = found.first.bounding_box() if found.count() else None
+    return boxes
+
+
+def handle_centre(page, node: str, side: str) -> tuple[float, float]:
+    box = page.locator(
+        f'.react-flow__node[data-id="{node}"] .react-flow__handle[data-handleid="{side}"]'
+    ).bounding_box()
+    return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+
+def node_centre(page, node: str) -> tuple[float, float]:
+    box = page.locator(f'.react-flow__node[data-id="{node}"]').bounding_box()
+    return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+
+def drag_link(page, source: str, target: str) -> None:
+    """Press on a handle of `source`, move to the middle of `target` and let go."""
+    page.mouse.move(*node_centre(page, source))
+    start = handle_centre(page, source, "r")
+    page.mouse.move(*start)
+    page.mouse.down()
+    end = node_centre(page, target)
+    steps = 12
+    for i in range(1, steps + 1):
+        page.mouse.move(
+            start[0] + (end[0] - start[0]) * i / steps,
+            start[1] + (end[1] - start[1]) * i / steps,
+        )
+    page.mouse.up()
+
+
+def marks_of(page, node: str) -> str:
+    marks = page.locator(f'.react-flow__node[data-id="{node}"] .wg-mapnode-marks')
+    return (marks.text_content() or "") if marks.count() else ""
+
+
+def modes_run(browser, base: str, shots: Path, tally: Tally) -> list[Path]:
+    """Connect and disconnect on the map, what carries across a switch, stillness, and reload."""
+    taken: list[Path] = []
+    session, view = seed_view(base, FIXTURE)
+    a2, point_b = node_id(view, A2_TEXT), node_id(view, POINT_B)
+    main_point = next(
+        n["id"] for n in view["graph"]["nodes"] if n["kind"] == "main_point"
+    )
+    context, page, problems = new_page(browser, 1280, 800)
+    tally.tag = "modes run"
+
+    # Board first: a picked point is the picked node in Map too, and nothing in the frame moves.
+    page.goto(
+        f"{base}/dev/widget?theme=light&display=fullscreen&mode=board&session={session}"
+    )
+    page.wait_for_selector("[data-wg-point]", timeout=10000)
+    tally.check(
+        page.locator('[role="tab"][aria-selected="true"]').text_content() == "Board",
+        "the board did not open in Board mode when asked",
+    )
+    page.locator(f'[data-wg-point="{point_b}"]').click(position={"x": 8, "y": 8})
+    tally.settles(
+        page,
+        f"document.querySelector('[data-wg-point=\"{point_b}\"]').dataset.traced === 'true'",
+        "a click on point B's row traces it on the board",
+    )
+    board = mode_boxes(page)
+    page.get_by_role("tab", name="Map").click()
+    page.wait_for_selector(".wg-mapnode", timeout=10000)
+    page.wait_for_function(MAP_READY, timeout=10000)
+    tally.check(
+        mode_boxes(page) == board,
+        f"the top bar, the primary button or the draft header moved from Board to Map: "
+        f"{board} then {mode_boxes(page)}",
+    )
+    tally.check(
+        page.locator(f'.react-flow__node.selected[data-id="{point_b}"]').count() == 1,
+        "the node picked in Board is not the selected node in Map",
+    )
+    tally.check(
+        POINT_B in (page.locator(".wg-mapdetail").text_content() or ""),
+        "the detail strip does not hold the picked node's whole text",
+    )
+
+    # Connect: A2's handle onto point B adds one piece of support; Disconnect takes it away.
+    before_ui, before_server = marks_of(page, point_b), supporters(view, point_b)
+    drag_link(page, a2, point_b)
+    ok = tally.settles(
+        page,
+        f"(document.querySelector('.react-flow__node[data-id=\"{point_b}\"] .wg-mapnode-marks')"
+        f"?.textContent ?? '') !== {json.dumps(before_ui)}",
+        "dragging A2's handle onto point B changes B's marks",
+    )
+    after = call_tool(base, "board_load", {"session_id": session})
+    tally.check(
+        supporters(after, point_b) == before_server + 1,
+        f"B's support went from {before_server} to {supporters(after, point_b)}, not up by one",
+    )
+    tally.check(
+        "2 pieces" in marks_of(page, point_b) if ok else False,
+        f"B's marks read {marks_of(page, point_b)!r}, not two pieces",
+    )
+    link = next(
+        (
+            e["id"]
+            for e in after["graph"]["edges"]
+            if (e["source"], e["relation"], e["target"]) == (a2, "supports", point_b)
+        ),
+        None,
+    )
+    tally.check(link is not None, "no supports link from A2 to point B on the server")
+    page.screenshot(path=str(shots / "s17a-map-connected-light-1280.png"))
+    taken.append(shots / "s17a-map-connected-light-1280.png")
+    if link is not None:
+        page.locator(
+            f'.react-flow__edge[data-id="{link}"] .react-flow__edge-interaction'
+        ).click(force=True)
+        tally.check(
+            "Link selected" in (page.locator(".wg-mapdetail").text_content() or ""),
+            "clicking the link did not select it",
+        )
+        page.get_by_role("button", name="Disconnect").click()
+        tally.settles(
+            page,
+            f"(document.querySelector('.react-flow__node[data-id=\"{point_b}\"] .wg-mapnode-marks')"
+            f"?.textContent ?? '') === {json.dumps(before_ui)}",
+            "Disconnect puts B's marks back",
+        )
+        back = call_tool(base, "board_load", {"session_id": session})
+        tally.check(
+            supporters(back, point_b) == before_server,
+            f"B's support is {supporters(back, point_b)} after Disconnect, not {before_server}",
+        )
+
+    # A pair that cannot be linked is refused with the notice, and nothing is drawn.
+    links = page.locator(".react-flow__edge").count()
+    drag_link(page, a2, main_point)
+    tally.settles(
+        page,
+        f"document.body.textContent.includes({json.dumps(CANNOT_CONNECT)})",
+        "linking support to the main point is refused with the notice",
+    )
+    tally.check(
+        page.locator(".react-flow__edge").count() == links,
+        "a link was drawn for a pair that cannot be connected",
+    )
+
+    # Document keeps the top bar and the primary button; Map and Board keep the draft header too.
+    page.get_by_role("tab", name="Document").click()
+    page.wait_for_selector(".wg-docpara", timeout=10000)
+    document = mode_boxes(page)
+    for name in ("top bar", "primary button"):
+        tally.check(
+            document[name] == board[name],
+            f"the {name} moved in Document: {board[name]} then {document[name]}",
+        )
+
+    # The mode last used is what the board opens in, and the `mode` argument wins over it.
+    page.goto(f"{base}/dev/widget?theme=light&display=fullscreen&session={session}")
+    page.wait_for_selector(".wg-docpara", timeout=10000)
+    tally.check(
+        page.locator('[role="tab"][aria-selected="true"]').text_content() == "Document",
+        "a reload did not keep the saved mode",
+    )
+    page.goto(
+        f"{base}/dev/widget?theme=light&display=fullscreen&mode=board&session={session}"
+    )
+    page.wait_for_selector("[data-wg-point]", timeout=10000)
+    tally.check(
+        page.locator('[role="tab"][aria-selected="true"]').text_content() == "Board",
+        "the mode argument did not win over the saved mode",
+    )
+
+    context.close()
+    for problem in problems:
+        tally.check(False, problem)
+    return taken
+
+
+def check_modes(browser, base: str, shots: Path) -> tuple[list[str], int, list[Path]]:
+    tally = Tally("modes")
+    taken: list[Path] = []
+
+    def shot(page, name: str) -> None:
+        path = shots / name
+        page.screenshot(path=str(path), full_page=False)
+        taken.append(path)
+
+    # The email in Map and Document at 1280 by 800; Document and Map at 390 by 800.
+    for mode, theme, width in (
+        ("map", "light", 1280),
+        ("map", "dark", 1280),
+        ("document", "light", 1280),
+        ("document", "dark", 1280),
+        ("document", "light", 390),
+        ("map", "light", 390),
+    ):
+        session, view = seed_view(base, FIXTURE)
+        context, page, problems = new_page(browser, width, 800)
+        tally.tag = f"{mode} {theme} {width}"
+        open_mode(page, base, session, theme, mode)
+        if mode == "map":
+            check_email_map(page, tally, view, theme)
+            if width < 860:
+                tally.check(
+                    page.locator(".wg-switch").is_visible(),
+                    "the Structure and Draft switch is not shown at narrow width in Map mode",
+                )
+        else:
+            check_document(page, tally, view, width)
+        small = page.evaluate(SMALL_CONTROLS)
+        tally.check(not small, f"controls under 44px high: {small}")
+        shot(page, f"s17a-{mode}-email-{theme}-{width}.png")
+        context.close()
+        for problem in problems:
+            tally.check(False, problem)
+
+    # The cover letter's map: R3 has no point yet, and each answered requirement has one link.
+    session, view = seed_view(base, LETTER)
+    context, page, problems = new_page(browser, 1280, 800)
+    tally.tag = "map letter light 1280"
+    open_mode(page, base, session, "light", "map")
+    nodes = check_map_drawn(page, tally, view, "light")
+    r3 = next(n for n in nodes if n["kind"] == "requirement" and LETTER_R3 in n["text"])
+    tally.check(
+        NO_POINT in r3["text"], f"R3's node does not read {NO_POINT!r}: {r3['text']!r}"
+    )
+    answered = {
+        e["target"] for e in view["graph"]["edges"] if e["relation"] == "addresses"
+    }
+    drawn = page.locator("g.react-flow__edge:has(path.wg-edge-addresses)").count()
+    tally.check(
+        drawn == len(answered) == 2,
+        f"{drawn} answers links for {len(answered)} answered requirements; expected 2 and 2",
+    )
+    shot(page, "s17a-map-letter-light-1280.png")
+    context.close()
+    for problem in problems:
+        tally.check(False, problem)
+
+    taken += modes_run(browser, base, shots, tally)
+    return tally.failures, tally.checks, taken
+
+
 def main() -> int:
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--only",
+        choices=["modes"],
+        help="run one group of checks and leave the rest; the full run is the default",
+    )
+    only = parser.parse_args().only
     from playwright.sync_api import sync_playwright
 
     shots = ROOT / ".data/screenshots"
@@ -2105,11 +2621,19 @@ def main() -> int:
             session = post_json(f"{base}/dev/seed", {"fixture": FIXTURE})["session_id"]
             failures: list[str] = []
             total = 0
-            screenshots: list[Path] = [
-                shots / f"s12-inline-{theme}-{width}.png" for theme, width in RUNS
-            ]
+            screenshots: list[Path] = (
+                []
+                if only
+                else [
+                    shots / f"s12-inline-{theme}-{width}.png" for theme, width in RUNS
+                ]
+            )
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch()
+                if only == "modes":
+                    found, count, taken = check_modes(browser, base, shots)
+                    browser.close()
+                    return finish(found, count, taken, shots)
                 for theme, width in RUNS:
                     found, count = check_theme(
                         browser, base, session, theme, width, shots
@@ -2134,6 +2658,10 @@ def main() -> int:
                 failures += found
                 total += count
                 screenshots += taken
+                found, count, taken = check_modes(browser, base, shots)
+                failures += found
+                total += count
+                screenshots += taken
                 browser.close()
         except Exception as error:  # noqa: BLE001 - report any setup failure with the server's stderr
             stderr = (
@@ -2141,6 +2669,7 @@ def main() -> int:
                 if server.poll() is not None and server.stderr
                 else ""
             )
+            traceback.print_exc()
             print(f"check-widget: could not run: {error}\n{stderr}", file=sys.stderr)
             return 2
         finally:
@@ -2151,6 +2680,12 @@ def main() -> int:
                 server.kill()
                 server.wait()
 
+    return finish(failures, total, screenshots, shots)
+
+
+def finish(
+    failures: list[str], total: int, screenshots: list[Path], shots: Path
+) -> int:
     if failures:
         print(f"check-widget FAILED: {len(failures)} of {total} checks")
         for line in failures:

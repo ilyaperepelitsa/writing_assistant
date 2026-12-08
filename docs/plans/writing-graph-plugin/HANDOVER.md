@@ -30,6 +30,7 @@ plan error with its fix, and what S19 needs from the owner.
 | S15 | 43c307b (pushed) | `pt services/assistant-api/tests/test_mcp_server.py -q`, then the full suite, `ruff check`, `export_contracts.py --check`, `npm run verify:plugin` (exit 0) | red first: 15 of 30 tests in `test_mcp_server.py` failed on the missing eight tools and the thirteen-tool listing. Then 30 passed there (13 new or rewritten for the other eight tools); full suite 284 passed, 0 skipped; ruff clean on `assistant_api`, `tests` and `writing_graph_mcp`; contracts exit 0. `verify:plugin`: vitest 11 files, 154 tests; `board.html` 718754 bytes (701.9 KiB); contrast 32 pairs OK; server and graph tests 266 passed with the board required; check-widget 302 checks, 26 screenshots. `tools/list` has exactly thirteen tools with the 4.4 hints and meta. `add_to_writing_graph` and `change_writing_graph` share one `apply` and differ in their schema unions (`AddChange`, `EditChange`; `confirm` is in neither) and annotations. Over the wire: E2, history compare from 1 (one paragraph rewritten), restore of 1 (draft equals E1), naming; an invented quote gives `quote_not_found` and an unconfirmed node; `submit_draft` takes a clean paragraph as `writer == "host"`, rejects a paragraph that adds "12" with `number_not_backed` and leaves the stored text, revision and history unchanged, takes the good paragraph and refuses an up-to-date one. A submit that takes nothing saves nothing; one that takes something is a history entry with cause `draft` and channel `model` (the first assertion on that entry failed against `server`, so `_save_draft` now takes the channel). `instructions.py` gains the send-once-then-`update_draft` line (15 lines, the limit). |
 | S16 | 39d3f5d (pushed) | `pt services/assistant-api/tests/test_graph_demo.py -q`, then the full suite, `ruff check`, `export_contracts.py --check`, `npm run verify:plugin` (exit 0) | red first: the C tests failed on the missing fixture; the selectors, actions and reducer tests failed on the missing `lane`, `moveUnderTargets`, `addPoint(raw, requirementId)` and `requirement` action. Then `test_graph_demo.py` 12 passed (7 asked for); full suite 293 passed, 0 skipped; ruff clean, touched files formatted; contracts exit 0. `verify:plugin`: vitest 11 files, 169 tests; `board.html` 726901 bytes (709.9 KiB, up 8 KiB from S15); contrast 32 pairs OK; server and graph tests 275 passed with the board required; check-widget 452 checks, 36 screenshots, text asserted with `text_content()`, no console error, failed request, sideways scroll or control under 44 px. Service, 6.4 to the letter: C1 draft is 604 characters, 99 words, B4 "I led a team of 6 engineers." unconfirmed and in no paragraph; C2 `add_point` with the C sentence addressing R3 makes it `claimed`, "Move under…" B3 under C makes R3 "Answered in paragraph 4", removing B4 and updating leaves paragraph 4 equal to "I already mentor the engineers around me. I mentored 4 junior engineers, and two were promoted to mid-level." and paragraph A is not out of date after step 1; C3 a long B1 gives `sentence_out_of_range`. The trace of a sentence now carries the requirements it answers with the job-posting quote (plan error 21). Board, at 1280 by 800 light and dark, 1000 and 390: three requirement chips with a mark labelled Answered, Answered, Not answered yet; R3's socket reads "No point answers this yet." with "Add a point"; one "Suggested by ChatGPT" socket holds the B4 sentence with Confirm and Remove; "99 words, 1 under" in the draft header and neither B4 nor the suggestion in the draft pane; the email board has no lane and does not move. The loop: press a requirement chip (`aria-pressed`, the points that answer it get `data-answers`), add the C point (R3 reads "Its point has no support yet"), "Move under…" on B3 (R3 reads "Answered in paragraph 4"), Remove twice on the suggestion (button, then confirm), Update draft (paragraph 4 equals the C2 string; the button reads "Up to date"); the top bar, the primary button, the draft header and both panes do not move by a pixel; a click on paragraph 4's first sentence opens the trace with "What the job asks for", "Job posting" and the quoted words marked. Screenshots opened and looked at: letter at light 1280 (taller than the screen so the whole board is in the picture), dark 1280, light 1000, light 390, picked, answered and trace at light and dark 1280. Found by the check: the board pane scrolled sideways at 1280 (plan error 22). Found by looking: the opening shot cut off R3 and the suggestion below the fold, so it is now 1700 px tall; the trace shot showed the wrong part of the drawer, so it scrolls the requirement block into view. Deviations: at 390 the label "Answers:" sits on a line above the requirement, not on its line (the plan says one line); `SuggestionSocket` is the suggestion variant of `EvidenceChip`, not its own file. Open, none blocks S17A: the toast overlaps the bottom of the drawer; the disabled primary button is pale; the chip editor's focus ring is crowded; the Sources button reads pressed while the drawer is open; the unconnected tray, the invalid-quote chip state, click-to-edit title and a browser check of sub-points are still deferred; text-only edits are optimistic. First contact in ChatGPT not yet tried (no tunnel). |
 | S17 | 132c14b (draft header) and 5d2754d (the rest), pushed | `npm run verify:plugin` (exit 0): widget `tsc --noEmit`; vitest 15 files, 250 tests (plus `packages/ui-core`, 1 file, 3 tests); `build:widget`; `scripts/check-contrast.py`; `WRITING_GRAPH_REQUIRE_BOARD=1` pytest on `test_graph_*.py` and `test_mcp_server.py`; `scripts/check-widget.py` | red first: `actions.test.ts` failed on a Style sheet reopened after Reset while its press was still on the way (fixed with `pendingStyle`); `style.test.ts` and `styling.test.ts` failed on the missing modules; `selectors.test.ts` and `reducer.test.ts` on the missing reverse-trace fields. Then widget 250 passed; full server suite 293 passed, 0 skipped (no file under `services/` changed since that run); the verify chain's server and graph subset 275 passed; contrast 32 pairs OK; ruff clean; `export_contracts.py --check` exit 0. `board.html` 766083 bytes (748.1 KiB, up 39 KiB from S16); the budget is now 881000, 15% above that size (it was the provisional 1500000), and S17A sets it again. check-widget: 1222 checks, 82 screenshots, exit 0, text asserted with `text_content()`, no console error, failed request, sideways scroll or control under 44 px. E3 to the letter (06 6.3): C reads "Support cannot cover a 14 January cutover."; the selection of chars 333 to 388 of Cutover notes (11 words) becomes a chip "From Cutover notes" under C and the server resolves it to `chars:333-388`; the deadline answer "I need your answer by Friday 18 December so we can rebook the vendor." gives "81 words, 105 after update" (after A1 is reworded first, per E2); Update draft gives the toast "Draft updated. 2 paragraphs rewritten, 3 unchanged."; the Style sheet 80 to 140 to 60 to 100 gives "105 words, 5 over". Screenshots opened and looked at, all 46 `s17-*` files (light and dark at 1280, light at 1000 and 390 where taken): e3-planned, e3-done, quote-selected, quote, style-sheet, length, tray, role, help, chip-trace, changes, over, letter-long. Marks drawn, thread colours matching across the panes, nothing clipped, dark theme legible, no layout jump. Found by looking: the first quote shots showed the state after the quote, not the selection and its bar, so `s17-quote-selected-*` is taken first, with the selection scrolled into the middle of the drawer (it sat on the bottom edge at 800 px) and asserted inside the screen. Found by the check: popovers on a narrow pane hung past the right edge and `scrollIntoView` moved the board pane 90 px sideways at 390; the Greeting input was 36 px; both are fixed (see S17 notes). Deviation from the plan's wording, no error: the plan's `Popover` scroll became a measured translate plus a vertical scroll. Open, none blocks S17A: see the S17 notes. First contact in ChatGPT not yet tried (no tunnel). |
+| S17A | (hash in the S17B row) | `npx vitest run` in `apps/chatgpt-widget`; `npx tsc --noEmit`; `npm run verify:plugin` (exit 0, counts below); `python3 scripts/check-widget.py --only modes` (140 checks, 8 screenshots) | red first: `mapLayout.test.ts` (a point's link to the main point had no thread; the source-to-quote gap), `mapSelectors.test.ts`, `reducer.test.ts` and `actions.test.ts` for the mode, `pickNode` and the connect/disconnect normalisation, `dev.test.ts` for `mode=`; the browser checks were run and failed before each fix below. Counts of the verify run: widget `tsc` clean; vitest 17 files, 320 tests; contrast 32 pairs OK; graph and server subset 275 passed; `check-widget` OK, 1362 checks, 90 screenshots (1222 and 82 before S17A). `board.html` **766,083 bytes before, 1,063,297 after** (1038.4 KiB); budget reset to 1,222,000 (15% above) |
 
 ## S17 notes
 
@@ -92,6 +93,51 @@ What S17 settled that the plan left open, and what it left alone.
 **Still deferred**: the invalid-quote chip state, click-to-edit title, a browser test of sub-points, the
 version-conflict banner's dismiss action, and text-only optimistic edits. First contact in ChatGPT is
 untried until the S18 tunnel.
+
+## S17A notes
+
+What S17A settled that the plan left open, and what the check run found.
+
+**Modes**
+- One `BoardView`, three renderings. `ViewState = {mode, mapPositions}`; the mode comes from `open_writing_graph`'s
+  `mode` argument (the dev page's `mode=` stands in), then the saved view state, then Board. `ui.node` (set by
+  `actions.pickNode`) is the picked node in every mode, so a pick, an open trace and a pending edit carry across a
+  switch; the check compares the frame boxes before and after.
+- Map: up to seven columns (0 to 6), drawn by `layoutMap` (a pure function of structure; editing text never moves a
+  node). A source and its quotes are `QUOTE_GAP` (136 px) apart, other columns `COL_GAP` (56 px), so the quote's
+  first four words are readable on its link. Nodes are 240 px wide with three lines; the whole text, the editor,
+  the remove confirmation and "Disconnect" live in the strip under the map.
+- Connecting: four source handles per node (`ConnectionMode.Loose`), but only evidence, points and requirements
+  can start a link (`isConnectableStart`). Pairs the rules refuse show "These two cannot be connected." and change
+  nothing. Connect and disconnect go through the same actions as the board.
+- Document: one column of about 68ch; each sentence is a button (`wg-text`), `[n]` references open the trace, and a
+  `ReceiptStrip` sits under its own paragraph only. Below 860 px Board and Map use the Structure/Draft switch.
+- Fit shows the whole map (`FIT = {padding: "4%", minZoom: 0.2}`), the toolbar is a row above the canvas so it never
+  covers a node. At 390 px the fitted map is about a quarter size: it is an overview, and a pick reads in the strip.
+
+**Library facts found in the browser** (xyflow 13.0.3)
+- A numeric `fitViewOptions.padding` is not a ratio: `0.04` left no margin at all (probed in the browser). The string
+  `"4%"` leaves 30 px at 1280 and 15 px at 390.
+- A link drop connects only on a handle or within `connectionRadius` (20 px) of one; a drop on the card's centre did
+  nothing. Fix: a card-sized `body` handle (`isConnectableStart={false}`) that is `pointer-events: none` except
+  while `.wg-mapcanvas[data-connecting]` (set from `onConnectStart` and `onConnectEnd`). xyflow's
+  `base.css` gives a handle `pointer-events: all` once it is a `connectionindicator`, so the app's CSS keeps the
+  card-sized one off until a drag starts.
+- `@xyflow/react/dist/base.css` is wrapped in `@layer xyflow`, so the app's unlayered CSS wins; only `base.css` is used.
+
+**Check-widget changes**
+- `--only modes` runs just the mode checks (140 checks, 8 screenshots). The full run includes them.
+- The contrast check is alpha-aware (`contrast()` composites a colour with alpha over its background); each link's
+  stroke must be 3:1 against the canvas and more than 0 px wide.
+- Controls inside the zoomable canvas are measured by layout size (`offsetHeight`), not their scaled box: a 44 px
+  target at zoom 0.5 draws 22 px. `.wg-ref` (an in-text reference) and sentences are exempt from 44 px as in-text
+  targets (WCAG 2.5.8); the receipt strip's sentence buttons are now the full 44 px (the 32 px override is gone).
+- Document checks: each support chip and each missing detail is drawn exactly once, and no receipt holds another
+  paragraph's receipts.
+
+**Seen in the screenshots, not fixed**
+- Map text is small at Fit (zoom about 0.5 at 1280, 0.25 at 390); the strip and the zoom buttons carry the reading.
+- The disabled primary button is grey ("Up to date"), as noted for S17.
 
 ## Plan errors and fixes
 
@@ -243,3 +289,12 @@ Each fix is in the same commit as the step that found it.
     column clipped by the draft pane and the pane scrolling sideways. Fix: for a graph with requirements the fold applies
     below 1500 px (`@container (max-width: 1499px)` on `.wg-spine[data-lane]`); a graph without requirements keeps 1180.
     05 now says so. Found in S16.
+23. **The thread colour of a link into the main point is undefined (08 8.3).** 8.3 draws a `supports` edge "in the thread
+    colour", but a thread belongs to a point and the main point has none, so the point-to-main-point links were drawn
+    with `threadColour(null)`, which is `"transparent"`: the first browser run saw the map without them. Fix: such a
+    link takes its source point's own thread (`mapLayout.ts`, red first in `mapLayout.test.ts`), with a neutral CSS
+    fallback and a guard in `MapEdge.tsx`; the check now asserts every link is at least 3:1 against the canvas. 08 now says so.
+    Found in S17A.
+24. **Quote labels need a wider gap than the columns (08 8.3).** 8.3 sets one column gap, and a quote link's label (the
+    first four words) is wider than 56 px, so it ran behind the cards. Fix: `QUOTE_GAP` of 136 px between a source and its
+    quotes only (`mapLayout.test.ts`). Found in S17A.

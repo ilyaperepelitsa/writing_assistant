@@ -14,14 +14,26 @@ type Props = {
   /** Marks the primary text of a row, so arrow keys can move between rows. */
   rowText?: boolean;
   onSave: (raw: string) => void;
+  /** Open as a field at once (the map opens it on a double click); `onClose` tells it was left. */
+  startEditing?: boolean;
+  onClose?: () => void;
 };
 
 // Text that turns into an auto-growing field on click. Enter saves, Escape cancels, leaving the
 // field saves (5.7). Words the server did not take come back here, so they can be fixed.
-export function InlineEditor({ id, text, label, saving = false, rowText = false, onSave }: Props) {
+export function InlineEditor({
+  id,
+  text,
+  label,
+  saving = false,
+  rowText = false,
+  onSave,
+  startEditing = false,
+  onClose,
+}: Props) {
   const { ui, remember } = useBoard();
   const kept = ui.unsent.find((entry) => entry.id === id);
-  const [editing, setEditing] = useState(kept !== undefined);
+  const [editing, setEditing] = useState(kept !== undefined || startEditing);
   const [value, setValue] = useState(kept?.text ?? text);
   const field = useRef<HTMLTextAreaElement>(null);
   const settled = useRef(false);
@@ -56,6 +68,7 @@ export function InlineEditor({ id, text, label, saving = false, rowText = false,
     setEditing(false);
     remember(id);
     if (save) onSave(value);
+    onClose?.();
   };
 
   return (

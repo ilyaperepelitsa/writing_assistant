@@ -1,0 +1,225 @@
+/* The document (08 §8.3): the draft as one centred column, the way it will be read. The prose is
+   what the writer sends; under each paragraph, in quieter type, is what it rests on. Every line that
+   can appear has its room reserved, so nothing moves when a paragraph goes out of date. */
+
+.wg-panes[data-mode="document"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.wg-pane-document {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.wg-shell[data-mode="document"] .wg-switch {
+  display: none;
+}
+
+.wg-document {
+  box-sizing: content-box;
+  max-width: 68ch;
+  margin: 0 auto;
+  padding: var(--wg-space-5) var(--wg-space-4) var(--wg-space-6);
+}
+
+.wg-document .wg-empty {
+  padding-inline: 0;
+}
+
+/* A paragraph: prose, then a line for what it can say about itself, then its receipts. */
+
+.wg-docpara {
+  margin: 0 0 var(--wg-space-5);
+}
+
+.wg-docpara-text {
+  margin: 0;
+  font-size: var(--wg-text-lg);
+  line-height: var(--wg-lh-lg);
+  white-space: pre-wrap;
+}
+
+.wg-docpara[data-state="out_of_date"] .wg-docpara-text {
+  color: var(--wg-ink-2);
+}
+
+.wg-docpara[data-new] .wg-docpara-text {
+  color: var(--wg-ink-2);
+  font-style: italic;
+}
+
+.wg-docpara-note {
+  display: flex;
+  gap: var(--wg-space-2);
+  align-items: center;
+  min-height: var(--wg-lh-xs);
+  margin: var(--wg-space-1) 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+/* The small [n] after a sentence a quote backs. A button inside a line of text is exempt from the
+   44 px minimum (WCAG 2.5.8), as the sentences are; its hit area is taller than the figures. */
+.wg-ref {
+  padding: 2px 1px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wg-ref:hover {
+  background: var(--wg-surface-1);
+  color: var(--wg-ink);
+}
+
+.wg-ref sup {
+  font-size: var(--wg-text-xs);
+  line-height: 0;
+}
+
+/* The receipts: the thread's rule, the point's words, what backs it, what is missing. */
+
+.wg-receipt {
+  display: grid;
+  gap: var(--wg-space-1);
+  padding-left: var(--wg-space-3);
+  border-left: var(--wg-rail) solid var(--wg-row-colour, var(--wg-rule-strong));
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+}
+
+.wg-receipt .wg-text {
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+  line-height: var(--wg-lh-sm);
+}
+
+.wg-receipt .wg-text:hover {
+  color: var(--wg-ink);
+}
+
+.wg-receipt-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wg-space-2);
+}
+
+.wg-receipt-items > .wg-chip,
+.wg-receipt-items > .wg-socket {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.wg-receipt-items > .wg-receipt {
+  flex: 1 1 100%;
+}
+
+/* What the posting asks for, above the first paragraph of a letter. */
+
+.wg-checklist {
+  margin: 0 0 var(--wg-space-5);
+  padding: var(--wg-space-3) var(--wg-space-4);
+  border: 1px solid var(--wg-rule);
+  border-radius: var(--wg-radius-chip);
+  background: var(--wg-surface-1);
+}
+
+.wg-checklist-title,
+.wg-sourcelist-title {
+  margin: 0 0 var(--wg-space-2);
+  font-size: var(--wg-text-sm);
+  line-height: var(--wg-lh-sm);
+  font-weight: var(--wg-weight-title);
+}
+
+.wg-checklist-items,
+.wg-sourcelist-items {
+  display: grid;
+  gap: var(--wg-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wg-checklist-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--wg-space-2);
+  font-size: var(--wg-text-sm);
+  line-height: var(--wg-lh-sm);
+}
+
+.wg-checklist-item .wg-req-mark {
+  grid-row: 1 / span 2;
+}
+
+.wg-checklist-line {
+  grid-column: 2;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+/* The quotes the draft rests on, numbered as the [n] after the sentences are. */
+
+.wg-sourcelist {
+  margin-top: var(--wg-space-6);
+  padding-top: var(--wg-space-3);
+  border-top: 1px solid var(--wg-rule-strong);
+}
+
+.wg-sourcelist-open {
+  display: grid;
+  grid-template-columns: 2.5em minmax(0, 1fr);
+  column-gap: var(--wg-space-2);
+  width: 100%;
+  min-height: var(--wg-target);
+  padding: var(--wg-space-2);
+  border: 0;
+  border-radius: var(--wg-radius-chip);
+  background: transparent;
+  font-size: var(--wg-text-sm);
+  line-height: var(--wg-lh-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wg-sourcelist-open:hover {
+  background: var(--wg-surface-1);
+}
+
+.wg-sourcelist-number {
+  grid-row: 1 / span 2;
+  color: var(--wg-ink-2);
+}
+
+.wg-sourcelist-text {
+  overflow-wrap: anywhere;
+}
+
+.wg-sourcelist-from {
+  grid-column: 2;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+@container (max-width: 859px) {
+  .wg-pane-document {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .wg-panes[data-drawer] .wg-pane-document {
+    padding-bottom: 60vh;
+  }
+
+  .wg-document {
+    padding-inline: var(--wg-space-3);
+  }
+}

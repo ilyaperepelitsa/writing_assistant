@@ -30,6 +30,8 @@ function setup(callTool: Bridge["callTool"], extra: Partial<Bridge> = {}, view: 
     callTool,
     setDisplayMode: async (mode) => mode,
     copy: async () => true,
+    loadViewState: () => null,
+    saveViewState: () => {},
     ...extra,
   };
   const actions = createActions(bridge, (a) => dispatched.push(a), () => SUMMARY, () => view);
@@ -557,5 +559,118 @@ describe("trace the other way (5.8)", () => {
     const { actions, dispatched } = setup(vi.fn(), {}, WRITTEN);
     expect(actions.traceNode("M1")).toBe(false);
     expect(dispatched).toEqual([]);
+  });
+});
+
+describe("the map's actions (8.3)", () => {
+  const BOARD = email as unknown as BoardView;
+  const edit = (callTool: Bridge["callTool"]) => setup(callTool, {}, BOARD);
+
+  it("switching mode, dragging a node and tidying only tell the reducer", () => {
+    const callTool = vi.fn() as unknown as Bridge["callTool"];
+    const { actions, dispatched } = edit(callTool);
+    actions.setMode("map");
+    actions.moveNode("pt_ed0ce401cb56", { x: 3, y: 4 });
+    actions.tidy();
+    expect(dispatched).toEqual([
+      { type: "mode", mode: "map" },
+      { type: "mapPosition", id: "pt_ed0ce401cb56", at: { x: 3, y: 4 } },
+      { type: "tidy" },
+    ]);
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("picking a node on the map selects any node, even one the draft does not write", () => {
+    const callTool = vi.fn() as unknown as Bridge["callTool"];
+    const { actions, dispatched } = edit(callTool);
+    actions.pickNode("gap_80a79cfa0e26");
+    actions.pickNode(null);
+    expect(dispatched).toEqual([
+      { type: "node", id: "gap_80a79cfa0e26" },
+      { type: "node", id: null },
+    ]);
+  });
+
+  it("connects support to a point as `supports`, whichever end the writer dragged from", async () => {
+    const callTool = vi.fn(async () => BOARD) as unknown as Bridge["callTool"];
+    const { actions } = edit(callTool);
+    await actions.connect("ev_bdb0a361d7d5", "pt_ed0ce401cb56");
+    await actions.connect("pt_ed0ce401cb56", "ev_bdb0a361d7d5");
+    const change = { op: "connect", source: "ev_bdb0a361d7d5", target: "pt_ed0ce401cb56", relation: "supports" };
+    expect(callTool).toHaveBeenNthCalledWith(1, "board_edit", {
+      session_id: BOARD.session_id,
+      expected_version: BOARD.version,
+      changes: [change],
+    });
+    // The second drag ran the other way and sends the same change.
+    expect(callTool).toHaveBeenNthCalledWith(2, "board_edit", expect.objectContaining({ changes: [change] }));
+  });
+
+  it("connects a point to a requirement as `addresses`", async () => {
+    const letter = (await import("./fixtures/letter-board.json")).default as unknown as BoardView;
+    const callTool = vi.fn(async () => letter) as unknown as Bridge["callTool"];
+    const { actions } = setup(callTool, {}, letter);
+    await actions.connect("rq_d05d437057f7", "pt_6e807079c904");
+    expect(callTool).toHaveBeenCalledWith(
+      "board_edit",
+      expect.objectContaining({
+        changes: [{ op: "connect", source: "pt_6e807079c904", target: "rq_d05d437057f7", relation: "addresses" }],
+      }),
+    );
+  });
+
+  it("refuses any other pair before the call, with a toast", async () => {
+    const callTool = vi.fn() as unknown as Bridge["callTool"];
+    const { actions, dispatched } = edit(callTool);
+    expect(await actions.connect("ev_bdb0a361d7d5", "ev_db5d3487a371")).toBeNull();
+    expect(await actions.connect("pt_5dd60ed619f4", "pt_ed0ce401cb56")).toBeNull();
+    expect(await actions.connect("src_628c71be1161", "pt_ed0ce401cb56")).toBeNull();
+    expect(await actions.connect("ev_bdb0a361d7d5", "ev_bdb0a361d7d5")).toBeNull();
+    expect(callTool).not.toHaveBeenCalled();
+    expect(dispatched).toEqual(Array(4).fill({ type: "notice", text: "These two cannot be connected." }));
+  });
+
+  it("does not send a link the graph has already", async () => {
+    const callTool = vi.fn() as unknown as Bridge["callTool"];
+    const { actions, dispatched } = edit(callTool);
+    await actions.connect("ev_bdb0a361d7d5", "pt_5dd60ed619f4");
+    expect(callTool).not.toHaveBeenCalled();
+    expect(dispatched).toEqual([{ type: "notice", text: "These two are connected already." }]);
+  });
+
+  it("marks the node busy while a connect is on its way, and shows the board that comes back", async () => {
+    const after = { ...BOARD, version: BOARD.version + 1 } as BoardView;
+    const callTool = vi.fn(async () => after) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = edit(callTool);
+    await actions.connect("ev_bdb0a361d7d5", "pt_ed0ce401cb56");
+    expect(dispatched).toEqual([
+      { type: "busy", id: "ev_bdb0a361d7d5" },
+      { type: "board", view: after },
+    ]);
+  });
+
+  it("disconnects a link by the id of its edge", async () => {
+    const callTool = vi.fn(async () => BOARD) as unknown as Bridge["callTool"];
+    const { actions } = edit(callTool);
+    const edge = BOARD.graph.edges.find((e) => e.source === "ev_bdb0a361d7d5" && e.relation === "supports")!;
+    await actions.disconnect(edge.id);
+    expect(callTool).toHaveBeenCalledWith(
+      "board_edit",
+      expect.objectContaining({
+        changes: [{ op: "disconnect", source: edge.source, target: edge.target, relation: "supports" }],
+      }),
+    );
+  });
+
+  it("keeps the links the page does not let go of: quotes, missing details and the main point's ask", async () => {
+    const callTool = vi.fn() as unknown as Bridge["callTool"];
+    const { actions, dispatched } = edit(callTool);
+    const needs = BOARD.graph.edges.find((e) => e.relation === "needs")!;
+    const leads = BOARD.graph.edges.find((e) => e.relation === "leads_to")!;
+    for (const id of [needs.id, leads.id, "quote:src_628c71be1161:ev_db5d3487a371", "no-such-edge"]) {
+      expect(await actions.disconnect(id)).toBeNull();
+    }
+    expect(callTool).not.toHaveBeenCalled();
+    expect(dispatched).toEqual(Array(4).fill({ type: "notice", text: "This link cannot be removed." }));
   });
 });

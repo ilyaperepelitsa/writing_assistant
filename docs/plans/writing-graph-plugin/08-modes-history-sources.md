@@ -102,7 +102,8 @@ detail strip under the map for the selected node, so the full text never depends
 | Requirement | Its text and answered, claimed or unanswered, in words and shape |
 
 **Edges.** They come from the graph's relations. A `supports` edge takes the thread colour of its
-point. A `needs` edge (gap to owner) is dashed. An `addresses` edge (point to requirement) is a
+point; a point's link to the main point has no thread at its target (the main point has none), so it takes
+the point's own. A `needs` edge (gap to owner) is dashed. An `addresses` edge (point to requirement) is a
 neutral line with an arrow. A quote edge (source to evidence) is not a graph relation. It is
 derived from `evidence.quote.source` and drawn thin and grey, labelled with the first four words
 of the quote. Colour is never the only carrier: each edge has an `aria-label` that names both
@@ -132,7 +133,10 @@ So editing a node's text never moves anything.
    remove overlaps, in source order. An unused source goes to the bottom of its column.
 6. Unplaced nodes go in one row below everything, under the words "Not connected".
 
-Column gaps and row heights are tokens. `fitView` runs on open and after "Tidy".
+Column gaps and row heights are tokens. The gap between a source and its quotes is wider than the others
+(`QUOTE_GAP`, 136 px against `COL_GAP`, 56 px), because the link between them carries the quote's first four
+words. `fitView` runs on open and after "Tidy"; it shows the whole map (padding as a percentage, 4%: a plain
+number is pixels in xyflow 13), and the toolbar is a row above the canvas, not a panel over it.
 
 **Interactions.** Every edit maps to an operation that already exists.
 

@@ -318,3 +318,87 @@ describe("the draft's two views of the words (5.8, 3.4)", () => {
     expect(state.ui.showChanges).toBe(true);
   });
 });
+
+describe("the three modes (8.3)", () => {
+  const SAVED = { mode: "document" as const, mapPositions: { pt_1: { x: 10, y: 20 } } };
+
+  it("starts on the board, with nothing moved on the map", () => {
+    const { ui } = initialState(HOST);
+    expect(ui.mode).toBe("board");
+    expect(ui.mapPositions).toEqual({});
+  });
+
+  it("starts on the saved mode and the saved positions", () => {
+    const { ui } = initialState(HOST, SAVED);
+    expect(ui.mode).toBe("document");
+    expect(ui.mapPositions).toEqual({ pt_1: { x: 10, y: 20 } });
+  });
+
+  it("an open result with a mode overrides the saved mode", () => {
+    let state = initialState(HOST, SAVED);
+    state = reducer(state, { type: "summary", summary: { ...summary(1), mode: "map" } });
+    expect(state.ui.mode).toBe("map");
+  });
+
+  it("any other result, which carries no mode, leaves the mode alone", () => {
+    let state = reducer(initialState(HOST, SAVED), { type: "summary", summary: { ...summary(1), mode: null } });
+    expect(state.ui.mode).toBe("document");
+    state = reducer(state, { type: "summary", summary: summary(2) });
+    expect(state.ui.mode).toBe("document");
+    state = reducer(state, { type: "board", view: view(3) });
+    expect(state.ui.mode).toBe("document");
+  });
+
+  it("a picked source stays picked when the view comes back, and a node that left does not", () => {
+    const withGraph = (version: number, ids: string[]) =>
+      ({
+        ...view(version),
+        graph: { nodes: ids.map((id) => ({ id })), sources: [{ id: "src_1" }], edges: [] },
+      }) as unknown as BoardView;
+    let state = reducer(initialState(HOST), { type: "board", view: withGraph(1, ["pt_1", "gap_1"]) });
+    state = reducer(state, { type: "node", id: "src_1" });
+    state = reducer(state, { type: "board", view: withGraph(2, ["pt_1"]) });
+    expect(state.ui.node).toBe("src_1");
+    state = reducer(state, { type: "node", id: "gap_1" });
+    state = reducer(state, { type: "board", view: withGraph(3, ["pt_1"]) });
+    expect(state.ui.node).toBeNull();
+  });
+
+  it("a mode switch keeps the selected node, the selected sentence, a pending edit and the trace", () => {
+    let state = reducer(initialState(HOST), { type: "board", view: view(1) });
+    state = reducer(state, { type: "node", id: "pt_2" });
+    state = reducer(state, { type: "pending", edit: { id: "ev_1", text: "A new wording" } });
+    state = reducer(state, { type: "mode", mode: "map" });
+    expect(state.ui.mode).toBe("map");
+    expect(state.ui.node).toBe("pt_2");
+    expect(state.ui.pending).toEqual([{ id: "ev_1", text: "A new wording" }]);
+    state = reducer(state, { type: "select", id: "s_3" });
+    state = reducer(state, { type: "mode", mode: "document" });
+    expect(state.ui.mode).toBe("document");
+    expect(state.ui.selected).toBe("s_3");
+    state = reducer(state, { type: "mode", mode: "board" });
+    expect(state.ui.selected).toBe("s_3");
+  });
+
+  it("remembers where a node was dragged, node by node", () => {
+    let state = reducer(initialState(HOST), { type: "mapPosition", id: "pt_1", at: { x: 5, y: 6 } });
+    state = reducer(state, { type: "mapPosition", id: "pt_2", at: { x: 7, y: 8 } });
+    state = reducer(state, { type: "mapPosition", id: "pt_1", at: { x: 9, y: 9 } });
+    expect(state.ui.mapPositions).toEqual({ pt_1: { x: 9, y: 9 }, pt_2: { x: 7, y: 8 } });
+  });
+
+  it("Tidy clears every position the writer set", () => {
+    let state = reducer(initialState(HOST, SAVED), { type: "mapPosition", id: "pt_2", at: { x: 1, y: 2 } });
+    state = reducer(state, { type: "tidy" });
+    expect(state.ui.mapPositions).toEqual({});
+  });
+
+  it("a new board keeps the positions of the nodes it still has and drops the rest", () => {
+    const withNodes = (ids: string[]) =>
+      ({ ...view(2), graph: { nodes: ids.map((id) => ({ id })), sources: [], edges: [] } }) as unknown as BoardView;
+    let state = reducer(initialState(HOST), { type: "mapPosition", id: "pt_1", at: { x: 1, y: 1 } });
+    state = reducer(state, { type: "mapPosition", id: "pt_gone", at: { x: 2, y: 2 } });
+    state = reducer(state, { type: "board", view: withNodes(["pt_1"]) });
+    expect(state.ui.mapPositions).toEqual({ pt_1: { x: 1, y: 1 } });
+  });
+});

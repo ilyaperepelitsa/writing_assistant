@@ -4,6 +4,7 @@ import type { Actions } from "../state/actions";
 import type { Pane, State } from "../state/reducer";
 import { readerLine } from "../state/selectors";
 import { HelpSheet } from "./HelpSheet";
+import { ModeSwitch } from "./ModeSwitch";
 import { StyleSheet } from "./StyleSheet";
 import { UpdateButton } from "./UpdateButton";
 
@@ -25,6 +26,7 @@ export function TopBar({ summary, ui, actions, onPane }: Props) {
         <h1 className="wg-topbar-title">{summary.title}</h1>
         <p className="wg-topbar-reader">{readerLine(summary.doc_type, summary.reader)}</p>
       </div>
+      <ModeSwitch mode={ui.mode} onMode={actions.setMode} />
       <div className="wg-topbar-tools">
         <button
           type="button"

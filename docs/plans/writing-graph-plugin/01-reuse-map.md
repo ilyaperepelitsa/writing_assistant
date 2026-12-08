@@ -143,7 +143,7 @@ Dependencies this brings: none. The donor build script uses `numpy`; nothing por
 | `@modelcontextprotocol/ext-apps` | 2.0.4 on npm | widget | The `App` class: handshake, tool calls, host context | API read from the docs; not yet run here. Peer deps `@modelcontextprotocol/client@^2`, `zod@^4.2`, Node 20+ |
 | `esbuild` | 0.28.2 on npm | widget build | One inlined bundle | Not yet run here |
 | `@writing-assistant/ui-core`, `@writing-assistant/contracts` | workspace | widget | `locateSelector`, shared types | In the repo |
-| `@xyflow/react` | 13 (major read; exact version pinned in S17A with `npm view`) | widget, Map mode only | Node-link canvas: pan, zoom, keyboard focus | Added by part 8 (8.3). Layout is the plan's own `layoutMap`, so no `dagre` or `elkjs` |
+| `@xyflow/react` | 13.0.3 (exact, pinned in `apps/chatgpt-widget/package.json` in S17A) | widget, Map mode only | Node-link canvas: pan, zoom, keyboard focus | Added by part 8 (8.3). Layout is the plan's own `layoutMap`, so no `dagre` or `elkjs`. Pulls in `@xyflow/system` 1.0.1 and, through it, `d3-drag`, `d3-interpolate`, `d3-selection` and `d3-zoom` (all transitive, none imported by the widget), plus `zustand`; `board.html` grew from 766,083 to 1,063,297 bytes (S17A, with the two modes) |
 | `cloudflared` | latest release, checked against its published SHA-256 | developer machine, `~/.local/bin` | ChatGPT needs an HTTPS URL; a quick tunnel needs no account | Not installed yet; settled as D-5, see 8.6. `ngrok` is the fallback |
 
 Considered and not chosen for the first build: `@dagrejs/dagre` or `elkjs` (automatic graph

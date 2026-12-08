@@ -1,7 +1,7 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 import type { GraphSummary } from "@writing-assistant/contracts";
 import { asBridgeError, BridgeError, unwrapToolResult } from "../lib/codes";
-import type { DisplayMode, HostInfo } from "../state/reducer";
+import type { DisplayMode, HostInfo, ViewState } from "../state/reducer";
 import { copyText } from "./clipboard";
 import type { Bridge } from "./types";
 
@@ -26,6 +26,8 @@ function change(ctx: NonNullable<Context>): Partial<HostInfo> {
 // speaks JSON-RPC to the host over postMessage. The App class does the handshake and the framing.
 export function createMcpAppsBridge(): Bridge {
   const app = new App({ name: "writing-assistant-board", version: "0.1.0" }, {}, { autoResize: true });
+  // The host's own widget state is S18's (openaiExtras); until then the view state lives as long as the frame.
+  let kept: ViewState | null = null;
 
   return {
     kind: "mcpApps",
@@ -52,6 +54,10 @@ export function createMcpAppsBridge(): Bridge {
       return mode(granted.mode);
     },
     copy: copyText,
+    loadViewState: () => kept,
+    saveViewState(state) {
+      kept = state;
+    },
     async callTool<T>(name: string, args: Record<string, unknown>) {
       try {
         return unwrapToolResult<T>(await app.callServerTool({ name, arguments: args }));

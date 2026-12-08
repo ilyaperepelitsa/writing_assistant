@@ -1,6 +1,6 @@
 import type { GraphSummary } from "@writing-assistant/contracts";
 import type { BridgeError } from "../lib/codes";
-import type { DisplayMode, HostInfo } from "../state/reducer";
+import type { DisplayMode, HostInfo, ViewState } from "../state/reducer";
 
 // What the board needs from its host. Everything the host does for the widget goes through one
 // of these, so the dev page can stand in for ChatGPT by implementing the same few methods.
@@ -16,4 +16,8 @@ export interface Bridge {
   setDisplayMode(mode: DisplayMode): Promise<DisplayMode>;
   /** Put text on the clipboard; false when the host or browser refused. */
   copy(text: string): Promise<boolean>;
+  /** What the host kept of the board's mode and dragged nodes; null when it kept nothing (8.3). */
+  loadViewState(): ViewState | null;
+  /** Hand the host the mode and dragged nodes to keep. It may forget them: the board still works. */
+  saveViewState(state: ViewState): void;
 }

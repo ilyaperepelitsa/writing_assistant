@@ -88,6 +88,9 @@ export const NOTICES = {
   draftUpdated: "Draft updated.",
   draftCopied: "Draft copied.",
   nothingRewritten: "Nothing needed rewriting.",
+  cannotConnect: "These two cannot be connected.",
+  connectedAlready: "These two are connected already.",
+  cannotDisconnect: "This link cannot be removed.",
 } as const;
 
 /** Why a version of a paragraph was set aside: its own wording is shown instead. */
@@ -262,3 +265,68 @@ export const HELP_COPY = {
     },
   ],
 };
+
+/** The map and its three modes (8.3). */
+export const MAP_COPY = {
+  /** What a node is called when a screen reader reads an edge's two ends. */
+  kind: {
+    source: "Source",
+    evidence: "Support",
+    gap: "Missing detail",
+    point: "Point",
+    main_point: "Main point",
+    ask: "Ask",
+    requirement: "Requirement",
+  },
+  /** The basis of a piece of support quoted from a source. */
+  quoted: "Quoted",
+  /** What an edge says between its two ends. */
+  relation: {
+    supports: "supports",
+    addresses: "answers",
+    leads_to: "leads to",
+    needs: "needs",
+    quote: "is quoted in",
+  },
+} as const;
+
+/** The three ways to look at one graph (8.3), and the words of the map's and the document's own parts. */
+export const MODE_COPY = {
+  label: "View",
+  board: "Board",
+  map: "Map",
+  document: "Document",
+} as const;
+
+export const MAP_UI = {
+  label: "Map of the graph",
+  tools: "Map controls",
+  fit: "Fit",
+  tidy: "Tidy",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  disconnect: "Disconnect",
+  /** The strip under the map, which holds the picked node whole. */
+  detail: "The selected node",
+  /** What the detail strip says while no node is picked. */
+  nothingPicked: "Select a node to read it in full.",
+  edgePicked: (description: string) => `Link selected: ${description}`,
+  /** The words on a node that has none of its own yet. */
+  nothingYet: "nothing yet",
+  moreActions: (text: string) => `${NAMES.moreActions}: ${text}`,
+  editNode: (text: string) => `Edit: ${text}`,
+} as const;
+
+export const DOC_COPY = {
+  label: "The document",
+  reference: (n: number) => `Source ${n}`,
+  sources: "Sources",
+  noSources: "Nothing in this draft is quoted from a source.",
+  stated: "Stated by the writer, no source",
+  checklist: "What the posting asks for",
+  answeredIn: (place: number) => `Answered in paragraph ${place}`,
+  notAnswered: "Not answered yet",
+  receipts: "What this paragraph rests on",
+  noPoint: "Not tied to a point",
+} as const;
+

@@ -1,4 +1,4 @@
-import type { BoardView, GraphSummary } from "@writing-assistant/contracts";
+import type { BoardMode, BoardView, GraphSummary } from "@writing-assistant/contracts";
 import type { SelectedQuote } from "../lib/offsets";
 
 export type Theme = "light" | "dark";
@@ -18,6 +18,12 @@ export type Passage = { sourceId: string; quote: SelectedQuote };
 /** `at` is the node the message belongs to, so it can be shown beside the edit. */
 export type UiError = { code: string; message: string; at?: string };
 export type Pane = "structure" | "draft";
+
+/** Where the writer dragged a node on the map: on screen only, never a change to the graph. */
+export type MapPosition = { x: number; y: number };
+
+/** What the host keeps for the board between openings (8.3): the mode last used and the dragged nodes. */
+export type ViewState = { mode: BoardMode; mapPositions: Record<string, MapPosition> };
 
 export type State = {
   view: BoardView | null;
@@ -54,6 +60,10 @@ export type State = {
     showChanges: boolean;
     /** "Show words not in your graph": the words the writer added, underlined (3.4). */
     showAdded: boolean;
+    /** Board, Map or Document: three views of one BoardView, switching none of the rest of this (8.3). */
+    mode: BoardMode;
+    /** Nodes the writer dragged on the map, by id. "Tidy" clears them. */
+    mapPositions: Record<string, MapPosition>;
   };
 };
 
@@ -71,12 +81,16 @@ export type Action =
   | { type: "passage"; passage: Passage | null }
   | { type: "quoting"; id: string | null }
   | { type: "show"; what: "changes" | "added"; on: boolean }
+  | { type: "mode"; mode: BoardMode }
+  | { type: "mapPosition"; id: string; at: MapPosition }
+  | { type: "tidy" }
   | { type: "writing" }
   | { type: "updated"; changed: string[]; notice: string }
   | { type: "failed"; error: UiError; unsent?: PendingEdit }
   | { type: "host"; change: Partial<HostInfo> };
 
-export function initialState(host: HostInfo): State {
+/** The opening mode is the saved one, or the board when nothing was saved. */
+export function initialState(host: HostInfo, saved?: ViewState | null): State {
   return {
     view: null,
     summary: null,
@@ -99,6 +113,8 @@ export function initialState(host: HostInfo): State {
       quoting: null,
       showChanges: false,
       showAdded: false,
+      mode: saved?.mode ?? "board",
+      mapPositions: saved?.mapPositions ?? {},
     },
   };
 }
@@ -111,6 +127,19 @@ function hasRequirement(view: BoardView, id: string): boolean {
 /** Whether the draft in a view still has this sentence. */
 function hasSentence(view: BoardView, id: string): boolean {
   return view.draft?.paragraphs.some((p) => p.sentences.some((s) => s.id === id)) ?? false;
+}
+
+/** The map can pick a source as well as a node, so both count as "still there". */
+function hasNodeOrSource(view: BoardView, id: string): boolean {
+  const graph = view.graph;
+  return !!graph && [...graph.nodes, ...(graph.sources ?? [])].some((n) => n.id === id);
+}
+
+/** The dragged positions of the nodes and sources the view still has; the rest are forgotten. */
+function keepPlaced(positions: Record<string, MapPosition>, view: BoardView): Record<string, MapPosition> {
+  if (!view.graph) return positions;
+  const ids = new Set([...view.graph.nodes.map((n) => n.id), ...(view.graph.sources ?? []).map((s) => s.id)]);
+  return Object.fromEntries(Object.entries(positions).filter(([id]) => ids.has(id)));
 }
 
 // One reducer, no side effects. The server's BoardView is the only source of truth about the
@@ -136,17 +165,21 @@ export function reducer(state: State, action: Action): State {
               ? state.ui.selected
               : null,
           node:
-            state.ui.node !== null && (action.view.graph?.nodes ?? []).some((n) => n.id === state.ui.node)
-              ? state.ui.node
-              : null,
+            state.ui.node !== null && hasNodeOrSource(action.view, state.ui.node) ? state.ui.node : null,
           requirement:
             state.ui.requirement !== null && hasRequirement(action.view, state.ui.requirement)
               ? state.ui.requirement
               : null,
+          mapPositions: keepPlaced(state.ui.mapPositions, action.view),
         },
       };
     case "summary":
-      return { ...state, summary: action.summary };
+      // Only the result that opens the board names a mode; it wins over the saved one (8.3).
+      return {
+        ...state,
+        summary: action.summary,
+        ui: action.summary.mode ? { ...state.ui, mode: action.summary.mode } : state.ui,
+      };
     case "pending": {
       const rest = state.ui.pending;
       const at = rest.findIndex((edit) => edit.id === action.edit.id);
@@ -179,6 +212,13 @@ export function reducer(state: State, action: Action): State {
         ...state,
         ui: { ...state.ui, [action.what === "changes" ? "showChanges" : "showAdded"]: action.on },
       };
+    case "mode":
+      // A switch of mode changes what is drawn and nothing the writer is in the middle of.
+      return { ...state, ui: { ...state.ui, mode: action.mode } };
+    case "mapPosition":
+      return { ...state, ui: { ...state.ui, mapPositions: { ...state.ui.mapPositions, [action.id]: action.at } } };
+    case "tidy":
+      return { ...state, ui: { ...state.ui, mapPositions: {} } };
     case "writing":
       return { ...state, ui: { ...state.ui, writing: true } };
     case "updated":

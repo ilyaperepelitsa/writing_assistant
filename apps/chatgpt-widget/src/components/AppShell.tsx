@@ -5,8 +5,10 @@ import type { Actions } from "../state/actions";
 import type { State } from "../state/reducer";
 import { spine, trace } from "../state/selectors";
 import { BoardContext } from "./BoardContext";
+import { DocumentView } from "./DocumentView";
 import { DraftPane } from "./DraftPane";
 import { ErrorBanner } from "./ErrorBanner";
+import { MapView } from "./MapView";
 import { SourcesDrawer } from "./SourcesDrawer";
 import { Spine } from "./Spine";
 import { Toast } from "./Toast";
@@ -47,17 +49,21 @@ export function AppShell({ view, state, actions, dispatch }: Props) {
   const drawer = ui.sources || ui.selected !== null;
   const panes = useRef<HTMLDivElement>(null);
 
-  // A pill (or "Go to it on the board") takes the writer to the field for that missing detail.
+  // A pill (or "Go to it on the board") takes the writer to the field for that missing detail. The map has
+  // no field for it, so from the map the writer is taken to the board, where it is.
+  const mode = ui.mode;
   const goToGap = useCallback(
     (gapId: string) => {
       dispatch("structure");
-      requestAnimationFrame(() => {
+      if (mode === "map") actions.setMode("board");
+      const reach = () => {
         const socket = document.querySelector<HTMLElement>(`[data-wg-gap="${CSS.escape(gapId)}"]`);
         socket?.scrollIntoView({ block: "center" });
         socket?.querySelector<HTMLElement>("textarea")?.focus();
-      });
+      };
+      requestAnimationFrame(mode === "map" ? () => requestAnimationFrame(reach) : reach);
     },
-    [dispatch],
+    [dispatch, mode, actions],
   );
 
   const context = useMemo(
@@ -84,15 +90,35 @@ export function AppShell({ view, state, actions, dispatch }: Props) {
   return (
     // The top bar is inside the context too: the document's Style sheet reads and changes the board.
     <BoardContext.Provider value={context}>
-      <div className="wg-shell" data-pane={ui.pane}>
+      <div className="wg-shell" data-pane={ui.pane} data-mode={ui.mode}>
         {summary && <TopBar summary={summary} ui={ui} actions={actions} onPane={dispatch} />}
         <ErrorBanner error={ui.error} onRetry={() => void actions.loadBoard()} />
         {view && rows && context ? (
-          <div className="wg-panes" ref={panes} data-drawer={drawer || undefined}>
-            <div className="wg-pane wg-pane-board">
-              <Spine rows={rows} />
-              <UnconnectedTray />
-            </div>
+          <div
+            className="wg-panes"
+            id="wg-mode-panel"
+            role="tabpanel"
+            aria-labelledby={`wg-mode-${ui.mode}`}
+            ref={panes}
+            data-mode={ui.mode}
+            data-drawer={drawer || undefined}
+          >
+            {ui.mode === "document" ? (
+              <div className="wg-pane wg-pane-document">
+                <DocumentView onGo={goToGap} />
+              </div>
+            ) : (
+              <div className="wg-pane wg-pane-board">
+                {ui.mode === "map" ? (
+                  <MapView />
+                ) : (
+                  <>
+                    <Spine rows={rows} />
+                    <UnconnectedTray />
+                  </>
+                )}
+              </div>
+            )}
             {drawer && (
               <SourcesDrawer
                 view={view}
@@ -106,10 +132,12 @@ export function AppShell({ view, state, actions, dispatch }: Props) {
                 onGo={goToGap}
               />
             )}
-            <div className="wg-pane wg-pane-draft">
-              <DraftPane view={view} onGo={goToGap} />
-            </div>
-            <TraceLine trace={traced} panes={panes} version={view} />
+            {ui.mode !== "document" && (
+              <div className="wg-pane wg-pane-draft">
+                <DraftPane view={view} onGo={goToGap} />
+              </div>
+            )}
+            {ui.mode !== "document" && <TraceLine trace={traced} panes={panes} version={view} />}
           </div>
         ) : (
           <p className="wg-empty" role="status">

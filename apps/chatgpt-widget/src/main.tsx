@@ -4,6 +4,8 @@ import "./tokens.css";
 import "./board.css";
 import "./draft.css";
 import "./viz.css";
+import "./map.css";
+import "./document.css";
 import { chooseBridge, type Bridge } from "./bridge";
 import { AppShell } from "./components/AppShell";
 import { InlineCard } from "./components/InlineCard";
@@ -21,7 +23,8 @@ const WAITING: HostInfo = {
 };
 
 function App({ bridge }: { bridge: Bridge }) {
-  const [state, dispatch] = useReducer(reducer, WAITING, initialState);
+  // The mode and where the writer dragged the map's nodes come back from the host's own storage (8.3).
+  const [state, dispatch] = useReducer(reducer, undefined, () => initialState(WAITING, bridge.loadViewState()));
   const [ready, setReady] = useState(false);
   const latest = useRef(state);
   latest.current = state;
@@ -35,6 +38,11 @@ function App({ bridge }: { bridge: Bridge }) {
       ),
     [bridge],
   );
+
+  // Only what is not the server's to know is kept: the mode and the dragged positions.
+  useEffect(() => {
+    bridge.saveViewState({ mode: state.ui.mode, mapPositions: state.ui.mapPositions });
+  }, [bridge, state.ui.mode, state.ui.mapPositions]);
 
   // Handlers go in before the host is told we are ready, so no tool result is missed.
   useEffect(() => {

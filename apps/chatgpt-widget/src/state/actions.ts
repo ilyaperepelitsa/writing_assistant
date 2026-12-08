@@ -1,8 +1,16 @@
-import type { BoardView, Change, DocRole, DraftResult, GraphSummary, NodeStyle } from "@writing-assistant/contracts";
+import type {
+  BoardMode,
+  BoardView,
+  Change,
+  DocRole,
+  DraftResult,
+  GraphSummary,
+  NodeStyle,
+} from "@writing-assistant/contracts";
 import type { Bridge } from "../bridge/types";
 import { NOTICES } from "../copy";
 import { asBridgeError } from "../lib/codes";
-import type { Action, Passage, PendingEdit } from "./reducer";
+import type { Action, MapPosition, Passage, PendingEdit } from "./reducer";
 import { sentencesForNode, updateNotice } from "./selectors";
 import { type DocumentStyle, roleChange } from "./styling";
 
@@ -235,6 +243,59 @@ export function createActions(
       }
       return next;
     },
+
+    /**
+     * Drag one node's end to another's on the map. Support goes to a point and a point to a
+     * requirement, whichever way it was dragged; every other pair is refused here, not by the server.
+     */
+    connect: async (from: string, to: string): Promise<BoardView | null> => {
+      const view = getView();
+      if (!view) return null;
+      const kinds = new Map(view.graph.nodes.map((n) => [n.id, n.kind]));
+      const ends = (kind: string, other: string) => {
+        const a = kinds.get(from);
+        const b = kinds.get(to);
+        if (from === to) return null;
+        if (a === kind && b === other) return [from, to] as const;
+        if (a === other && b === kind) return [to, from] as const;
+        return null;
+      };
+      const supports = ends("evidence", "point");
+      const addresses = supports ? null : ends("point", "requirement");
+      const found = supports ?? addresses;
+      if (!found) {
+        dispatch({ type: "notice", text: NOTICES.cannotConnect });
+        return null;
+      }
+      const [source, target] = found;
+      const relation = supports ? "supports" : "addresses";
+      if (view.graph.edges.some((e) => e.source === source && e.target === target && e.relation === relation)) {
+        dispatch({ type: "notice", text: NOTICES.connectedAlready });
+        return null;
+      }
+      return busy([{ op: "connect", source, target, relation }], source);
+    },
+
+    /** Let go of a link on the map. Only support and answers can be let go; the rest are the graph's shape. */
+    disconnect: async (edgeId: string): Promise<BoardView | null> => {
+      const view = getView();
+      const edge = view?.graph.edges.find((e) => e.id === edgeId);
+      if (!edge || (edge.relation !== "supports" && edge.relation !== "addresses")) {
+        dispatch({ type: "notice", text: NOTICES.cannotDisconnect });
+        return null;
+      }
+      return busy(
+        [{ op: "disconnect", source: edge.source, target: edge.target, relation: edge.relation }],
+        edge.source,
+      );
+    },
+
+    /** The map's pick: any node, written into the draft or not (a missing detail, a source, a requirement). */
+    pickNode: (id: string | null) => dispatch({ type: "node", id }),
+    setMode: (mode: BoardMode) => dispatch({ type: "mode", mode }),
+    /** Where a node was dragged: kept on screen and in the host's view state, never sent to the server. */
+    moveNode: (id: string, at: MapPosition) => dispatch({ type: "mapPosition", id, at }),
+    tidy: () => dispatch({ type: "tidy" }),
 
     selectPassage: (passage: Passage | null) => dispatch({ type: "passage", passage }),
     quoteFor: (id: string | null) => dispatch({ type: "quoting", id }),
