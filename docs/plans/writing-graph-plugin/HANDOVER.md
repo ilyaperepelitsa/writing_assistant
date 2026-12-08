@@ -18,7 +18,8 @@ plan error with its fix, and what S19 needs from the owner.
 | S7 | 5461c96 | `pt services/assistant-api/tests/test_graph_compose.py -q`, then the full suite | 33 passed (each of the 11 validator error codes rejects its paragraph alone; both warnings); full suite 187 passed |
 | S8 | d460452 | `pt services/assistant-api/tests/test_graph_draft.py -q`, then the full suite and `ruff check` | 25 passed (E1 draft 516 characters, 83 body words; E2 rewrites one paragraph to 506 characters with the composer called once for it; reconcile, trace and the five draft and outline findings); full suite 212 passed; ruff clean. Two deliberate breakages (drop `person` from the fingerprint; never mark a hand edit `manual`) each failed the expected tests |
 | S9 | 0098c65 | `pt services/assistant-api/tests/test_api.py services/assistant-api/tests/test_graph_service.py -q`, the full suite, `export_contracts.py --check` before and after `npm run contracts`, `npm run typecheck`, `bash scripts/verify.sh` | 21 passed (two threads with one `expected_version`: one success, one `version_conflict`; a 21-change create stored as version 1); full suite 224 passed; contracts exit 1 (stale) then 0; typecheck exit 0; verify.sh exit 0, about 2 min (vitest 3, pytest 224, packaged smoke passed) |
-| S10 | (this commit) | `pt services/assistant-api/tests/test_graph_demo.py services/assistant-api/tests/test_graph_draft.py -q`, then the full suite and `ruff check` | red first: 4 failed (no `service.trace_sentence`; the A1 sentence traced to the evidence node, not point A); then 32 passed. Demo: 7 tests on `writing_graph_mcp/fixtures/email_atlas.json` (E1, E2, reorder, E3, invented and ambiguous quotes, fixture text equals 6.1). Layer-1 fixture rows added to the rules, findings and compose files. Full suite 234 passed, 0 skipped; ruff clean. Code fix, not a plan error: a sentence written from evidence now traces to the point it backs (3.6 table, 6.3 E2); `service.trace_sentence` and `service.trace_node` added so the server needs only `service.py` |
+| S10 | 7e50246 | `pt services/assistant-api/tests/test_graph_demo.py services/assistant-api/tests/test_graph_draft.py -q`, then the full suite and `ruff check` | red first: 4 failed (no `service.trace_sentence`; the A1 sentence traced to the evidence node, not point A); then 32 passed. Demo: 7 tests on `writing_graph_mcp/fixtures/email_atlas.json` (E1, E2, reorder, E3, invented and ambiguous quotes, fixture text equals 6.1). Layer-1 fixture rows added to the rules, findings and compose files. Full suite 234 passed, 0 skipped; ruff clean. Code fix, not a plan error: a sentence written from evidence now traces to the point it backs (3.6 table, 6.3 E2); `service.trace_sentence` and `service.trace_node` added so the server needs only `service.py` |
+| S10A | (this commit) | `pt services/assistant-api/tests/test_graph_history.py services/assistant-api/tests/test_graph_service.py services/assistant-api/tests/test_api.py -q`, `export_contracts.py --check` after `npm run contracts`, then the full suite and `ruff check` | red first: `test_graph_history.py` failed to collect (no `assistant_api.graph.history`) and `test_api.py` 1 failed, 10 passed (the new `PUT` history test); then 34 passed. 11 history tests: checkpoints 1 to 4 with their summaries, rejected sets add none, the E1 to E2 compare with the exact 12 word runs, restore and restore-the-restore, sources restored, `already_current`, `unknown_checkpoint` and `version_conflict`, labels, an orphan line, a pre-history session, the session-id path guard. Contracts exit 0; full suite 247 passed, 0 skipped; ruff clean |
 
 ## Plan errors and fixes
 
@@ -98,3 +99,17 @@ Each fix is in the same commit as the step that found it.
     The stored draft types move from `draft.py` to `graph/models.py`, because `WritingSession`
     holds them and `draft.py` imports `outline.py`, which imports `assistant_api.models` (3.7).
     The payload models forbid unknown fields, as 4.4 says of the tool arguments. Found in S9.
+11. **The E1 to E2 word diff has more than two changed runs (8.7, 8.4 against 6.3).** 8.7 said the
+    compare after E2 shows paragraph 2 with "one removed and one added" run. The 8.4 algorithm
+    (tokens `\S+|\s+`, `SequenceMatcher`, `autojunk=False`) on the 6.3 texts gives four removed
+    and three added runs between five `same` runs: "In the" to "On", "December test run," to
+    "December,", "still " removed, "reconciliation." to "the reconciliation test.". Fix: the 8.7
+    Python row and the Gate 3 screenshot row now say so, and `test_graph_history.py` asserts the
+    exact twelve runs, which is stronger than a count. Found in S10A.
+12. **`graph_hash` could not match after a restore (8.4).** 8.4 said a restored graph's
+    `graph_hash` equals the checkpoint's, but defined the hash over the whole graph JSON, and the
+    restored graph takes the next `version`. Fix: `graph_hash` is `canonical_sha256` of the graph
+    JSON without `version` (the 01 reuse-map function). Also in 8.4: the stored draft has
+    `previous` emptied (`{}`; the field is a dict, not optional), the `summary` example now shows
+    the built wording ("1 detail edited.", "Paragraph 2 of 5 rewritten."), and 3.7's table lists
+    `history.py`'s real imports (`evidence`, `outline`, `rules` as well). Found in S10A.

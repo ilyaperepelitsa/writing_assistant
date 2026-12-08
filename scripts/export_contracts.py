@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "services" / "assistant-api"))
 
 from assistant_api.graph.findings import Finding  # noqa: E402
+from assistant_api.graph.history import CheckpointSummary, HistoryCompare, HistoryRead  # noqa: E402
 from assistant_api.graph.models import (  # noqa: E402
     GraphDraft,
     GraphEdge,
@@ -63,6 +64,9 @@ def build_schema() -> dict:
                     GraphDraft,
                     BoardView,
                     GraphSummary,
+                    HistoryRead,  # version history (S10A)
+                    CheckpointSummary,
+                    HistoryCompare,
                 )
             },
         },

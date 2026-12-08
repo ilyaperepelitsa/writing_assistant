@@ -536,7 +536,7 @@ What a trace can honestly say:
 | `compose.py` | `WritingBrief`, `build_brief`, `PlainComposer`, `OpenAIComposer`, `validate_composed`, `added_word_spans` | `models`, `outline`, `providers` (OpenAI only) |
 | `draft.py` | `DraftStatus`, `DraftUpdate`, `assemble`, `draft_status`, `regenerate`, `reconcile`, `edited_by_hand`, `trace_sentence`, `trace_node` | `models`, `outline`, `compose`, `findings`, `anchors` |
 | `sources.py` | `draft_with_sources` (8.5) | `models`, `draft` |
-| `history.py` | `Checkpoint`, `HistoryRead`, `HistoryCompare`, `compare`, `describe_checkpoint`, the JSONL reader and writer (8.4) | `models`, `draft` |
+| `history.py` | `Checkpoint`, `HistoryRead`, `HistoryCompare`, `compare`, `describe_checkpoint`, the JSONL reader and writer (8.4) | `models`, `draft`, `evidence`, `outline`, `rules` |
 | `views.py` | `GraphSummary`, `BoardView` builders (part 4), `source_use` (8.5) | all of the above |
 | `service.py` | `create_graph`, `change_graph`, `update_draft`, `submit_draft`, `load_board`, `history`, `restore`, `name_version`: each one a `SessionStore.update_session` or `get` | all of the above, `storage` |
 

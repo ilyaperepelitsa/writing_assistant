@@ -1682,6 +1682,81 @@
       "title": "BoardView",
       "type": "object"
     },
+    "CheckpointSummary": {
+      "description": "A checkpoint without its snapshots.",
+      "properties": {
+        "at": {
+          "title": "At",
+          "type": "string"
+        },
+        "cause": {
+          "title": "Cause",
+          "type": "string"
+        },
+        "channel": {
+          "title": "Channel",
+          "type": "string"
+        },
+        "graph_version": {
+          "title": "Graph Version",
+          "type": "integer"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Label"
+        },
+        "restored_from": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Restored From"
+        },
+        "seq": {
+          "title": "Seq",
+          "type": "integer"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "words": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Words"
+        }
+      },
+      "required": [
+        "seq",
+        "at",
+        "cause",
+        "channel",
+        "summary",
+        "label",
+        "graph_version",
+        "words",
+        "restored_from"
+      ],
+      "title": "CheckpointSummary",
+      "type": "object"
+    },
     "ContentPlan": {
       "$defs": {
         "ClarifyingDetail": {
@@ -2828,6 +2903,636 @@
         "draft"
       ],
       "title": "GraphSummary",
+      "type": "object"
+    },
+    "HistoryCompare": {
+      "$defs": {
+        "DiffRun": {
+          "properties": {
+            "op": {
+              "enum": [
+                "same",
+                "removed",
+                "added"
+              ],
+              "title": "Op",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "text"
+          ],
+          "title": "DiffRun",
+          "type": "object"
+        },
+        "EdgeRef": {
+          "properties": {
+            "relation": {
+              "enum": [
+                "supports",
+                "addresses",
+                "leads_to",
+                "needs"
+              ],
+              "title": "Relation",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "target": {
+              "title": "Target",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "target",
+            "relation"
+          ],
+          "title": "EdgeRef",
+          "type": "object"
+        },
+        "NodeChange": {
+          "properties": {
+            "after": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            },
+            "before": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            },
+            "change": {
+              "enum": [
+                "added",
+                "removed",
+                "edited",
+                "moved",
+                "restyled",
+                "basis"
+              ],
+              "title": "Change",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "main_point",
+                "point",
+                "evidence",
+                "requirement",
+                "ask",
+                "gap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "thread": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thread"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "thread",
+            "change",
+            "before",
+            "after"
+          ],
+          "title": "NodeChange",
+          "type": "object"
+        },
+        "ParagraphDiff": {
+          "properties": {
+            "change": {
+              "enum": [
+                "added",
+                "removed",
+                "rewritten",
+                "moved",
+                "unchanged"
+              ],
+              "title": "Change",
+              "type": "string"
+            },
+            "label": {
+              "title": "Label",
+              "type": "string"
+            },
+            "paragraph_id": {
+              "title": "Paragraph Id",
+              "type": "string"
+            },
+            "runs": {
+              "items": {
+                "$ref": "#/$defs/DiffRun"
+              },
+              "title": "Runs",
+              "type": "array"
+            }
+          },
+          "required": [
+            "paragraph_id",
+            "label",
+            "change",
+            "runs"
+          ],
+          "title": "ParagraphDiff",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "edges_added": {
+          "items": {
+            "$ref": "#/$defs/EdgeRef"
+          },
+          "title": "Edges Added",
+          "type": "array"
+        },
+        "edges_removed": {
+          "items": {
+            "$ref": "#/$defs/EdgeRef"
+          },
+          "title": "Edges Removed",
+          "type": "array"
+        },
+        "from_seq": {
+          "title": "From Seq",
+          "type": "integer"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/NodeChange"
+          },
+          "title": "Nodes",
+          "type": "array"
+        },
+        "paragraphs": {
+          "items": {
+            "$ref": "#/$defs/ParagraphDiff"
+          },
+          "title": "Paragraphs",
+          "type": "array"
+        },
+        "style": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Style",
+          "type": "array"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "to_seq": {
+          "title": "To Seq",
+          "type": "integer"
+        },
+        "words": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          ],
+          "title": "Words",
+          "type": "array"
+        }
+      },
+      "required": [
+        "from_seq",
+        "to_seq",
+        "nodes",
+        "edges_added",
+        "edges_removed",
+        "style",
+        "paragraphs",
+        "words",
+        "summary"
+      ],
+      "title": "HistoryCompare",
+      "type": "object"
+    },
+    "HistoryRead": {
+      "$defs": {
+        "CheckpointSummary": {
+          "description": "A checkpoint without its snapshots.",
+          "properties": {
+            "at": {
+              "title": "At",
+              "type": "string"
+            },
+            "cause": {
+              "title": "Cause",
+              "type": "string"
+            },
+            "channel": {
+              "title": "Channel",
+              "type": "string"
+            },
+            "graph_version": {
+              "title": "Graph Version",
+              "type": "integer"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Label"
+            },
+            "restored_from": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Restored From"
+            },
+            "seq": {
+              "title": "Seq",
+              "type": "integer"
+            },
+            "summary": {
+              "title": "Summary",
+              "type": "string"
+            },
+            "words": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Words"
+            }
+          },
+          "required": [
+            "seq",
+            "at",
+            "cause",
+            "channel",
+            "summary",
+            "label",
+            "graph_version",
+            "words",
+            "restored_from"
+          ],
+          "title": "CheckpointSummary",
+          "type": "object"
+        },
+        "DiffRun": {
+          "properties": {
+            "op": {
+              "enum": [
+                "same",
+                "removed",
+                "added"
+              ],
+              "title": "Op",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "text"
+          ],
+          "title": "DiffRun",
+          "type": "object"
+        },
+        "EdgeRef": {
+          "properties": {
+            "relation": {
+              "enum": [
+                "supports",
+                "addresses",
+                "leads_to",
+                "needs"
+              ],
+              "title": "Relation",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "target": {
+              "title": "Target",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "target",
+            "relation"
+          ],
+          "title": "EdgeRef",
+          "type": "object"
+        },
+        "HistoryCompare": {
+          "properties": {
+            "edges_added": {
+              "items": {
+                "$ref": "#/$defs/EdgeRef"
+              },
+              "title": "Edges Added",
+              "type": "array"
+            },
+            "edges_removed": {
+              "items": {
+                "$ref": "#/$defs/EdgeRef"
+              },
+              "title": "Edges Removed",
+              "type": "array"
+            },
+            "from_seq": {
+              "title": "From Seq",
+              "type": "integer"
+            },
+            "nodes": {
+              "items": {
+                "$ref": "#/$defs/NodeChange"
+              },
+              "title": "Nodes",
+              "type": "array"
+            },
+            "paragraphs": {
+              "items": {
+                "$ref": "#/$defs/ParagraphDiff"
+              },
+              "title": "Paragraphs",
+              "type": "array"
+            },
+            "style": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Style",
+              "type": "array"
+            },
+            "summary": {
+              "title": "Summary",
+              "type": "string"
+            },
+            "to_seq": {
+              "title": "To Seq",
+              "type": "integer"
+            },
+            "words": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              ],
+              "title": "Words",
+              "type": "array"
+            }
+          },
+          "required": [
+            "from_seq",
+            "to_seq",
+            "nodes",
+            "edges_added",
+            "edges_removed",
+            "style",
+            "paragraphs",
+            "words",
+            "summary"
+          ],
+          "title": "HistoryCompare",
+          "type": "object"
+        },
+        "NodeChange": {
+          "properties": {
+            "after": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            },
+            "before": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            },
+            "change": {
+              "enum": [
+                "added",
+                "removed",
+                "edited",
+                "moved",
+                "restyled",
+                "basis"
+              ],
+              "title": "Change",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "main_point",
+                "point",
+                "evidence",
+                "requirement",
+                "ask",
+                "gap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "thread": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thread"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "thread",
+            "change",
+            "before",
+            "after"
+          ],
+          "title": "NodeChange",
+          "type": "object"
+        },
+        "ParagraphDiff": {
+          "properties": {
+            "change": {
+              "enum": [
+                "added",
+                "removed",
+                "rewritten",
+                "moved",
+                "unchanged"
+              ],
+              "title": "Change",
+              "type": "string"
+            },
+            "label": {
+              "title": "Label",
+              "type": "string"
+            },
+            "paragraph_id": {
+              "title": "Paragraph Id",
+              "type": "string"
+            },
+            "runs": {
+              "items": {
+                "$ref": "#/$defs/DiffRun"
+              },
+              "title": "Runs",
+              "type": "array"
+            }
+          },
+          "required": [
+            "paragraph_id",
+            "label",
+            "change",
+            "runs"
+          ],
+          "title": "ParagraphDiff",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "compare": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HistoryCompare"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "current_seq": {
+          "title": "Current Seq",
+          "type": "integer"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/CheckpointSummary"
+          },
+          "title": "Entries",
+          "type": "array"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "current_seq",
+        "entries"
+      ],
+      "title": "HistoryRead",
       "type": "object"
     },
     "NodeStyle": {
@@ -5221,6 +5926,11 @@
             }
           ],
           "default": null
+        },
+        "history_seq": {
+          "default": 0,
+          "title": "History Seq",
+          "type": "integer"
         },
         "id": {
           "title": "Id",

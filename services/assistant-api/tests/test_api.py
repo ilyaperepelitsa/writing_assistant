@@ -288,3 +288,42 @@ def test_session_put_preserves_graph_and_draft_map(client):
     assert after.graph_draft.revision_id == after.revision_id
     lost = [s for p in after.graph_draft.paragraphs for s in p.sentences if s.link_lost]
     assert [s.node_id for s in lost] == [created.created["C"]]
+
+
+def test_session_put_keeps_history_seq_and_records_web_edits(client):
+    import asyncio
+
+    from test_graph_service import email_payload
+
+    from assistant_api.graph import history, service
+
+    store = api_main.get_store()
+    created = asyncio.run(service.create_graph(email_payload(), channel="model", store=store))
+    session_id = created.summary.session_id
+    assert store.get(session_id).history_seq == 1
+
+    # The body's history_seq is ignored; a PUT with the same text adds no checkpoint.
+    body = client.get(f"/sessions/{session_id}").json()
+    body["history_seq"] = 7
+    assert client.put(f"/sessions/{session_id}", json=body).status_code == 200
+    assert store.get(session_id).history_seq == 1
+
+    # Changing the text of a graph session appends one checkpoint: cause draft, channel web.
+    body["source_markdown"] = body["source_markdown"].replace(
+        "Customers will not notice the delay.", "Customers will hardly notice the delay."
+    )
+    assert client.put(f"/sessions/{session_id}", json=body).status_code == 200
+    after = store.get(session_id)
+    assert after.history_seq == 2
+    newest = service.history(session_id, store=store).entries[0]
+    assert (newest.seq, newest.cause, newest.channel) == (2, "draft", "web")
+    stored = history.load(store.path.parent, after).checkpoints[2]
+    assert stored.draft is not None and stored.draft.text == after.source_markdown
+    assert stored.revision_id == after.revision_id
+
+    # A web app session without a graph keeps no history.
+    plain = client.post("/sessions", json={"source_markdown": "Plain."}).json()
+    plain["source_markdown"] = "Plain, edited."
+    assert client.put(f"/sessions/{plain['id']}", json=plain).status_code == 200
+    assert store.get(plain["id"]).history_seq == 0
+    assert not (store.path.parent / "history" / f"{plain['id']}.jsonl").exists()

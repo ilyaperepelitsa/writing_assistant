@@ -195,12 +195,12 @@ class Checkpoint(BaseModel):
     graph_version: int            # the graph's version after this checkpoint
     revision_id: str | None       # the draft's revision after it (3.4); None before a first draft
     ops: list[str]                # operation names of the change set, e.g. ["edit", "fill_gap"]
-    summary: str                  # describe_checkpoint(): "Edited A1. Paragraph 2 rewritten."
+    summary: str                  # describe_checkpoint(): "1 detail edited." or "Paragraph 2 of 5 rewritten."
     restored_from: int | None = None
-    graph_hash: str               # sha256 of the graph JSON with sorted keys and no whitespace
+    graph_hash: str               # canonical_sha256 of the graph JSON without `version`
     words: int | None             # body words of the draft, for the length-over-time mark
     graph: WritingGraph           # full snapshot, sources included
-    draft: GraphDraft | None      # full snapshot, with `previous` set to None
+    draft: GraphDraft | None      # full snapshot, with `previous` emptied ({})
 ```
 
 `seq` is separate from `graph_version` because a draft update changes the draft and not the
@@ -466,7 +466,7 @@ fixed hostname. That needs the owner to sign up, so it is the owner's step, not 
 
 | File | Tests |
 |---|---|
-| `test_graph_history.py` | create, two change sets and a draft update give checkpoints 1 to 4 with causes create, change, change, draft; a rejected change set adds none; the E1 to E2 compare has one rewritten paragraph whose runs are one removed and one added (plus `same` runs), and both join properties hold; restore of checkpoint 1 after E2 gives a new graph version whose `graph_hash` equals checkpoint 1's and a draft equal to E1's text, with `previous` equal to E2's; restoring the current state is `already_current`; an unknown `seq` is `unknown_checkpoint`; a label is stored, replaced, and removed by an empty string; a 41-character label is `label_too_long`; an orphan line (seq above the session's `history_seq`) is ignored and then replaced by the next append; a session written before this change loads with `history_seq == 0` and its first change writes checkpoint 1 |
+| `test_graph_history.py` | create, two change sets and a draft update give checkpoints 1 to 4 with causes create, change, change, draft; a rejected change set adds none; the E1 to E2 compare has one rewritten paragraph whose runs are the twelve listed in the test (four removed and three added, between `same` runs), and both join properties hold; restore of checkpoint 1 after E2 gives a new graph version whose `graph_hash` equals checkpoint 1's and a draft equal to E1's text, with `previous` equal to E2's; restoring the current state is `already_current`; an unknown `seq` is `unknown_checkpoint`; a label is stored, replaced, and removed by an empty string; a 41-character label is `label_too_long`; an orphan line (seq above the session's `history_seq`) is ignored and then replaced by the next append; a session written before this change loads with `history_seq == 0` and its first change writes checkpoint 1 |
 | `test_graph_sources.py` | E1's `draft_with_sources`: one number per distinct quoted span, in order of first use; each listed quote equals its source's text at the stored offsets; removing the numbers and the "Sources" block gives `draft.text` exactly; stated evidence is listed as "Stated by the writer, no source"; a draft without evidence has no block; `source_use` for the email gives the paragraph labels of 6.3 |
 
 **Server** (layer 2): `tools/list` has exactly thirteen tools, and the three history tools carry
@@ -489,7 +489,7 @@ all:
 | Cover letter, Map, 1280 by 800, light | R3's node reads "No point answers this yet."; one `addresses` edge per answered requirement |
 | Email, Document, 1280 by 800, light and dark | the five paragraph strings of E1; a "Sources" list containing "Cutover notes"; as many reference buttons as `test_graph_sources.py` counts |
 | Email, Document, 390 by 800, light | the same paragraph strings; no horizontal scroll |
-| Email, History compare after E2, 1280 by 800, light and dark | "Paragraph 2 of 5" with one removed and one added run; "Restore this version"; after "Restore" and "Restore" again, the draft equals E1 and the toast reads "Restored version 1 as version 4." (the expected numbers are read from the seeded session, not assumed) |
+| Email, History compare after E2, 1280 by 800, light and dark | "Paragraph 2 of 5" with four removed and three added runs; "Restore this version"; after "Restore" and "Restore" again, the draft equals E1 and the toast reads "Restored version 1 as version 4." (the expected numbers are read from the seeded session, not assumed) |
 
 Plus, in Map mode: drag evidence A2's handle onto point B, assert B's support count rises by one,
 then disconnect it, assert it falls back. Stillness: the top bar, the primary button and the

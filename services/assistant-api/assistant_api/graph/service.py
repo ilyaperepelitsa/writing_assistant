@@ -15,11 +15,15 @@ from pydantic import Field
 
 from assistant_api.graph.compose import Composer
 from assistant_api.graph import draft as _draft
-from assistant_api.graph.draft import NodeTrace, SentenceTrace, regenerate
+from assistant_api.graph import history as _history
+from assistant_api.graph.draft import DraftUpdate, NodeTrace, SentenceTrace, regenerate
 from assistant_api.graph.evidence import Channel
+from assistant_api.graph.findings import compute_findings
+from assistant_api.graph.history import HistoryChannel, HistoryRead
 from assistant_api.graph.models import (
     DocRole,
     DocType,
+    GraphDraft,
     GraphEdge,
     MAX_NODE_TEXT,
     GraphNode,
@@ -140,6 +144,10 @@ def _load(store: SessionStore, session_id: str) -> WritingSession:
 
 def _conflict(expected: int, current: int) -> GraphError:
     return GraphError("version_conflict", f"expected {expected}, current {current}")
+
+
+def _op_name(raw: Any) -> str:
+    return str(raw.get("op") if isinstance(raw, dict) else getattr(raw, "op", ""))
 
 
 def _changes(payload: CreatePayload, main_id: str, ask_id: str) -> list[dict[str, Any]]:
@@ -272,11 +280,12 @@ async def create_graph(
 
     draft, _ = await regenerate(graph, None, "all", composer)
     session_id = f"wg_{secrets.token_urlsafe(16)}"
+    store = _store(store)
 
     def insert(existing: WritingSession | None) -> WritingSession:
         if existing is not None:  # 128 random bits; never expected
             raise GraphError("session_exists", "A session with that id already exists.")
-        return WritingSession(
+        session = WritingSession(
             id=session_id,
             title=graph.title,
             revision_id=draft.revision_id,
@@ -285,8 +294,10 @@ async def create_graph(
             graph=graph,
             graph_draft=draft,
         )
+        _history.record(store.path.parent, session, cause="create", channel=channel)
+        return session
 
-    _store(store).update_session(session_id, insert)
+    store.update_session(session_id, insert)
     created = {ref: i for ref, i in result.created.items() if not ref.startswith(_AUTO)}
     return GraphResult(
         summary=build_summary(session_id, graph, draft),
@@ -306,6 +317,7 @@ def change_graph(
 ) -> GraphResult:
     """Apply one change set to the stored graph. The draft is left as it is (3.4)."""
     applied: dict[str, Any] = {}
+    store = _store(store)
 
     def mutate(session: WritingSession | None) -> WritingSession:
         graph = _graph_of(session)
@@ -315,9 +327,11 @@ def change_graph(
         )
         session.graph = new_graph
         applied["result"] = result
+        ops = [_op_name(raw) for raw in changes]
+        _history.record(store.path.parent, session, cause="change", channel=channel, ops=ops)
         return session
 
-    saved = _store(store).update_session(session_id, mutate)
+    saved = store.update_session(session_id, mutate)
     result = applied["result"]
     return GraphResult(
         summary=build_summary(session_id, saved.graph, saved.graph_draft),
@@ -355,10 +369,13 @@ async def update_draft(
         if draft.text != current.source_markdown:
             current.annotations = []
             current.rewrite_suggestions = []
+        changed = draft != current.graph_draft
         current.revision_id = draft.revision_id
         current.source_markdown = draft.text
         current.graph_draft = draft
         current.content_plan = outline_to_content_plan(build_outline(stored))
+        if changed:
+            _history.record(store.path.parent, current, cause="draft", channel="server")
         return current
 
     saved = store.update_session(session_id, save)
@@ -390,3 +407,124 @@ def trace_node(session_id: str, node_id: str, *, store: SessionStore | None = No
     """From a stored node to the sentences written from it and those that link it (3.6)."""
     session = _load(_store(store), session_id)
     return _draft.trace_node(_graph_of(session), session.graph_draft, node_id)
+
+
+# Version history (8.4): read, compare, restore and name.
+
+
+def history(
+    session_id: str,
+    compare_from: int | None = None,
+    compare_to: int | None = None,
+    limit: int = 30,
+    *,
+    store: SessionStore | None = None,
+) -> HistoryRead:
+    """The newest checkpoints first; with `compare_from`, the difference to `compare_to` (or now)."""
+    store = _store(store)
+    session = _load(store, session_id)
+    return _history.read(store.path.parent, session, compare_from, compare_to, limit)
+
+
+def restore(
+    session_id: str,
+    seq: int,
+    expected_version: int,
+    *,
+    channel: HistoryChannel = "model",
+    store: SessionStore | None = None,
+) -> DraftResult:
+    """Bring back checkpoint `seq`: its graph as the next version and its draft as the text."""
+    store = _store(store)
+    found: dict[str, Any] = {}
+
+    def mutate(session: WritingSession | None) -> WritingSession:
+        graph = _graph_of(session)
+        assert session is not None
+        if graph.version != expected_version:
+            raise _conflict(expected_version, graph.version)
+        checkpoint = _history.load(store.path.parent, session).checkpoints.get(seq)
+        if checkpoint is None:
+            raise _history.unknown_checkpoint(seq)
+        current_text = session.graph_draft.text if session.graph_draft else None
+        snapshot_text = checkpoint.draft.text if checkpoint.draft else None
+        if checkpoint.graph_hash == _history.graph_hash(graph) and snapshot_text == current_text:
+            raise GraphError("already_current", f"Version {seq} is the current state.")
+        version = graph.version + 1
+        found["old"] = session.graph_draft
+        draft = _history.restored_draft(checkpoint, session.graph_draft, version)
+        session.graph = checkpoint.graph.model_copy(deep=True, update={"version": version})
+        if draft is not None:
+            if draft.text != session.source_markdown:
+                session.annotations = []
+                session.rewrite_suggestions = []
+            session.revision_id = draft.revision_id
+            session.source_markdown = draft.text
+        session.graph_draft = draft
+        session.content_plan = outline_to_content_plan(build_outline(session.graph))
+        _history.record(
+            store.path.parent, session, cause="restore", channel=channel, restored_from=seq
+        )
+        return session
+
+    saved = store.update_session(session_id, mutate)
+    draft = saved.graph_draft
+    update = _restore_update(saved.graph, found["old"], draft)
+    return DraftResult(
+        summary=build_summary(session_id, saved.graph, draft),
+        update=update,
+        text=saved.source_markdown,
+    )
+
+
+def _restore_update(
+    graph: WritingGraph, old: GraphDraft | None, new: GraphDraft | None
+) -> DraftUpdate:
+    """What a restore did to the text, in `update_draft`'s terms: body paragraphs only."""
+    if new is None:
+        return DraftUpdate(
+            revision_id="", changed=[], kept=[], removed=[], rejected=[], words=0, findings=[]
+        )
+
+    def body(draft: GraphDraft | None) -> dict[str, str]:
+        if draft is None:
+            return {}
+        return {
+            p.id: draft.text[p.char_start : p.char_end]
+            for p in draft.paragraphs
+            if p.id not in _draft.FIXED
+        }
+
+    before, after = body(old), body(new)
+    return DraftUpdate(
+        revision_id=new.revision_id,
+        changed=[pid for pid, text in after.items() if before.get(pid) != text],
+        kept=[pid for pid, text in after.items() if before.get(pid) == text],
+        removed=[pid for pid in before if pid not in after],
+        rejected=[],
+        words=_draft.body_words(new),
+        findings=compute_findings(graph, draft=new),
+    )
+
+
+def name_version(
+    session_id: str, seq: int, label: str, *, store: SessionStore | None = None
+) -> HistoryRead:
+    """Name checkpoint `seq` (at most 40 characters); an empty label removes the name."""
+    store = _store(store)
+    label = label.strip()
+    if len(label) > _history.LABEL_MAX:
+        raise GraphError(
+            "label_too_long", f"A version name is at most {_history.LABEL_MAX} characters."
+        )
+
+    def mutate(session: WritingSession | None) -> WritingSession:
+        _graph_of(session)
+        assert session is not None
+        if seq not in _history.load(store.path.parent, session).checkpoints:
+            raise _history.unknown_checkpoint(seq)
+        _history.record_label(store.path.parent, session, seq, label)
+        return session
+
+    saved = store.update_session(session_id, mutate)
+    return _history.read(store.path.parent, saved)

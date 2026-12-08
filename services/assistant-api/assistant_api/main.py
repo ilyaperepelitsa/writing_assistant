@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from assistant_api.anchors import apply_replacement
+from assistant_api.graph import history
 from assistant_api.graph.draft import reconcile
 from assistant_api.mock_engine import analyze_session as mock_analyze_session
 from assistant_api.models import (
@@ -102,13 +103,21 @@ async def update_session(session_id: str, session: WritingSession) -> WritingSes
             # The graph and its draft map are server-owned: kept from the store, never the body.
             session.graph = existing.graph if existing is not None else None
             session.graph_draft = existing.graph_draft if existing is not None else None
+            session.history_seq = existing.history_seq if existing is not None else 0
             if session.graph_draft is not None:
                 session.graph_draft = reconcile(
                     session.graph_draft, session.source_markdown, session.revision_id
                 )
+            if (
+                existing is not None
+                and existing.graph is not None
+                and existing.source_markdown != session.source_markdown
+            ):
+                history.record(store.path.parent, session, cause="draft", channel="web")
             return session
 
-        return get_store().update_session(session_id, commit)
+        store = get_store()
+        return store.update_session(session_id, commit)
 
 
 @app.post("/sessions/{session_id}/analyze", response_model=WritingSession)

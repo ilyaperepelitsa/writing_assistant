@@ -75,6 +75,8 @@ class WritingSession(BaseModel):
     # Server-owned (S9): written only by graph/service.py; PUT keeps the stored copies.
     graph: WritingGraph | None = None
     graph_draft: GraphDraft | None = None
+    # The newest committed history checkpoint (S10A); 0 before the first. Server-owned too.
+    history_seq: int = 0
 
 
 class CreateSessionRequest(BaseModel):
