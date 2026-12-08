@@ -1,11 +1,12 @@
 import { MoreHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { NAMES } from "../copy";
+import { NAMES, REQUIREMENT_COPY } from "../copy";
 import type { Actions } from "../state/actions";
-import { moveChange } from "../state/selectors";
+import { moveChange, moveUnderTargets, type Spine } from "../state/selectors";
 import { useBoard } from "./BoardContext";
 
-export type MenuItem = { label: string; onSelect: () => void };
+/** An item either does something, or opens a second list under its own name. */
+export type MenuItem = { label: string; onSelect?: () => void; submenu?: MenuItem[] };
 
 /** "Move up" and "Move down", for those moves that exist from where the node is now. */
 export function moveItems(siblings: string[], id: string, actions: Actions): MenuItem[] {
@@ -17,6 +18,21 @@ export function moveItems(siblings: string[], id: string, actions: Actions): Men
   return items;
 }
 
+/** "Move under…", with every other point to move a piece of support under; none where it has none. */
+export function moveUnderItems(rows: Spine, id: string, actions: Actions): MenuItem[] {
+  const targets = moveUnderTargets(rows, id);
+  if (targets.length === 0) return [];
+  return [
+    {
+      label: REQUIREMENT_COPY.moveUnder,
+      submenu: targets.map((target) => ({
+        label: target.label,
+        onSelect: () => void actions.move({ op: "move", id, to: target.id }),
+      })),
+    },
+  ];
+}
+
 type Props = { id: string; label: string; items: MenuItem[] };
 
 // The row menu: the keyboard's way to do everything dragging does (5.8). Items that are not
@@ -24,12 +40,24 @@ type Props = { id: string; label: string; items: MenuItem[] };
 export function RowMenu({ id, label, items }: Props) {
   const { remember } = useBoard();
   const [open, setOpen] = useState(false);
+  // The item whose list is showing in place of the menu, if any.
+  const [inside, setInside] = useState<MenuItem | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
+  // Focus lands on the first item of the list that is showing; coming back from a second list it
+  // lands on the item that opened it.
+  const opener = useRef<string | null>(null);
   useEffect(() => {
     if (!open) return;
-    root.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const all = [...(root.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+    const from = opener.current;
+    opener.current = null;
+    (all.find((el) => from !== null && el.textContent === from) ?? all[0])?.focus();
+  }, [open, inside]);
+
+  useEffect(() => {
+    if (!open) return;
     const away = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -41,8 +69,17 @@ export function RowMenu({ id, label, items }: Props) {
 
   const close = (refocus: boolean) => {
     setOpen(false);
+    setInside(null);
     if (refocus) button.current?.focus();
   };
+
+  // Out of a second list and back to the menu, with the item that opened it focused.
+  const back = () => {
+    opener.current = inside?.label ?? null;
+    setInside(null);
+  };
+
+  const shown = inside?.submenu ?? items;
 
   const step = (from: HTMLElement, direction: 1 | -1) => {
     const all = [...(root.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
@@ -68,12 +105,16 @@ export function RowMenu({ id, label, items }: Props) {
         <ul
           className="wg-menu"
           role="menu"
-          aria-label={label}
+          aria-label={inside ? inside.label : label}
           onKeyDown={(event) => {
             const target = event.target as HTMLElement;
             if (event.key === "Escape") {
               event.preventDefault();
-              close(true);
+              if (inside) back();
+              else close(true);
+            } else if (event.key === "ArrowLeft" && inside) {
+              event.preventDefault();
+              back();
             } else if (event.key === "ArrowDown") {
               event.preventDefault();
               step(target, 1);
@@ -85,16 +126,21 @@ export function RowMenu({ id, label, items }: Props) {
             }
           }}
         >
-          {items.map((item) => (
+          {shown.map((item) => (
             <li role="none" key={item.label}>
               <button
                 type="button"
                 role="menuitem"
                 className="wg-menu-item"
+                aria-haspopup={item.submenu ? "menu" : undefined}
                 onClick={() => {
+                  if (item.submenu) {
+                    setInside(item);
+                    return;
+                  }
                   remember(id);
                   close(false);
-                  item.onSelect();
+                  item.onSelect?.();
                 }}
               >
                 {item.label}

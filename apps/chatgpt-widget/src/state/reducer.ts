@@ -32,6 +32,8 @@ export type State = {
     lastChanged: number | null;
     /** The sentence of the draft whose trace is shown. */
     selected: string | null;
+    /** The requirement of the posting the writer clicked: the points that answer it are tinted. */
+    requirement: string | null;
     /** The server is writing the draft. Kept through the board that arrives meanwhile. */
     writing: boolean;
     /** The paragraphs the last update rewrote, for the tint that fades; any later board drops them. */
@@ -49,6 +51,7 @@ export type Action =
   | { type: "pane"; pane: Pane }
   | { type: "notice"; text: string }
   | { type: "select"; id: string | null }
+  | { type: "requirement"; id: string | null }
   | { type: "sources"; open: boolean }
   | { type: "writing" }
   | { type: "updated"; changed: string[]; notice: string }
@@ -69,11 +72,17 @@ export function initialState(host: HostInfo): State {
       notice: null,
       lastChanged: null,
       selected: null,
+      requirement: null,
       writing: false,
       changed: [],
       sources: false,
     },
   };
+}
+
+/** Whether the graph in a view still has this requirement. */
+function hasRequirement(view: BoardView, id: string): boolean {
+  return view.graph?.nodes.some((node) => node.kind === "requirement" && node.id === id) ?? false;
 }
 
 /** Whether the draft in a view still has this sentence. */
@@ -103,6 +112,10 @@ export function reducer(state: State, action: Action): State {
             state.ui.selected !== null && hasSentence(action.view, state.ui.selected)
               ? state.ui.selected
               : null,
+          requirement:
+            state.ui.requirement !== null && hasRequirement(action.view, state.ui.requirement)
+              ? state.ui.requirement
+              : null,
         },
       };
     case "summary":
@@ -122,6 +135,8 @@ export function reducer(state: State, action: Action): State {
       return { ...state, ui: { ...state.ui, error: null, notice: action.text } };
     case "select":
       return { ...state, ui: { ...state.ui, selected: action.id } };
+    case "requirement":
+      return { ...state, ui: { ...state.ui, requirement: action.id } };
     case "sources":
       return { ...state, ui: { ...state.ui, sources: action.open } };
     case "writing":

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from assistant_api.graph.draft import DraftUpdate, SentenceTrace
+from assistant_api.graph.draft import DraftUpdate, SentenceTrace, TraceRequirement
 from assistant_api.graph.findings import Finding
 from assistant_api.graph.history import HistoryRead
 from assistant_api.graph.models import Issue, WritingGraph
@@ -141,6 +141,12 @@ def describe_submit(update: DraftUpdate) -> str:
     return text
 
 
+def _requirement_line(need: TraceRequirement) -> str:
+    if need.quote is None:
+        return need.text
+    return f"{need.text} (quoted from {need.quote.source_label}, {need.quote.locator})"
+
+
 def describe_trace(trace: SentenceTrace) -> str:
     """The sentence, what it says in the graph, and what backs it, with each quote in its source."""
     text = f'{trace.paragraph}: "{trace.sentence}"'
@@ -152,7 +158,7 @@ def describe_trace(trace: SentenceTrace) -> str:
             text += f', quoting "{e.quote.exact}" from {e.quote.source_label}'
         text += "."
     if trace.requirements:
-        text += f" Answers: {'; '.join(trace.requirements)}."
+        text += f" Answers: {'; '.join(_requirement_line(r) for r in trace.requirements)}."
     if trace.gaps:
         text += f" Still missing: {'; '.join(trace.gaps)}."
     if trace.added_words:

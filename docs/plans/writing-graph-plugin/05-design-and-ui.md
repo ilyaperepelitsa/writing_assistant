@@ -274,6 +274,11 @@ point answers makes a socket in the "You say" lane:
 The "Because" lane folds under "You say": evidence chips and sockets sit indented beneath their
 point. "Reader needs" stays as a lane when present. The draft pane stays on the right.
 
+A graph with requirements has four columns (rail, requirement lane, "You say", "Because"). Their
+minimums need about 890 px and the board pane has 60% of the width, so they fit from 1480 px up.
+For such a graph the fold above applies below 1500 px, not below 1180 px. A graph without
+requirements keeps 1180.
+
 ### Below 860 px (phones, narrow side panels, the inline size)
 
 One pane at a time, with a two-part switch in the top bar: "Structure" and "Draft". Everything

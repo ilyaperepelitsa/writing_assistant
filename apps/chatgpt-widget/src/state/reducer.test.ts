@@ -203,6 +203,26 @@ describe("the draft pane's state (5.6)", () => {
     expect(state.ui.selected).toBeNull();
   });
 
+  it("selects a requirement of the posting, and drops it when the next view no longer has it", () => {
+    const withRequirements = (version: number, ids: string[]) =>
+      ({
+        ...view(version),
+        graph: { nodes: ids.map((id) => ({ id, kind: "requirement" })), edges: [] },
+      }) as unknown as BoardView;
+    let state = initialState(HOST);
+    expect(state.ui.requirement).toBeNull();
+    state = reducer(state, { type: "board", view: withRequirements(1, ["R1", "R3"]) });
+    state = reducer(state, { type: "requirement", id: "R3" });
+    expect(state.ui.requirement).toBe("R3");
+    state = reducer(state, { type: "board", view: withRequirements(2, ["R1", "R3"]) });
+    expect(state.ui.requirement).toBe("R3");
+    state = reducer(state, { type: "board", view: withRequirements(3, ["R1"]) });
+    expect(state.ui.requirement).toBeNull();
+    state = reducer(state, { type: "requirement", id: "R1" });
+    state = reducer(state, { type: "requirement", id: null });
+    expect(state.ui.requirement).toBeNull();
+  });
+
   it("is writing from the moment the update starts until it is told or fails, whatever else arrives", () => {
     let state = reducer(initialState(HOST), { type: "writing" });
     expect(state.ui.writing).toBe(true);

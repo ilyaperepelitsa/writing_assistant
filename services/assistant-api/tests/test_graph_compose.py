@@ -3,7 +3,7 @@ import asyncio
 import pytest
 from graph_helpers import E1_TEXTS, GraphBuilder, e1_like
 
-from demo_helpers import Email, do_e2, do_e3
+from demo_helpers import Email, Letter, do_c2_steps, do_c3, do_e2, do_e3
 from assistant_api.graph.compose import (
     RULES,
     ComposedLink,
@@ -612,3 +612,43 @@ def test_email_fixture_outline_labels_and_planned_words(tmp_path):
     assert build_outline(email.graph).planned_words == 105
     email.update(5)
     assert body_words(email.draft) == 105
+
+
+# The outline of the 6.2 cover-letter fixture (6.5 layer 1)
+
+
+def test_cover_letter_fixture_outline_labels_and_planned_words(tmp_path):
+    from assistant_api.graph.draft import body_words
+    from assistant_api.storage import SessionStore
+
+    letter = Letter(SessionStore(tmp_path / "sessions.json"))
+    outline = build_outline(letter.graph)
+    assert [p.id for p in outline.paragraphs] == [
+        letter.p(r) for r in ("greeting", "main", "A", "B", "ask", "signoff")
+    ]
+    roles = describe_roles(letter.graph, outline)
+    assert {ref: roles[i] for ref, i in letter.ids.items() if i in roles} == {
+        "main": "Opening paragraph",
+        "G1": "Placeholder in paragraph 1",
+        "A": "Paragraph 2 of 4",
+        "A1": "One sentence in paragraph 2",
+        "B": "Paragraph 3 of 4",
+        "B1": "One sentence in paragraph 3",
+        "B2": "One sentence in paragraph 3",
+        "B3": "One sentence in paragraph 3",
+        "B4": "Waiting for you to confirm",
+        "R1": "Answered in paragraph 2",
+        "R2": "Answered in paragraph 3",
+        "R3": "Not answered yet",
+        "ask": "Closing paragraph",
+    }
+    # The unconfirmed B4 is in no paragraph, and nothing else is left out.
+    assert letter.ids["B4"] not in {u.node_id for p in outline.paragraphs for u in p.units}
+    # planned_words equals the plain draft's body words: 99, then 106 (C2) and 116 (C3).
+    assert outline.planned_words == body_words(letter.draft) == 99
+    do_c2_steps(letter)
+    assert build_outline(letter.graph).planned_words == 106
+    letter.update(4)
+    assert body_words(letter.draft) == 106
+    do_c3(letter)
+    assert build_outline(letter.graph).planned_words == body_words(letter.draft) == 116

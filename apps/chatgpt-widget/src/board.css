@@ -394,6 +394,107 @@ button {
   display: none;
 }
 
+/*
+ * The requirements lane (05 §5.5): one more column, between "Becomes" and "You say", and only for
+ * a graph that has requirements. Without the attribute the spine is exactly the email's grid.
+ */
+.wg-spine[data-lane] {
+  grid-template-columns: var(--wg-rail) 132px 208px minmax(260px, 1fr) minmax(260px, 1fr);
+}
+
+.wg-spine[data-lane] > .wg-spine-head > .wg-head-lane {
+  grid-column: 3;
+}
+
+.wg-spine[data-lane] > .wg-spine-head > .wg-head-say {
+  grid-column: 4;
+}
+
+.wg-spine[data-lane] > .wg-spine-head > .wg-head-because {
+  grid-column: 5;
+}
+
+.wg-spine[data-lane] > .wg-spine-row > .wg-lane {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+.wg-spine[data-lane] > .wg-spine-row > .wg-say {
+  grid-column: 4;
+}
+
+.wg-spine[data-lane] > .wg-spine-row > .wg-because {
+  grid-column: 5;
+}
+
+.wg-lane {
+  display: grid;
+  gap: var(--wg-space-1);
+  align-content: start;
+  min-width: 0;
+  padding-top: var(--wg-space-1);
+}
+
+/* "Answers: " is for where the lane has no column of its own: narrow boards and sub-points. */
+.wg-answers {
+  display: none;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+}
+
+.wg-lane[data-inline] .wg-answers {
+  display: block;
+}
+
+.wg-req {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 var(--wg-space-2);
+  align-items: start;
+  width: 100%;
+  min-height: var(--wg-target);
+  padding: var(--wg-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--wg-radius-chip);
+  background: transparent;
+  color: var(--wg-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wg-req:hover {
+  background: var(--wg-surface-1);
+}
+
+.wg-req[aria-pressed="true"] {
+  border-color: var(--wg-ink);
+  background: var(--wg-surface-1);
+}
+
+.wg-req-mark {
+  padding-top: 6px;
+}
+
+.wg-req-text {
+  font-size: var(--wg-text-sm);
+  line-height: var(--wg-lh-sm);
+}
+
+.wg-req-becomes {
+  grid-column: 2;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+/* The points that answer the clicked requirement. The tint is paired with the chip's own outline. */
+.wg-spine-row[data-answers] {
+  border-radius: var(--wg-radius-chip);
+  background: var(--wg-surface-1);
+  box-shadow: 0 0 0 var(--wg-space-2) var(--wg-surface-1);
+}
+
 .wg-support {
   display: flex;
   gap: var(--wg-space-2);
@@ -746,6 +847,27 @@ button {
     grid-row: 2;
     padding-left: var(--wg-space-4);
   }
+
+}
+
+/* With the requirement lane the four columns need about 890 px, and the board has 60% of the
+   width, so they fit from 1480 px up. Below that "Because" folds under "You say" (05 5.6) and the
+   lane keeps its column. This is the 860 to 1179 fold of the plan, moved up for a graph that has
+   requirements: the plan's own minimums do not fit at 1280. */
+@container (max-width: 1499px) {
+  .wg-spine[data-lane] {
+    grid-template-columns: var(--wg-rail) 132px 208px minmax(0, 1fr);
+  }
+
+  .wg-spine[data-lane] > .wg-spine-head > .wg-head-because {
+    display: none;
+  }
+
+  .wg-spine[data-lane] > .wg-spine-row > .wg-because {
+    grid-column: 4;
+    grid-row: 2;
+    padding-left: var(--wg-space-4);
+  }
 }
 
 /* Narrow: one pane at a time, everything stacked. */
@@ -806,5 +928,33 @@ button {
 
   .wg-spine-row[data-nested] .wg-because {
     grid-row: 2;
+  }
+
+  /* No lane column here: a requirement reads "Answers: …" on a line above its point. */
+  .wg-spine[data-lane] {
+    grid-template-columns: var(--wg-rail) minmax(0, 1fr);
+  }
+
+  .wg-spine[data-lane] > .wg-spine-row > .wg-rail {
+    grid-row: 1 / span 4;
+  }
+
+  .wg-spine[data-lane] > .wg-spine-row > .wg-lane {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .wg-spine[data-lane] > .wg-spine-row > .wg-say {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .wg-spine[data-lane] > .wg-spine-row > .wg-because {
+    grid-column: 2;
+    grid-row: 4;
+  }
+
+  .wg-answers {
+    display: block;
   }
 }

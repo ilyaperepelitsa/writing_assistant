@@ -9,6 +9,7 @@ import { EvidenceChip } from "./EvidenceChip";
 import { AddSupport, GapSocket } from "./GapSocket";
 import { Gutter } from "./Gutter";
 import { InlineEditor } from "./InlineEditor";
+import { RequirementLane } from "./RequirementRow";
 import { moveItems, RowMenu } from "./RowMenu";
 
 type Props = {
@@ -23,11 +24,12 @@ type Props = {
 
 // One point and what backs it. The row is a grid of its own so the rail runs its whole height.
 export function PointRow({ entry, siblings, label, nested = false }: Props) {
-  const { actions, ui } = useBoard();
+  const { actions, ui, rows } = useBoard();
   const [confirming, setConfirming] = useState(false);
   const pieces = entry.children.filter((c) => c.kind === "evidence" || c.kind === "suggestion");
   const chips = pieces.map((c) => c.id);
   const busy = ui.busy === entry.id;
+  const answersPicked = ui.requirement !== null && entry.requirements.some((r) => r.id === ui.requirement);
 
   const moveBy = (event: React.KeyboardEvent) => {
     if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
@@ -45,12 +47,19 @@ export function PointRow({ entry, siblings, label, nested = false }: Props) {
       data-parked={entry.parked || undefined}
       data-busy={busy || undefined}
       data-nested={nested || undefined}
+      data-answers={answersPicked || undefined}
       style={{ "--wg-row-colour": threadColour(entry.thread) } as React.CSSProperties}
       onKeyDown={moveBy}
     >
       <span className="wg-rail" aria-hidden="true" />
       {nested ? <span className="wg-gutter" /> : <Gutter entry={entry} />}
+      {!nested && rows.lane && entry.requirements.length > 0 && (
+        <RequirementLane requirements={entry.requirements} />
+      )}
       <div className="wg-say">
+        {nested && entry.requirements.length > 0 && (
+          <RequirementLane requirements={entry.requirements} inline />
+        )}
         <div className="wg-say-text">
           <InlineEditor
             id={entry.id}

@@ -1,7 +1,7 @@
 from fixtures_text import NOTES, RESUME
 from graph_helpers import GraphBuilder
 
-from demo_helpers import Email, do_e2, do_e3
+from demo_helpers import L_B1_LONG, L_C_POINT, Email, Letter, do_c2_steps, do_e2, do_e3
 from assistant_api.graph.evidence import make_quote_ref
 from assistant_api.graph.findings import (
     compute_findings,
@@ -125,7 +125,7 @@ def test_requirement_goes_unanswered_claimed_answered():
         ("requirement_unaddressed", "problem", r3, "No point answers this yet.")
     ]
 
-    c = b.point("I already mentor the engineers around me.", addresses=[r3])
+    c = b.point(L_C_POINT, addresses=[r3])
     g = b.build()
     assert requirement_status(g, r3) == "claimed"
     assert [f.code for f in compute_findings(g)] == ["no_support"]
@@ -313,3 +313,67 @@ def test_email_fixture_e1_and_e3_finding_tables(tmp_path):
     do_e3(email)
     email.update(5)
     assert _email_rows(email) == ([EMAIL_E1_FINDINGS[1]], (0, 1, 0))
+
+
+# The 6.4 finding tables on the cover-letter fixture (C1, C2, C3), code by code
+
+LETTER_OPEN_GAP = ("open_gap", "open", "G1", "Missing: why Halden. Why this company?")
+LETTER_C1_FINDINGS = [
+    ("requirement_unaddressed", "problem", "R3", "No point answers this yet."),
+    LETTER_OPEN_GAP,
+    ("unconfirmed_evidence", "open", "B4", "ChatGPT suggested this. Confirm it or remove it."),
+    ("length_under", "hint", None, "99 words; the style asks for 100 to 160."),
+]
+
+
+def _letter_rows(letter):
+    names = {v: k for k, v in letter.ids.items()}
+    found = compute_findings(letter.graph, draft=letter.draft)
+    counts = summarise(found)
+    rows = [(f.code, f.severity, names.get(f.node_id), f.message) for f in found]
+    return rows, (counts.problems, counts.open, counts.hints)
+
+
+def test_cover_letter_c1_c2_and_c3_finding_tables(tmp_path):
+    from assistant_api.storage import SessionStore
+
+    letter = Letter(SessionStore(tmp_path / "sessions.json"))
+    assert _letter_rows(letter) == (LETTER_C1_FINDINGS, (1, 2, 1))
+    do_c2_steps(letter)
+    letter.update(4)
+    assert _letter_rows(letter) == ([LETTER_OPEN_GAP], (0, 1, 0))
+    letter.change(4, {"op": "edit", "id": letter.ids["B1"], "text": L_B1_LONG})
+    letter.update(5)
+    assert _letter_rows(letter) == (
+        [
+            LETTER_OPEN_GAP,
+            ("sentence_out_of_range", "hint", "B1", "28 words; the style asks for 6 to 24."),
+        ],
+        (0, 1, 1),
+    )
+
+
+def test_cover_letter_requirement_goes_unanswered_claimed_answered(tmp_path):
+    from assistant_api.storage import SessionStore
+
+    letter = Letter(SessionStore(tmp_path / "sessions.json"))
+    r3 = letter.ids["R3"]
+
+    def status():
+        return requirement_status(letter.graph, r3)
+
+    assert status() == "unanswered"
+    added = letter.change(
+        1,
+        {
+            "op": "add_point",
+            "ref": "C",
+            "text": L_C_POINT,
+            "parent": letter.ids["main"],
+            "addresses": [r3],
+        },
+    )
+    letter.ids["C"] = added.created["C"]
+    assert status() == "claimed"
+    letter.change(2, {"op": "move", "id": letter.ids["B3"], "to": letter.ids["C"]})
+    assert status() == "answered"

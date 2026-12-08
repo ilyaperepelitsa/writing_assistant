@@ -101,6 +101,22 @@ export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+/** What a requirement says about itself when its row is not the one that answers it (5.5). */
+export const REQUIREMENT_COPY = {
+  claimed: "Its point has no support yet",
+  noPoint: "No point answers this yet.",
+  answers: "Answers: ",
+  moveUnder: "Move under…",
+  /** The mark's name for a screen reader: what state the requirement is in. */
+  state: {
+    answered: "Answered",
+    claimed: "A point answers it, with no support yet",
+    unanswered: "Not answered yet",
+  },
+  /** The requirement the writer clicked, and what clicking again does. */
+  selectHint: "Show the points that answer this",
+} as const;
+
 /** The line under a piece of support: where it is from (5.7). */
 export const EVIDENCE_FROM = {
   source: (label: string | undefined) => `From ${label ?? "a source"}`,
@@ -129,6 +145,7 @@ export const TRACE_COPY = {
   noSources: "No sources added yet.",
   point: "Written from",
   evidence: "What backs it",
+  requirements: "What the job asks for",
   missing: "Still missing",
   quoteFrom: (label: string) => `From ${label}`,
   goToGap: "Go to it on the board",

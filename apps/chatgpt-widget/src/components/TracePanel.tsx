@@ -58,6 +58,30 @@ export function TracePanel({ trace, onClose, onGo }: Props) {
           </ul>
         </div>
       )}
+      {trace.requirements.length > 0 && (
+        <div className="wg-trace-block">
+          <p className="wg-trace-label">{TRACE_COPY.requirements}</p>
+          <ul className="wg-trace-list">
+            {trace.requirements.map((item) => (
+              <li key={item.id} className="wg-trace-evidence" data-wg-trace-requirement={item.id}>
+                <p className="wg-trace-text">{item.text}</p>
+                {item.quote && (
+                  <>
+                    <p className="wg-trace-quote">
+                      {item.quote.before}
+                      <mark className="wg-quoted" data-active>
+                        {item.quote.exact}
+                      </mark>
+                      {item.quote.after}
+                    </p>
+                    <p className="wg-trace-from">{TRACE_COPY.quoteFrom(item.quote.sourceLabel)}</p>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {trace.gaps.length > 0 && (
         <div className="wg-trace-block">
           <p className="wg-trace-label">{TRACE_COPY.missing}</p>

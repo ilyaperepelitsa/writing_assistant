@@ -1,0 +1,128 @@
+{
+  "doc_type": "cover_letter",
+  "title": "Senior Data Engineer, Halden Energy",
+  "reader": "Hiring manager, Halden Energy",
+  "sources": [
+    {
+      "ref": "posting",
+      "label": "Job posting",
+      "kind": "job_posting",
+      "text": "Senior Data Engineer, Halden Energy\nWhat you will do\n- Own the batch and streaming pipelines that feed our grid forecasting models.\n- Cut data delivery times for the forecasting team.\nWhat we need\n- 5+ years building production data pipelines.\n- Hands-on experience with Spark and Airflow.\n- Experience leading a small team or mentoring engineers.\n"
+    },
+    {
+      "ref": "resume",
+      "label": "Resume",
+      "kind": "resume",
+      "text": "Maya Chen\nData Engineer, Brightline Logistics, 2019 to 2026\n- Rebuilt the nightly routing pipeline in Spark; runtime fell from 6 hours to 50 minutes.\n- Moved 120 scheduled jobs from cron to Airflow.\n- Mentored 4 junior engineers; two were promoted to mid-level.\nAnalyst, Corvid Analytics, 2017 to 2019\n"
+    }
+  ],
+  "requirements": [
+    {
+      "ref": "R1",
+      "text": "5+ years building production data pipelines.",
+      "quote": {
+        "source": "posting",
+        "exact": "5+ years building production data pipelines"
+      }
+    },
+    {
+      "ref": "R2",
+      "text": "Hands-on experience with Spark and Airflow.",
+      "quote": {
+        "source": "posting",
+        "exact": "Hands-on experience with Spark and Airflow"
+      }
+    },
+    {
+      "ref": "R3",
+      "text": "Experience leading a small team or mentoring engineers.",
+      "quote": {
+        "source": "posting",
+        "exact": "Experience leading a small team or mentoring engineers"
+      }
+    }
+  ],
+  "main_point": "I am a strong fit for the Senior Data Engineer role at Halden Energy.",
+  "main_point_gaps": [
+    {
+      "ref": "G1",
+      "label": "why Halden",
+      "question": "Why this company?"
+    }
+  ],
+  "points": [
+    {
+      "ref": "A",
+      "text": "I have spent seven years building production data pipelines.",
+      "addresses": [
+        "R1"
+      ],
+      "evidence": [
+        {
+          "ref": "A1",
+          "text": "I have been a data engineer at Brightline Logistics since 2019.",
+          "quote": {
+            "source": "resume",
+            "exact": "Data Engineer, Brightline Logistics, 2019 to 2026"
+          }
+        }
+      ]
+    },
+    {
+      "ref": "B",
+      "text": "I have used Spark and Airflow on the pipelines I own.",
+      "addresses": [
+        "R2"
+      ],
+      "evidence": [
+        {
+          "ref": "B1",
+          "text": "I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes.",
+          "quote": {
+            "source": "resume",
+            "exact": "runtime fell from 6 hours to 50 minutes"
+          }
+        },
+        {
+          "ref": "B2",
+          "text": "I moved 120 scheduled jobs from cron to Airflow.",
+          "quote": {
+            "source": "resume",
+            "exact": "Moved 120 scheduled jobs from cron to Airflow"
+          }
+        },
+        {
+          "ref": "B3",
+          "text": "I mentored 4 junior engineers, and two were promoted to mid-level.",
+          "quote": {
+            "source": "resume",
+            "exact": "Mentored 4 junior engineers; two were promoted to mid-level"
+          }
+        },
+        {
+          "ref": "B4",
+          "text": "I led a team of 6 engineers."
+        }
+      ]
+    }
+  ],
+  "ask": {
+    "text": "I would welcome a conversation about how I can help your forecasting team."
+  },
+  "style": {
+    "target_words": {
+      "min": 100,
+      "max": 160
+    },
+    "words_per_sentence": {
+      "min": 6,
+      "max": 24
+    },
+    "sentences_per_paragraph": {
+      "min": 1,
+      "max": 5
+    }
+  },
+  "greeting": "Dear Hiring Manager,",
+  "sign_off": "Sincerely,\nMaya Chen"
+}

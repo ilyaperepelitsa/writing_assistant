@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -259,6 +260,10 @@ def check_board(
     tally.check(
         page.evaluate("document.documentElement.dataset.wgSafe") is None,
         "the board fell back to its own colours although the host's were readable",
+    )
+    tally.check(
+        page.locator("[data-lane], [data-wg-requirement]").count() == 0,
+        "the email board has a requirement lane; only a graph with requirements gets one",
     )
 
     # Three thread rails, one colour each; the main point and the ask have none (05 5.6).
@@ -867,6 +872,317 @@ def sheet(page, tally: Tally, base: str, url: str, theme: str, width: int, shots
     return [shot]
 
 
+# The cover letter of 6.4 (S16): the job posting's three requirements beside the points.
+LETTER = "cover_letter_halden"
+LETTER_R1 = "5+ years building production data pipelines."
+LETTER_R2 = "Hands-on experience with Spark and Airflow."
+LETTER_R3 = "Experience leading a small team or mentoring engineers."
+NO_POINT = "No point answers this yet."
+LETTER_B4 = "I led a team of 6 engineers."
+LETTER_B3 = "I mentored 4 junior engineers, and two were promoted to mid-level."
+LETTER_C = "I already mentor the engineers around me."
+# What 6.4 says paragraph 4 reads after C2: the new point, then the evidence moved under it.
+LETTER_C2_PARAGRAPH = f"{LETTER_C} {LETTER_B3}"
+LETTER_TEXT = [
+    LETTER_R1,
+    LETTER_R2,
+    LETTER_R3,
+    NO_POINT,
+    "Suggested by ChatGPT",
+    LETTER_B4,
+    "Not answered yet",
+    "Answered in paragraph 2",
+    "Answered in paragraph 3",
+]
+
+
+def letter_para(page, number: int):
+    """The numbered body paragraphs of the letter (greeting and sign-off carry no number)."""
+    return page.locator(f'[data-wg-paragraph][aria-label^="Paragraph {number} of"]')
+
+
+def check_letter(
+    browser, base: str, theme: str, width: int, height: int, shots: Path
+) -> tuple[list[str], int, list[Path]]:
+    """The cover letter at one size and theme: the requirement lane, the suggestion that is
+    not in the draft, the word count, and (wide) the C2 run of 6.4 on the board."""
+    tally = Tally(f"letter {theme} {width}")
+    taken: list[Path] = []
+    wide = width >= WIDE
+    context, page, problems = new_page(browser, width, height)
+    url = f"{base}/dev/widget?theme={theme}&display=fullscreen&session="
+    page.goto(url + post_json(f"{base}/dev/seed", {"fixture": LETTER})["session_id"])
+    page.wait_for_selector(".wg-board", timeout=10000)
+    page.wait_for_selector(".wg-spine-row [data-wg-focus]", timeout=10000)
+    page.wait_for_selector("[data-wg-requirement]", timeout=10000)
+
+    board = page.locator(".wg-pane-board").text_content() or ""
+    for expected in LETTER_TEXT:
+        tally.check(expected in board, f"the board does not say {expected!r}")
+    tally.check(
+        page.locator("[data-wg-requirement]").count() == 3,
+        f"expected 3 requirement chips, found {page.locator('[data-wg-requirement]').count()}",
+    )
+    tally.check(
+        page.locator("[data-wg-answer]").count() == 1,
+        "expected one socket for the requirement no point answers",
+    )
+    tally.check(
+        page.locator("[data-wg-answer]").text_content() is not None
+        and NO_POINT in (page.locator("[data-wg-answer]").text_content() or ""),
+        f"the open requirement does not say {NO_POINT!r}",
+    )
+    marks = page.locator(".wg-req-mark[role=img]").evaluate_all(
+        "els => els.map(e => e.getAttribute('aria-label'))"
+    )
+    tally.check(
+        sorted(marks)
+        == sorted(
+            [
+                "Answered",
+                "Answered",
+                "Not answered yet",
+            ]
+        ),
+        f"the requirement marks are not labelled answered, answered, not answered: {marks}",
+    )
+
+    # The suggestion is a socket on the evidence it was found for, and says who suggested it.
+    socket_box = page.locator(".wg-chip.wg-socket", has_text=LETTER_B4)
+    tally.check(socket_box.count() == 1, "expected one suggestion socket for B4")
+    tally.check(
+        "Suggested by ChatGPT" in (socket_box.text_content() or ""),
+        "the suggestion socket does not say who suggested it",
+    )
+    tally.check(
+        {"Confirm", "Remove"} <= set(socket_box.locator("button").all_text_contents()),
+        "the suggestion has no Confirm and Remove",
+    )
+
+    # The lane: beside "You say" where the board is wide or medium, above it where it is narrow.
+    first = page.locator("[data-wg-point]").first
+    lane = first.locator(".wg-lane").bounding_box()
+    say = first.locator(".wg-say").bounding_box()
+    if lane is None or say is None:
+        tally.check(False, f"the first point has no lane or no You say: {lane} {say}")
+    elif width >= 860:
+        tally.check(
+            say["x"] >= lane["x"] + lane["width"] - 1 and abs(say["y"] - lane["y"]) < 8,
+            f"the lane is not beside You say: lane {lane}, say {say}",
+        )
+    else:
+        tally.check(
+            say["y"] >= lane["y"] + lane["height"] - 1,
+            f"the lane is not above You say: lane {lane}, say {say}",
+        )
+    head = page.locator(".wg-head-lane")
+    tally.check(
+        (head.count() == 1 and head.is_visible()) or width < 860,
+        "the lane has no heading at this width",
+    )
+
+    tally.check(
+        page.evaluate(
+            "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+        )
+        <= 0,
+        "the page scrolls sideways",
+    )
+    inner = page.evaluate(
+        """[...document.querySelectorAll('.wg-pane')]
+            .filter(e => e.scrollWidth > e.clientWidth).map(e => e.className)"""
+    )
+    tally.check(not inner, f"a pane scrolls sideways: {inner}")
+    smallest = page.evaluate(
+        """Math.min(...[...document.querySelectorAll('button, [role=menuitem], textarea')]
+            .map(e => e.getBoundingClientRect().height).filter(h => h > 0))"""
+    )
+    tally.check(smallest >= 44, f"a control is {smallest}px high; the minimum is 44")
+
+    # Tall enough that the whole board is in the picture: the open requirement and the suggestion
+    # are below the fold of an 800 px screen.
+    shot = shots / f"s16-letter-{theme}-{width}.png"
+    page.set_viewport_size({"width": width, "height": 1700})
+    page.evaluate("document.fonts.ready.then(() => null)")
+    page.screenshot(path=str(shot), full_page=False)
+    page.set_viewport_size({"width": width, "height": height})
+    taken.append(shot)
+
+    # The draft: 99 words, and the unconfirmed sentence is not in it.
+    if width < 860:
+        page.get_by_role("button", name="Draft", exact=True).click()
+    page.wait_for_selector("[data-wg-draft-head]", state="visible", timeout=5000)
+    draft = page.locator(".wg-pane-draft").text_content() or ""
+    tally.check(
+        "99 words" in (page.locator("[data-wg-draft-head]").text_content() or ""),
+        "the draft header does not say 99 words",
+    )
+    tally.check(
+        "Dear Hiring Manager," in draft, "the draft does not open with the greeting"
+    )
+    tally.check(LETTER_B4 not in draft, "the unconfirmed sentence is in the draft")
+    tally.check(
+        "Suggested by ChatGPT" not in draft, "the draft shows the suggestion's label"
+    )
+
+    if wide:
+        taken += letter_loop(page, tally, base, url, theme, width, shots)
+
+    context.close()
+    for problem in problems:
+        tally.check(False, problem)
+    tally.check(not problems, "the page logged errors")
+    return tally.failures, tally.checks, taken
+
+
+def letter_loop(
+    page, tally: Tally, base: str, url: str, theme: str, width: int, shots: Path
+):
+    """C2 on the board with the keyboard and mouse a reader has (6.4, 6.5 layer 3), on a session of
+    its own: answer the requirement, move the mentoring evidence under the new point, remove the
+    suggestion, update the draft, then look at the requirement and its trace."""
+    taken: list[Path] = []
+    page.goto(url + post_json(f"{base}/dev/seed", {"fixture": LETTER})["session_id"])
+    page.wait_for_selector("[data-wg-requirement]", timeout=10000)
+    page.wait_for_selector("[data-wg-paragraph]", state="attached", timeout=10000)
+    still = boxes(page)
+
+    # Selecting a requirement marks the points that answer it; selecting it again lets go.
+    first_chip = page.locator("[data-wg-requirement]").first
+    first_chip.click()
+    tally.settles(
+        page,
+        "document.querySelector('[data-wg-requirement][aria-pressed=true]') "
+        "&& document.querySelector('[data-answers]')",
+        "selecting a requirement marks the point that answers it",
+    )
+    shot = shots / f"s16-letter-picked-{theme}-{width}.png"
+    page.screenshot(path=str(shot), full_page=False)
+    taken.append(shot)
+    page.locator("[data-wg-requirement][aria-pressed=true]").click()
+    tally.settles(
+        page,
+        "!document.querySelector('[data-answers]')",
+        "selecting the requirement again lets it go",
+    )
+
+    # Step 1: a point of my own, beside the requirement nothing answers.
+    page.locator("[data-wg-answer] button", has_text="Add a point").click()
+    page.keyboard.type(LETTER_C)
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        f"""[...document.querySelectorAll('[data-wg-point] .wg-text')]
+            .some(e => e.textContent.includes({json.dumps(LETTER_C)}))
+            && !document.querySelector('[data-wg-answer]')""",
+        "the new point answers R3: the open requirement is gone and the point is on the board",
+    )
+    claimed = page.locator("[data-wg-requirement]", has_text=LETTER_R3)
+    tally.check(
+        claimed.count() == 1 and claimed.get_attribute("data-status") == "claimed",
+        "R3 is not marked as claimed with no support yet",
+    )
+    tally.check(
+        "Its point has no support yet" in (claimed.text_content() or ""),
+        "the claimed requirement does not say its point has no support yet",
+    )
+
+    # Step 2: the mentoring evidence moves under the new point through "Move under…".
+    chip = page.locator("[data-wg-chip]", has_text=LETTER_B3)
+    chip.locator("[data-wg-menu]").click()
+    page.get_by_role("menuitem", name="Move under…").click()
+    page.get_by_role(
+        "menuitem", name=re.compile(rf"^Point \d+: {re.escape(LETTER_C[:30])}")
+    ).click()
+    tally.settles(
+        page,
+        f"""[...document.querySelectorAll('[data-wg-point]')]
+            .some(row => row.textContent.includes({json.dumps(LETTER_C)})
+                && row.textContent.includes({json.dumps(LETTER_B3)}))""",
+        "the mentoring evidence is under the new point",
+    )
+    tally.settles(
+        page,
+        f"""document.querySelector('[data-wg-requirement][data-status=answered]')
+            && [...document.querySelectorAll('[data-wg-requirement]')].some(
+                e => e.textContent.includes({json.dumps(LETTER_R3)})
+                    && e.textContent.includes('Answered in paragraph 4'))""",
+        "R3 reads 'Answered in paragraph 4' as soon as its point has the evidence",
+    )
+    tally.check(
+        page.locator("[data-wg-update]").get_attribute("aria-disabled") != "true",
+        "the draft is not marked out of date after the move",
+    )
+
+    # Step 3: the suggestion is not wanted; removing it asks once, and the socket goes.
+    socket_box = page.locator(".wg-chip.wg-socket", has_text=LETTER_B4)
+    socket_box.get_by_role("button", name="Remove", exact=True).click()
+    socket_box.get_by_role("button", name="Remove", exact=True).click()
+    tally.settles(
+        page,
+        f"""![...document.querySelectorAll('[data-wg-chip]')]
+            .some(e => e.textContent.includes({json.dumps(LETTER_B4)}))""",
+        "the removed suggestion is off the board",
+    )
+
+    # Step 4: update the draft; the fourth paragraph is the new point and its evidence.
+    page.locator("[data-wg-update]").click()
+    tally.settles(
+        page,
+        f"""[...document.querySelectorAll('[data-wg-paragraph][aria-label^="Paragraph 4 of"]')]
+            .some(e => e.querySelector('[data-wg-text]')?.textContent === {json.dumps(LETTER_C2_PARAGRAPH)})""",
+        "paragraph 4 of the draft is the new point and the mentoring evidence",
+        timeout=10000,
+    )
+    fourth = letter_para(page, 4).locator("[data-wg-text]").text_content() or ""
+    tally.check(
+        fourth == LETTER_C2_PARAGRAPH, f"paragraph 4 reads {fourth!r}, not the C2 text"
+    )
+    tally.check(
+        LETTER_B4 not in (page.locator(".wg-pane-draft").text_content() or ""),
+        "the removed suggestion is in the draft",
+    )
+    r3 = page.locator("[data-wg-requirement]", has_text=LETTER_R3)
+    tally.check(
+        "Answered in paragraph 4" in (r3.text_content() or ""),
+        f"after the update R3 reads {r3.text_content()!r}",
+    )
+    tally.check(
+        (page.locator("[data-wg-update]").text_content() or "").strip() == "Up to date",
+        "the update button is not 'Up to date' after the update",
+    )
+    after = boxes(page)
+    for name, box in still.items():
+        tally.check(
+            box == after[name],
+            f"the {name} moved when the draft was updated: {box} became {after[name]}",
+        )
+    page.set_viewport_size({"width": width, "height": 1100})
+    page.evaluate("document.fonts.ready.then(() => null)")
+    shot = shots / f"s16-letter-answered-{theme}-{width}.png"
+    page.screenshot(path=str(shot), full_page=False)
+    taken.append(shot)
+    page.set_viewport_size({"width": width, "height": 800})
+
+    # The trace of the new paragraph's first sentence names the job's own words.
+    letter_para(page, 4).locator("[data-wg-sentence] .wg-sentence-hit").first.click()
+    page.wait_for_selector("[data-wg-trace]", timeout=5000)
+    trace = page.locator("[data-wg-trace]").text_content() or ""
+    tally.check(
+        "What the job asks for" in trace and "Job posting" in trace,
+        f"the trace does not show the requirement and its source: {trace!r}",
+    )
+    tally.check(
+        page.locator("[data-wg-trace-requirement] mark.wg-quoted").count() >= 1,
+        "the requirement's own words are not marked in the trace",
+    )
+    page.locator("[data-wg-trace-requirement]").first.scroll_into_view_if_needed()
+    shot = shots / f"s16-letter-trace-{theme}-{width}.png"
+    page.screenshot(path=str(shot), full_page=False)
+    taken.append(shot)
+    return taken
+
+
 def check_safe_guard(
     browser, base: str, shots: Path
 ) -> tuple[list[str], int, list[Path]]:
@@ -947,6 +1263,13 @@ def main() -> int:
                     total += count
                 for theme, width, height in BOARD_RUNS:
                     found, count, taken = check_board(
+                        browser, base, theme, width, height, shots
+                    )
+                    failures += found
+                    total += count
+                    screenshots += taken
+                for theme, width, height in BOARD_RUNS:
+                    found, count, taken = check_letter(
                         browser, base, theme, width, height, shots
                     )
                     failures += found

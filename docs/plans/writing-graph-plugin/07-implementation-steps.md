@@ -513,6 +513,7 @@ Goal: part 6.4, on the service and on the board.
   (`test_cover_letter_c1`, `test_cover_letter_c2_requirement_answered`,
   `test_cover_letter_c3_long_sentence_hint`); `components/` for `RequirementLane`,
   `RequirementRow`, `SuggestionSocket` ("Confirm", "Remove"), and "Move under…" in `RowMenu`.
+  The suggestion socket is the suggestion variant of `EvidenceChip`, not a separate file.
 - Tests first: the three demo tests, asserting 6.4 exactly, including that after step 1 of C2
   paragraph A is not out of date. `check-widget.py`: the cover-letter assertions of 6.5 layer 3;
   and at 1280 by 800, "+ Add a point" on R3's row, typing the C2 sentence, "Move under…" on the

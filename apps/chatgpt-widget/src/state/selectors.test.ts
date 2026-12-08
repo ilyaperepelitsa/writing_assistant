@@ -1,11 +1,15 @@
 import type { BoardView, DraftUpdate, GraphSummary } from "@writing-assistant/contracts";
 import { describe, expect, it } from "vitest";
 import email from "./fixtures/email-board.json";
+import answered from "./fixtures/letter-board-answered.json";
+import claimed from "./fixtures/letter-board-claimed.json";
+import letter from "./fixtures/letter-board.json";
 import {
   cardAction,
   draftRows,
   lengthLine,
   moveChange,
+  moveUnderTargets,
   nodeForSentence,
   readerLine,
   sentencesForNode,
@@ -624,5 +628,157 @@ describe("a source with the quoted words marked (5.6)", () => {
     expect(sourceSegments(withExtra, "src_plain", [])).toEqual([
       { text: "Nothing here is quoted.", evidenceId: null, active: false },
     ]);
+  });
+});
+
+// The cover letter (6.4), saved from the server at C1, after C2's first step, and after C2.
+const letterView = letter as unknown as BoardView;
+const claimedView = claimed as unknown as BoardView;
+const answeredView = answered as unknown as BoardView;
+
+/** The id of the node whose words begin with this text; the saved ids are random. */
+function idOf(board: BoardView, text: string): string {
+  const found = board.graph.nodes.find((n) => n.text.startsWith(text));
+  if (!found) throw new Error(`No node begins with "${text}".`);
+  return found.id;
+}
+const R1_TEXT = "5+ years building production data pipelines.";
+const R2_TEXT = "Hands-on experience with Spark and Airflow.";
+const R3_TEXT = "Experience leading a small team or mentoring engineers.";
+
+describe("the requirements lane (5.5)", () => {
+  it("is not there when the graph has no requirements, and no row holds one", () => {
+    const board = spine(view, []);
+    expect(board.lane).toBeNull();
+    for (const row of [board.main, ...board.points, board.ask]) expect(row.requirements).toEqual([]);
+  });
+
+  it("is headed by the label the server sends, and is there once the graph has requirements", () => {
+    expect(spine(letterView, []).lane?.label).toBe("Role requirements");
+    expect(spine(answeredView, []).lane?.label).toBe("Role requirements");
+  });
+
+  it("puts a requirement in the row of the point that answers it, with the words the server gives it", () => {
+    const board = spine(letterView, []);
+    const [a, b] = board.points;
+    expect(a.requirements).toEqual([
+      {
+        id: idOf(letterView, R1_TEXT),
+        text: R1_TEXT,
+        status: "answered",
+        becomes: "Answered in paragraph 2",
+        answeredBy: [a.id],
+      },
+    ]);
+    expect(b.requirements.map((r) => [r.text, r.becomes])).toEqual([[R2_TEXT, "Answered in paragraph 3"]]);
+    expect(board.main.requirements).toEqual([]);
+  });
+
+  it("gives a requirement no point answers a row of its own, and says nobody has", () => {
+    const board = spine(letterView, []);
+    expect(board.lane?.unanswered).toEqual([
+      {
+        id: idOf(letterView, R3_TEXT),
+        text: R3_TEXT,
+        status: "unanswered",
+        becomes: "Not answered yet",
+        answeredBy: [],
+      },
+    ]);
+  });
+
+  it("moves the requirement into the row of the point that answers it once one does", () => {
+    const board = spine(answeredView, []);
+    expect(board.lane?.unanswered).toEqual([]);
+    const c = board.points.find((p) => p.text.startsWith("I already mentor"));
+    expect(c?.requirements).toEqual([
+      {
+        id: idOf(answeredView, R3_TEXT),
+        text: R3_TEXT,
+        status: "answered",
+        becomes: "Answered in paragraph 4",
+        answeredBy: [c?.id],
+      },
+    ]);
+  });
+
+  it("calls a requirement claimed while the point that answers it has nothing behind it", () => {
+    const board = spine(claimedView, []);
+    expect(board.lane?.unanswered).toEqual([]);
+    const c = board.points.find((p) => p.text.startsWith("I already mentor"));
+    expect(c?.status).toBe("bare");
+    expect(c?.requirements.map((r) => [r.text, r.status, r.becomes])).toEqual([
+      [R3_TEXT, "claimed", "Its point has no support yet"],
+    ]);
+  });
+
+  it("shows a requirement in the row of every point that answers it, in the posting's order", () => {
+    const both = structuredClone(letterView);
+    const [a, b] = spine(both, []).points;
+    both.graph.edges.push({
+      id: "e_twice",
+      source: b.id,
+      target: idOf(both, R1_TEXT),
+      relation: "addresses",
+      producer: "model",
+    });
+    const board = spine(both, []);
+    expect(board.points[0].requirements.map((r) => r.text)).toEqual([R1_TEXT]);
+    expect(board.points[1].requirements.map((r) => r.text)).toEqual([R1_TEXT, R2_TEXT]);
+    expect(board.points[1].requirements[0].answeredBy).toEqual([a.id, b.id]);
+  });
+});
+
+describe("moving a piece of support under another point", () => {
+  it("offers every point but the one it hangs from, each with its place and words", () => {
+    const board = spine(claimedView, []);
+    const b = board.points.find((p) => p.text.startsWith("I have used Spark"))!;
+    const mentoring = b.children.find((c) => c.kind === "evidence" && c.text.startsWith("I mentored"))!;
+    const targets = moveUnderTargets(board, mentoring.id);
+    expect(targets.map((t) => t.label)).toEqual([
+      "Point 1: I have spent seven years building production da…",
+      "Point 3: I already mentor the engineers around me.",
+    ]);
+    expect(targets.map((t) => t.id)).toEqual([board.points[0].id, board.points[2].id]);
+  });
+
+  it("shortens long words so a menu item stays one line", () => {
+    const board = spine(claimedView, []);
+    const long = structuredClone(claimedView);
+    long.graph.nodes.find((n) => n.id === board.points[0].id)!.text = "x".repeat(200);
+    const mentoring = board.points[1].children.find((c) => c.kind === "evidence")!;
+    const [first] = moveUnderTargets(spine(long, []), mentoring.id);
+    expect(first.label.length).toBeLessThanOrEqual("Point 1: ".length + 48);
+    expect(first.label.endsWith("…")).toBe(true);
+  });
+
+  it("is empty for something that is not a piece of support, and for an unknown id", () => {
+    const board = spine(claimedView, []);
+    expect(moveUnderTargets(board, board.points[0].id)).toEqual([]);
+    expect(moveUnderTargets(board, "ev_missing")).toEqual([]);
+  });
+});
+
+describe("what a trace says the sentence answers", () => {
+  it("names each requirement of the point, with the words it quotes from the posting", () => {
+    const c = idOf(answeredView, "I already mentor");
+    const [sentence] = sentencesForNode(answeredView, c);
+    const t = trace(answeredView, sentence.id);
+    const posting = answeredView.graph.sources.find((s) => s.text.includes(R3_TEXT.slice(0, -1)))!;
+    expect(t?.requirements).toEqual([
+      {
+        id: idOf(answeredView, R3_TEXT),
+        text: R3_TEXT,
+        quote: expect.objectContaining({
+          sourceLabel: posting.label,
+          locator: "chars:292-346",
+          exact: "Experience leading a small team or mentoring engineers",
+        }),
+      },
+    ]);
+  });
+
+  it("has none for an email, whose graph has no requirements", () => {
+    expect(trace(view, S_A1)?.requirements).toEqual([]);
   });
 });

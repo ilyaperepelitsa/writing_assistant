@@ -453,7 +453,7 @@ def test_trace_shows_the_quote_in_context_the_requirement_and_added_words():
     g = b.build()
     draft, _ = run(regenerate(g, None, composer=AddedWordComposer()))
     trace = trace_sentence(g, draft, f"p_{p}.s1")
-    assert trace.requirements == ["Hands-on experience with Spark"]
+    assert [r.text for r in trace.requirements] == ["Hands-on experience with Spark"]
     assert trace.added_words == ["Sadly"] and trace.writer == "host"
     (evidence,) = trace.evidence
     assert (evidence.id, evidence.basis, evidence.note) == (ev, "quoted", None)

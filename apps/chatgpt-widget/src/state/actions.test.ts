@@ -113,6 +113,16 @@ describe("card actions", () => {
     ]);
   });
 
+  it("selecting a requirement of the posting is a plain change of what is shown", () => {
+    const { actions, dispatched } = setup(vi.fn());
+    actions.selectRequirement("R3");
+    actions.selectRequirement(null);
+    expect(dispatched).toEqual([
+      { type: "requirement", id: "R3" },
+      { type: "requirement", id: null },
+    ]);
+  });
+
   it("selecting a sentence and opening the drawer are plain changes of what is shown", () => {
     const { actions, dispatched } = setup(vi.fn());
     actions.select("p1.s1");
@@ -268,6 +278,32 @@ describe("board edits (5.8)", () => {
     expect(callTool).toHaveBeenNthCalledWith(2, "board_edit", expect.objectContaining({
       changes: [{ op: "add_evidence", text: "Two analysts are free", supports: ["A1"] }],
     }));
+  });
+
+  it("a point added for a requirement addresses it, and its words are kept under that requirement's key", async () => {
+    const callTool = boardTool(AFTER);
+    const { actions, dispatched } = setup(callTool);
+    await actions.addPoint("I already mentor the engineers around me.", "R3");
+    expect(dispatched[0]).toEqual({ type: "busy", id: "answer:R3" });
+    expect(callTool).toHaveBeenCalledWith("board_edit", expect.objectContaining({
+      changes: [
+        {
+          op: "add_point",
+          text: "I already mentor the engineers around me.",
+          parent: "M1",
+          addresses: ["R3"],
+        },
+      ],
+    }));
+
+    const refused = boardTool(new BridgeError("text_too_long", "text_too_long: over 600"));
+    const again = setup(refused);
+    await again.actions.addPoint("A".repeat(700), "R3");
+    expect(again.dispatched[1]).toMatchObject({
+      type: "failed",
+      error: { code: "text_too_long", at: "answer:R3" },
+      unsent: { id: "answer:R3" },
+    });
   });
 
   it("support typed for a point is kept under its own key, never the point's text", async () => {

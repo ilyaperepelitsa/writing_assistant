@@ -60,18 +60,21 @@ export function AppShell({ view, state, actions, dispatch }: Props) {
   );
 
   // Escape lets go of the selected sentence, unless it was already spent on something else (a field).
+  const context = useMemo(
+    () => (rows ? { actions, ui, rows, remember } : null),
+    [actions, ui, rows, remember],
+  );
   const escape = (event: React.KeyboardEvent) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
     if (ui.selected !== null) actions.select(null);
     else if (ui.sources) actions.showSources(false);
   };
-  const context = useMemo(() => ({ actions, ui, remember }), [actions, ui, remember]);
 
   return (
     <div className="wg-shell" data-pane={ui.pane} onKeyDown={escape}>
       {summary && <TopBar summary={summary} ui={ui} actions={actions} onPane={dispatch} />}
       <ErrorBanner error={ui.error} onRetry={() => void actions.loadBoard()} />
-      {view && rows ? (
+      {view && rows && context ? (
         <BoardContext.Provider value={context}>
           <div className="wg-panes" ref={panes} data-drawer={drawer || undefined}>
             <div className="wg-pane wg-pane-board">

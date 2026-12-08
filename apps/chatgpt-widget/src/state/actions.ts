@@ -10,6 +10,9 @@ export type Dispatch = (action: Action) => void;
 /** Where "add support" for a point keeps its busy state, its errors and its unsent words. */
 export const supportKey = (pointId: string) => `support:${pointId}`;
 
+/** The same for "add a point" under a requirement nothing answers yet. */
+export const answerKey = (requirementId: string) => `answer:${requirementId}`;
+
 // Each action does one thing against the server and says what happened through the reducer.
 // Components call these and never see a tool name.
 export function createActions(
@@ -128,11 +131,17 @@ export function createActions(
 
     move: (change: Extract<Change, { op: "move" }>) => busy([change], change.id),
 
-    addPoint: async (raw: string) => {
+    /** A new point under the main point; with a requirement, one that answers it. */
+    addPoint: async (raw: string, requirementId?: string) => {
       const main = getView()?.graph.nodes.find((node) => node.kind === "main_point");
-      const text = words(raw, "add-point");
+      const at = requirementId === undefined ? "add-point" : answerKey(requirementId);
+      const text = words(raw, at);
       if (main && text !== null) {
-        await busy([{ op: "add_point", text, parent: main.id }], "add-point", { id: "add-point", text });
+        const change: Extract<Change, { op: "add_point" }> =
+          requirementId === undefined
+            ? { op: "add_point", text, parent: main.id }
+            : { op: "add_point", text, parent: main.id, addresses: [requirementId] };
+        await busy([change], at, { id: at, text });
       }
     },
 
@@ -191,6 +200,9 @@ export function createActions(
     },
 
     select: (id: string | null) => dispatch({ type: "select", id }),
+
+    /** Click a requirement of the posting: the points that answer it are tinted. Click again to let go. */
+    selectRequirement: (id: string | null) => dispatch({ type: "requirement", id }),
 
     showSources: (open: boolean) => dispatch({ type: "sources", open }),
 

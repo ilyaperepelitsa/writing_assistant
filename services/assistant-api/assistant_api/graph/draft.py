@@ -37,6 +37,7 @@ from assistant_api.graph.models import (  # the stored draft lives beside the gr
     DraftParagraph,
     DraftSentence,
     GraphDraft,
+    GraphNode,
     WritingGraph,
     Writer,
 )
@@ -663,6 +664,14 @@ class TraceEvidence(BaseModel):
     quote: TraceQuote | None = None
 
 
+class TraceRequirement(BaseModel):
+    """A line of the job posting the sentence's point answers, with its own quote (6.4)."""
+
+    id: str
+    text: str
+    quote: TraceQuote | None = None
+
+
 class TraceNode(BaseModel):
     id: str
     kind: str
@@ -678,7 +687,7 @@ class SentenceTrace(BaseModel):
     paragraph: str  # "Paragraph 2 of 4", "Greeting", "Sign-off"
     node: TraceNode | None
     evidence: list[TraceEvidence]
-    requirements: list[str]
+    requirements: list[TraceRequirement]  # the reader needs the node addresses
     gaps: list[str]  # the questions of the open placeholders in the sentence
     added_words: list[str]
     writer: str
@@ -810,7 +819,10 @@ def trace_sentence(
             continue
         seen.add(evidence_id)
         trace.evidence.append(_trace_evidence(graph, index, evidence_id, phrase))
-    trace.requirements = [index.nodes[r].text for r in index.addresses.get(node.id, [])]
+    trace.requirements = [
+        TraceRequirement(id=r, text=index.nodes[r].text, quote=_trace_quote(graph, index.nodes[r]))
+        for r in index.addresses.get(node.id, [])
+    ]
     trace.gaps = [index.nodes[g].text for g in sentence.placeholders if g in index.nodes]
     if sentence.link_lost:
         trace.note = NOTE_LOST
@@ -819,22 +831,28 @@ def trace_sentence(
     return trace
 
 
+def _trace_quote(graph: WritingGraph, node: GraphNode) -> TraceQuote | None:
+    """The words a node quotes, with the source's label and the text around them."""
+    if node.quote is None:
+        return None
+    source = next((s for s in graph.sources if s.id == node.quote.source_id), None)
+    if source is None:
+        return None
+    q = node.quote
+    return TraceQuote(
+        source_label=source.label,
+        locator=locator(q),
+        exact=q.exact,
+        before=source.text[max(0, q.char_start - QUOTE_CONTEXT) : q.char_start],
+        after=source.text[q.char_end : q.char_end + QUOTE_CONTEXT],
+    )
+
+
 def _trace_evidence(
     graph: WritingGraph, index: GraphIndex, evidence_id: str, phrase: str | None
 ) -> TraceEvidence:
     node = index.nodes[evidence_id]
-    quote = None
-    if node.quote is not None:
-        source = next((s for s in graph.sources if s.id == node.quote.source_id), None)
-        if source is not None:
-            q = node.quote
-            quote = TraceQuote(
-                source_label=source.label,
-                locator=locator(q),
-                exact=q.exact,
-                before=source.text[max(0, q.char_start - QUOTE_CONTEXT) : q.char_start],
-                after=source.text[q.char_end : q.char_end + QUOTE_CONTEXT],
-            )
+    quote = _trace_quote(graph, node)
     basis = node.basis or "stated"
     return TraceEvidence(
         id=node.id,

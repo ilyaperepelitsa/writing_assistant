@@ -488,7 +488,8 @@ class SentenceTrace(BaseModel):
                                     # note ("You said this" for stated evidence),
                                     # quote: {source_label, locator "chars:73-125", exact,
                                     #         before, after} or None
-    requirements: list[str]         # reader needs the node addresses
+    requirements: list[TraceRequirement]  # the reader needs the node addresses: id, text, quote
+                                    # (the job-posting words, shaped like an evidence quote, or None)
     gaps: list[str]                 # questions of the open placeholders in the sentence
     added_words: list[str]
     writer: str                     # who wrote the paragraph

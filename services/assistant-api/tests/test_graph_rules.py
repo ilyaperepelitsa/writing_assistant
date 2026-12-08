@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from demo_helpers import Email
+from demo_helpers import Email, Letter
 from assistant_api.graph.models import GraphEdge, GraphNode, IntRange, NodeStyle, WritingGraph
 from assistant_api.graph.profiles import get_profile
 from assistant_api.graph.rules import GraphError, check_graph, validate_graph
@@ -389,7 +389,7 @@ def test_profiles_match_table_2_7():
     assert email.default_style() is not email.default_style()
 
 
-# The 6.2 email fixture (6.5 layer 1; the cover letter's row comes with S16)
+# The 6.2 fixtures (6.5 layer 1)
 
 
 def test_email_fixture_builds_and_passes_validate_graph(tmp_path):
@@ -397,3 +397,14 @@ def test_email_fixture_builds_and_passes_validate_graph(tmp_path):
 
     email = Email(SessionStore(tmp_path / "sessions.json"))
     assert validate_graph(email.graph) == []
+
+
+def test_cover_letter_fixture_builds_and_passes_validate_graph(tmp_path):
+    from assistant_api.storage import SessionStore
+
+    letter = Letter(SessionStore(tmp_path / "sessions.json"))
+    assert validate_graph(letter.graph) == []
+    assert letter.graph.doc_type == "cover_letter"
+    assert (
+        sorted(n.kind for n in letter.graph.nodes if n.kind == "requirement") == ["requirement"] * 3
+    )

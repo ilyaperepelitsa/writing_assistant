@@ -11,9 +11,11 @@ import type {
   IntRange,
   NodeKind,
   PointStatus,
+  RequirementStatus,
+  SourceText,
   SupportCount,
 } from "@writing-assistant/contracts";
-import { DOC_TYPE_NAMES, EVIDENCE_FROM, NAMES, NOTICES, REFUSED, TRACE_NOTES, plural } from "../copy";
+import { DOC_TYPE_NAMES, EVIDENCE_FROM, NAMES, NOTICES, REFUSED, REQUIREMENT_COPY, TRACE_NOTES, plural } from "../copy";
 import type { PendingEdit } from "./reducer";
 
 export type CardAction = "copy" | "update" | "write";
@@ -126,6 +128,24 @@ export type SpineGap = { kind: "gap"; id: string; label: string; question: strin
 export type SpineSubPoint = { kind: "point"; id: string; entry: SpineEntry };
 export type SpineChild = SpineEvidence | SpineGap | SpineSubPoint;
 
+/** What the job asks for, as the lane shows it: the words, whether a point answers it, and who. */
+export type SpineRequirement = {
+  id: string;
+  text: string;
+  status: RequirementStatus;
+  /** The line under it: "Answered in paragraph 4", "Its point has no support yet" or "Not answered yet". */
+  becomes: string;
+  /** The points that answer it, in the order of the rows. */
+  answeredBy: string[];
+};
+
+/** The requirements lane: only a graph with requirements has one. */
+export type RequirementLane = {
+  label: string;
+  /** Requirements no point answers: each gets a row of its own after the points. */
+  unanswered: SpineRequirement[];
+};
+
 export type SpineEntry = {
   id: string;
   kind: "main_point" | "point" | "ask";
@@ -142,10 +162,12 @@ export type SpineEntry = {
   parked: boolean;
   status: PointStatus | null;
   support: SupportCount | null;
+  /** The requirements this point answers, in the posting's order. */
+  requirements: SpineRequirement[];
   children: SpineChild[];
 };
 
-export type Spine = { main: SpineEntry; points: SpineEntry[]; ask: SpineEntry };
+export type Spine = { main: SpineEntry; points: SpineEntry[]; ask: SpineEntry; lane: RequirementLane | null };
 
 /** The board's rows: the main point, its points in order, the ask; each with what hangs from it. */
 export function spine(view: BoardView, pending: PendingEdit[]): Spine {
@@ -191,6 +213,30 @@ export function spine(view: BoardView, pending: PendingEdit[]): Spine {
     };
   }
 
+  /** The points in the order of the rows: each top-level point, then the points under it. */
+  function rowOrder(mainId: string): string[] {
+    return childrenOf(mainId)
+      .filter((n) => n.kind === "point")
+      .flatMap((p) => [p.id, ...childrenOf(p.id).filter((c) => c.kind === "point").map((c) => c.id)]);
+  }
+
+  const requirementNodes = graph.nodes.filter((n) => n.kind === "requirement").sort(byPlace);
+  let rows: string[] = [];
+
+  function requirement(node: GraphNode): SpineRequirement {
+    const status = (view.status[node.id] as RequirementStatus | undefined) ?? "unanswered";
+    return {
+      id: node.id,
+      text: node.text,
+      status,
+      becomes: status === "claimed" ? REQUIREMENT_COPY.claimed : (view.roles[node.id] ?? ""),
+      answeredBy: graph.edges
+        .filter((e) => e.relation === "addresses" && e.target === node.id && rows.includes(e.source))
+        .map((e) => e.source)
+        .sort((a, b) => rows.indexOf(a) - rows.indexOf(b)),
+    };
+  }
+
   function entry(node: GraphNode): SpineEntry {
     const paragraph = outline.get(node.id);
     const kids = childrenOf(node.id);
@@ -217,6 +263,10 @@ export function spine(view: BoardView, pending: PendingEdit[]): Spine {
       parked: view.status[node.id] === "parked" || node.doc_role === "omit",
       status: node.kind === "point" ? ((view.status[node.id] as PointStatus | undefined) ?? null) : null,
       support: view.support[node.id] ?? null,
+      requirements:
+        node.kind === "point"
+          ? requirementNodes.map(requirement).filter((r) => r.answeredBy.includes(node.id))
+          : [],
       children,
     };
   }
@@ -224,13 +274,51 @@ export function spine(view: BoardView, pending: PendingEdit[]): Spine {
   const main = graph.nodes.find((n) => n.kind === "main_point");
   const ask = graph.nodes.find((n) => n.kind === "ask");
   if (!main || !ask) throw new Error("A graph always has a main point and an ask.");
+  rows = rowOrder(main.id);
   return {
     main: entry(main),
     points: childrenOf(main.id)
       .filter((n) => n.kind === "point")
       .map(entry),
     ask: entry(ask),
+    lane:
+      requirementNodes.length === 0
+        ? null
+        : {
+            label: view.labels.requirements,
+            unanswered: requirementNodes.map(requirement).filter((r) => r.answeredBy.length === 0),
+          },
   };
+}
+
+export type MoveTarget = { id: string; label: string };
+
+const MENU_WORDS = 48;
+
+/**
+ * The points a piece of support can be moved under: every point but the one it hangs from. Each
+ * is named by its place and its first words, so the menu can say which is which.
+ */
+export function moveUnderTargets(board: Spine, id: string): MoveTarget[] {
+  const places: { entry: SpineEntry; place: string }[] = [];
+  board.points.forEach((point, i) => {
+    places.push({ entry: point, place: `${i + 1}` });
+    point.children
+      .flatMap((child) => (child.kind === "point" ? [child.entry] : []))
+      .forEach((sub, j) => places.push({ entry: sub, place: `${i + 1}.${j + 1}` }));
+  });
+  const supports = (entry: SpineEntry) =>
+    entry.children.some((child) => (child.kind === "evidence" || child.kind === "suggestion") && child.id === id);
+  const parent = places.find(({ entry }) => supports(entry));
+  if (!parent) return [];
+  return places
+    .filter(({ entry }) => entry.id !== parent.entry.id)
+    .map(({ entry, place }) => ({
+      id: entry.id,
+      label: `${NAMES.point} ${place}: ${
+        entry.text.length > MENU_WORDS ? `${entry.text.slice(0, MENU_WORDS - 1)}…` : entry.text
+      }`,
+    }));
 }
 
 // The draft on screen (5.6, 5.7). Everything here is read from the BoardView the board already
@@ -284,17 +372,38 @@ export type TraceNode = {
   thread: number | null;
 };
 
+/** What the posting asks for that the sentence's point answers, with the words it quotes. */
+export type TraceRequirement = { id: string; text: string; quote: TraceQuote | null };
+
 export type SentenceTrace = {
   sentenceId: string;
   sentence: string;
   paragraph: string;
   node: TraceNode | null;
   evidence: TraceEvidence[];
+  requirements: TraceRequirement[];
   gaps: string[];
   /** The ids of those details, for going to them on the board. */
   gapIds: string[];
   note: string | null;
 };
+
+/** A node's quote with the words round it, as its source holds them; none when it quotes nothing. */
+function quoteOf(sources: Map<string, SourceText>, node: GraphNode): TraceQuote | null {
+  const ref = node.quote ?? null;
+  const source = ref ? sources.get(ref.source_id) : undefined;
+  if (!ref || !source) return null;
+  return {
+    sourceId: source.id,
+    sourceLabel: source.label,
+    locator: `chars:${ref.char_start}-${ref.char_end}`,
+    start: ref.char_start,
+    end: ref.char_end,
+    exact: ref.exact,
+    before: source.text.slice(Math.max(0, ref.char_start - QUOTE_CONTEXT), ref.char_start),
+    after: source.text.slice(ref.char_end, ref.char_end + QUOTE_CONTEXT),
+  };
+}
 
 function findSentence(
   view: BoardView,
@@ -328,13 +437,13 @@ export function trace(view: BoardView, sentenceId: string): SentenceTrace | null
   const gapIds = gapNodes.map((gap) => gap.id);
 
   if (sentence.node_id === null) {
-    return { ...base, node: null, evidence: [], gaps, gapIds, note: TRACE_NOTES.fixed };
+    return { ...base, node: null, evidence: [], requirements: [], gaps, gapIds, note: TRACE_NOTES.fixed };
   }
   const written = nodes.get(sentence.node_id);
   const parent = written && written.kind === "evidence" ? parentId(graph, written) : null;
   const owner = written?.kind === "evidence" ? (parent ? nodes.get(parent) : undefined) : written;
   if (!written || !owner) {
-    return { ...base, node: null, evidence: [], gaps, gapIds, note: TRACE_NOTES.gone };
+    return { ...base, node: null, evidence: [], requirements: [], gaps, gapIds, note: TRACE_NOTES.gone };
   }
 
   const unit = view.outline.paragraphs
@@ -345,8 +454,6 @@ export function trace(view: BoardView, sentenceId: string): SentenceTrace | null
   const evidence = ids.flatMap((id): TraceEvidence[] => {
     const node = nodes.get(id);
     if (!node) return [];
-    const ref = node.quote ?? null;
-    const source = ref ? sources.get(ref.source_id) : undefined;
     return [
       {
         id,
@@ -359,19 +466,7 @@ export function trace(view: BoardView, sentenceId: string): SentenceTrace | null
             : node.basis === "unconfirmed"
               ? EVIDENCE_FROM.suggested
               : null,
-        quote:
-          ref && source
-            ? {
-                sourceId: source.id,
-                sourceLabel: source.label,
-                locator: `chars:${ref.char_start}-${ref.char_end}`,
-                start: ref.char_start,
-                end: ref.char_end,
-                exact: ref.exact,
-                before: source.text.slice(Math.max(0, ref.char_start - QUOTE_CONTEXT), ref.char_start),
-                after: source.text.slice(ref.char_end, ref.char_end + QUOTE_CONTEXT),
-              }
-            : null,
+        quote: quoteOf(sources, node),
       },
     ];
   });
@@ -389,6 +484,12 @@ export function trace(view: BoardView, sentenceId: string): SentenceTrace | null
       thread: threadOf(view, owner.id),
     },
     evidence,
+    requirements: graph.edges
+      .filter((e) => e.relation === "addresses" && e.source === owner.id)
+      .flatMap((e) => {
+        const need = nodes.get(e.target);
+        return need ? [{ id: need.id, text: need.text, quote: quoteOf(sources, need) }] : [];
+      }),
     gaps,
     gapIds,
     note,

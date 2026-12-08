@@ -5,7 +5,7 @@ import type { SpineEvidence } from "../state/selectors";
 import { useBoard } from "./BoardContext";
 import { ConfirmInline } from "./ConfirmInline";
 import { InlineEditor } from "./InlineEditor";
-import { moveItems, RowMenu } from "./RowMenu";
+import { moveItems, moveUnderItems, RowMenu } from "./RowMenu";
 
 type Props = {
   chip: SpineEvidence;
@@ -16,7 +16,7 @@ type Props = {
 // A piece of support: the writer's wording, and under it one line saying where it is from.
 // A suggestion is the same piece, drawn dashed until it is confirmed.
 export function EvidenceChip({ chip, siblings }: Props) {
-  const { actions, ui, remember } = useBoard();
+  const { actions, ui, rows, remember } = useBoard();
   const [confirming, setConfirming] = useState(false);
   const suggestion = chip.kind === "suggestion";
   const busy = ui.busy === chip.id;
@@ -44,6 +44,7 @@ export function EvidenceChip({ chip, siblings }: Props) {
           label={`${NAMES.moreActions}: ${chip.text}`}
           items={[
             ...moveItems(siblings, chip.id, actions),
+            ...moveUnderItems(rows, chip.id, actions),
             { label: NAMES.remove, onSelect: () => setConfirming(true) },
           ]}
         />

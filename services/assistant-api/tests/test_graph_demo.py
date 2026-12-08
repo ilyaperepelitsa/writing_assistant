@@ -7,8 +7,19 @@ server's own gap is found by its label (6.2).
 import json
 
 import pytest
-from fixtures_text import NOTES
-from demo_helpers import A1_NEW, C_NEW, DEADLINE, SUPPORT, Email, do_e2
+from fixtures_text import JOB_POSTING, NOTES, RESUME
+from demo_helpers import (
+    A1_NEW,
+    C_NEW,
+    DEADLINE,
+    L_B1_LONG,
+    L_C_POINT,
+    SUPPORT,
+    Email,
+    Letter,
+    do_c2_steps,
+    do_e2,
+)
 from graph_helpers import FIXTURES
 
 from assistant_api.graph import service
@@ -438,3 +449,306 @@ def test_ambiguous_quote_is_refused(email):
     assert [(i.code, i.node_id) for i in result.issues] == [("quote_ambiguous", vague)]
     node = next(n for n in email.graph.nodes if n.id == vague)
     assert (node.basis, node.quote) == ("unconfirmed", None)
+
+
+# ---------------------------------------------------------------------------------------------
+# S16: part 6.4, the cover letter. Maya Chen's resume backs two of the posting's three needs.
+
+L_GREETING, L_SIGN_OFF = "Dear Hiring Manager,", "Sincerely,\nMaya Chen"
+L_MAIN = (
+    "I am a strong fit for the Senior Data Engineer role at Halden Energy [missing: why Halden]."
+)
+L_A = (
+    "I have spent seven years building production data pipelines. "
+    "I have been a data engineer at Brightline Logistics since 2019."
+)
+L_B_START = "I have used Spark and Airflow on the pipelines I own. "
+L_B1 = "I rebuilt the nightly routing pipeline in Spark and cut its runtime from 6 hours to 50 minutes."
+L_B2 = "I moved 120 scheduled jobs from cron to Airflow."
+L_B3 = "I mentored 4 junior engineers, and two were promoted to mid-level."
+L_B = f"{L_B_START}{L_B1} {L_B2} {L_B3}"
+L_B_C2 = f"{L_B_START}{L_B1} {L_B2}"
+L_B_C3 = f"{L_B_START}{L_B1_LONG} {L_B2}"
+L_C = f"{L_C_POINT} {L_B3}"
+L_CLOSE = "I would welcome a conversation about how I can help your forecasting team."
+B4_TEXT = "I led a team of 6 engineers."
+MISSING_WHY = "Missing: why Halden. Why this company?"
+UNANSWERED = "No point answers this yet."
+SUGGESTED = "ChatGPT suggested this. Confirm it or remove it."
+
+C1_BLOCKS = [
+    ("greeting", 0, 20, 3, L_GREETING),
+    ("main", 22, 113, 17, L_MAIN),
+    ("A", 115, 239, 20, L_A),
+    ("B", 241, 506, 49, L_B),
+    ("ask", 508, 582, 13, L_CLOSE),
+    ("signoff", 584, 604, 3, L_SIGN_OFF),
+]
+
+
+@pytest.fixture
+def letter(store):
+    return Letter(store)
+
+
+def test_fixture_text_is_the_61_posting_and_resume():
+    raw = json.loads((FIXTURES / "cover_letter_halden.json").read_text(encoding="utf-8"))
+    assert [s["text"] for s in raw["sources"]] == [JOB_POSTING, RESUME]
+    assert [s["label"] for s in raw["sources"]] == ["Job posting", "Resume"]
+
+
+def test_cover_letter_c1(letter):
+    graph = letter.graph
+    assert graph.version == 1 and len(graph.sources) == 2 and len(graph.nodes) == 13
+    relations = sorted(e.relation for e in graph.edges)
+    assert relations == ["addresses"] * 2 + ["leads_to", "needs"] + ["supports"] * 7
+    assert [n.text for n in graph.nodes if n.kind == "gap"] == ["Why this company?"]
+    assert not any(n.label == "deadline" for n in graph.nodes)
+
+    quotes = {ref: letter.node(ref) for ref in ("R1", "R2", "R3", "A1", "B1", "B2", "B3")}
+    assert {r: (n.basis, locator(n.quote)) for r, n in quotes.items()} == {
+        "R1": ("quoted", "chars:199-242"),
+        "R2": ("quoted", "chars:246-288"),
+        "R3": ("quoted", "chars:292-346"),
+        "A1": ("quoted", "chars:10-59"),
+        "B1": ("quoted", "chars:109-148"),
+        "B2": ("quoted", "chars:152-197"),
+        "B3": ("quoted", "chars:201-260"),
+    }
+    b4 = letter.node("B4")
+    assert (b4.text, b4.basis, b4.quote) == (B4_TEXT, "unconfirmed", None)
+
+    board = service.load_board(letter.sid, store=letter.store)
+    roles = {
+        ref: board.roles[letter.ids[ref]] for ref in letter.ids if letter.ids[ref] in board.roles
+    }
+    assert roles == {
+        "main": "Opening paragraph",
+        "G1": "Placeholder in paragraph 1",
+        "A": "Paragraph 2 of 4",
+        "A1": "One sentence in paragraph 2",
+        "B": "Paragraph 3 of 4",
+        "B1": "One sentence in paragraph 3",
+        "B2": "One sentence in paragraph 3",
+        "B3": "One sentence in paragraph 3",
+        "B4": "Waiting for you to confirm",
+        "R1": "Answered in paragraph 2",
+        "R2": "Answered in paragraph 3",
+        "R3": "Not answered yet",
+        "ask": "Closing paragraph",
+    }
+    marks = {ref: board.support[letter.ids[ref]] for ref in ("A", "B")}
+    assert {r: (s.have, s.open) for r, s in marks.items()} == {"A": (1, 0), "B": (3, 1)}
+    assert {r: board.status[letter.ids[r]] for r in ("A", "B", "R1", "R2", "R3")} == {
+        "A": "backed",
+        "B": "backed",
+        "R1": "answered",
+        "R2": "answered",
+        "R3": "unanswered",
+    }
+
+    draft = letter.draft
+    assert draft.graph_version == 1 and len(draft.text) == 604
+    assert letter.blocks() == C1_BLOCKS
+    assert draft.text == "\n\n".join(text for *_, text in C1_BLOCKS)
+    assert [p.writer for p in draft.paragraphs] == ["system"] + ["plain"] * 4 + ["system"]
+    assert letter.sentence_words() == [17, 9, 11, 11, 18, 9, 11, 13]
+    summary = letter.result.summary
+    assert summary.draft.words == 99 and summary.draft.status == "in_sync"
+    assert (summary.draft.target.min, summary.draft.target.max) == (100, 160)
+    assert build_outline(graph).planned_words == 99
+    assert B4_TEXT not in draft.text
+    check_map(draft)
+
+    # 6.4 lists the four by code; within a severity they follow the graph's node order.
+    assert letter.findings() == [
+        ("requirement_unaddressed", "problem", "R3", UNANSWERED),
+        ("open_gap", "open", "G1", MISSING_WHY),
+        ("unconfirmed_evidence", "open", "B4", SUGGESTED),
+        ("length_under", "hint", None, "99 words; the style asks for 100 to 160."),
+    ]
+    counts = summary.findings
+    assert (counts.problems, counts.open, counts.hints) == (1, 2, 1)
+    assert counts.by_code == {
+        "requirement_unaddressed": 1,
+        "unconfirmed_evidence": 1,
+        "open_gap": 1,
+        "length_under": 1,
+    }
+
+
+def test_cover_letter_c2_requirement_answered(letter):
+    r3, main = letter.ids["R3"], letter.ids["main"]
+
+    # 1. "+ Add a point" on R3's row: a new paragraph, and the problem moves to the point.
+    added = letter.change(
+        1, {"op": "add_point", "ref": "C", "text": L_C_POINT, "parent": main, "addresses": [r3]}
+    )
+    letter.ids["C"] = added.created["C"]
+    c = letter.ids["C"]
+    assert letter.graph.version == 2
+    board = service.load_board(letter.sid, store=letter.store)
+    assert (board.status[r3], board.status[c]) == ("claimed", "bare")
+    assert (board.roles[letter.ids["A"]], board.roles[letter.ids["B"]], board.roles[c]) == (
+        "Paragraph 2 of 5",
+        "Paragraph 3 of 5",
+        "Paragraph 4 of 5",
+    )
+    status = draft_status(letter.graph, letter.draft)
+    assert status.paragraphs[letter.p("A")] == "fresh"  # labels are not in the fingerprint
+    assert status.paragraphs[letter.p("B")] == "fresh"
+    assert status.paragraphs[letter.p("C")] == "new"
+    codes = [(f.code, letter.names().get(f.node_id)) for f in board.findings]
+    assert ("no_support", "C") in codes
+    assert not any(code == "requirement_unaddressed" for code, _ in codes)
+
+    # 2. "Move under..." on B3, choose C: C is backed, R3 is answered, and B is stale.
+    letter.change(2, {"op": "move", "id": letter.ids["B3"], "to": c})
+    assert letter.graph.version == 3
+    board = service.load_board(letter.sid, store=letter.store)
+    assert (board.status[r3], board.status[c], board.status[letter.ids["B"]]) == (
+        "answered",
+        "backed",
+        "backed",
+    )
+    assert board.roles[r3] == "Answered in paragraph 4"
+    status = draft_status(letter.graph, letter.draft)
+    assert status.paragraphs[letter.p("B")] == "stale"
+    assert status.paragraphs[letter.p("A")] == "fresh"
+
+    # 3. "Remove" on B4: unconfirmed evidence is in no paragraph, so no paragraph changes status.
+    before = dict(status.paragraphs)
+    letter.change(3, {"op": "remove", "id": letter.ids["B4"], "children": "detach"})
+    assert letter.graph.version == 4
+    assert all(n.id != letter.ids["B4"] for n in letter.graph.nodes)
+    assert draft_status(letter.graph, letter.draft).paragraphs == before
+
+    # 4. The length bar reads "99 words, 106 after update"; then "Update draft".
+    assert build_outline(letter.graph).planned_words == 106
+    assert service.load_board(letter.sid, store=letter.store).summary.draft.words == 99
+    result = letter.update(4)
+    assert result.update.changed == [letter.p("B"), letter.p("C")]
+    assert result.update.kept == [letter.p(r) for r in ("main", "A", "ask")]
+    draft = letter.draft
+    assert len(draft.text) == 647
+    assert letter.blocks() == [
+        ("greeting", 0, 20, 3, L_GREETING),
+        ("main", 22, 113, 17, L_MAIN),
+        ("A", 115, 239, 20, L_A),
+        ("B", 241, 439, 38, L_B_C2),
+        ("C", 441, 549, 18, L_C),
+        ("ask", 551, 625, 13, L_CLOSE),
+        ("signoff", 627, 647, 3, L_SIGN_OFF),
+    ]
+    assert result.summary.draft.words == 106
+    assert letter.sentence_words() == [17, 9, 11, 11, 18, 9, 7, 11, 13]
+    check_map(draft)
+
+    assert letter.findings() == [("open_gap", "open", "G1", MISSING_WHY)]
+    counts = summarise(service.load_board(letter.sid, store=letter.store).findings)
+    assert (counts.problems, counts.open, counts.hints) == (0, 1, 0)
+
+    # The mentoring sentence joins a line of the resume to a line of the posting.
+    trace = letter.trace(text="promoted to mid-level")
+    sentence = next(s for p in draft.paragraphs for s in p.sentences if s.id == trace.sentence_id)
+    assert (sentence.selector.char_start, sentence.selector.char_end) == (483, 549)
+    assert (trace.node.id, trace.node.kind) == (c, "point")
+    (evidence,) = trace.evidence
+    assert (evidence.id, evidence.basis) == (letter.ids["B3"], "quoted")
+    assert (evidence.quote.source_label, evidence.quote.locator, evidence.quote.exact) == (
+        "Resume",
+        "chars:201-260",
+        "Mentored 4 junior engineers; two were promoted to mid-level",
+    )
+    (need,) = trace.requirements
+    assert (need.id, need.text) == (r3, "Experience leading a small team or mentoring engineers.")
+    assert (need.quote.source_label, need.quote.locator, need.quote.exact) == (
+        "Job posting",
+        "chars:292-346",
+        "Experience leading a small team or mentoring engineers",
+    )
+
+
+def test_cover_letter_c2_confirm_makes_the_suggestion_the_writers(letter):
+    """The other way out for B4: she did lead a team of six, so "Confirm" makes it hers."""
+    b4 = letter.ids["B4"]
+    letter.change(1, {"op": "confirm", "id": b4})
+    node = letter.node("B4")
+    assert (node.basis, node.quote) == ("stated", None)
+    board = service.load_board(letter.sid, store=letter.store)
+    assert (board.support[letter.ids["B"]].have, board.support[letter.ids["B"]].open) == (4, 0)
+    assert not any(f.code == "unconfirmed_evidence" for f in board.findings)
+    result = letter.update(2)
+    assert result.update.changed == [letter.p("B")]
+    assert B4_TEXT in letter.draft.text
+    trace = letter.trace(text="team of 6")
+    (evidence,) = trace.evidence
+    assert (evidence.id, evidence.basis, evidence.note, evidence.quote) == (
+        b4,
+        "stated",
+        "You said this",
+        None,
+    )
+
+
+def test_cover_letter_c3_long_sentence_hint(letter):
+    do_c2_steps(letter)
+    letter.update(4)
+    b1 = letter.ids["B1"]
+
+    letter.change(4, {"op": "edit", "id": b1, "text": L_B1_LONG})
+    assert letter.graph.version == 5
+    node = letter.node("B1")
+    assert (node.basis, locator(node.quote)) == ("quoted", "chars:109-148")
+    assert draft_status(letter.graph, letter.draft).paragraphs[letter.p("B")] == "stale"
+    assert build_outline(letter.graph).planned_words == 116
+    assert service.load_board(letter.sid, store=letter.store).summary.draft.words == 106
+
+    result = letter.update(5)
+    assert result.update.changed == [letter.p("B")]
+    assert result.update.kept == [letter.p(r) for r in ("main", "A", "C", "ask")]
+    draft = letter.draft
+    assert len(draft.text) == 705
+    assert letter.blocks() == [
+        ("greeting", 0, 20, 3, L_GREETING),
+        ("main", 22, 113, 17, L_MAIN),
+        ("A", 115, 239, 20, L_A),
+        ("B", 241, 497, 48, L_B_C3),
+        ("C", 499, 607, 18, L_C),
+        ("ask", 609, 683, 13, L_CLOSE),
+        ("signoff", 685, 705, 3, L_SIGN_OFF),
+    ]
+    assert result.summary.draft.words == 116
+    assert letter.sentence_words() == [17, 9, 11, 11, 28, 9, 7, 11, 13]
+    check_map(draft)
+
+    found = [(code, severity, message) for code, severity, _, message in letter.findings()]
+    assert found == [
+        ("open_gap", "open", MISSING_WHY),
+        ("sentence_out_of_range", "hint", "28 words; the style asks for 6 to 24."),
+    ]
+    counts = summarise(service.load_board(letter.sid, store=letter.store).findings)
+    assert (counts.problems, counts.open, counts.hints) == (0, 1, 1)
+
+    trace = letter.trace(text="routing team")
+    sentence = next(s for p in draft.paragraphs for s in p.sentences if s.id == trace.sentence_id)
+    assert (sentence.selector.char_start, sentence.selector.char_end) == (295, 448)
+    assert (trace.node.id, trace.node.kind) == (letter.ids["B"], "point")
+    (evidence,) = trace.evidence
+    assert (evidence.id, evidence.basis) == (b1, "quoted")
+    quote = evidence.quote
+    assert (quote.source_label, quote.locator, quote.exact) == (
+        "Resume",
+        "chars:109-148",
+        "runtime fell from 6 hours to 50 minutes",
+    )
+    assert quote.before == (
+        "htline Logistics, 2019 to 2026\n- Rebuilt the nightly routing pipeline in Spark; "
+    )
+    assert (
+        quote.after
+        == ".\n- Moved 120 scheduled jobs from cron to Airflow.\n- Mentored 4 junior engineers"
+    )
+    (need,) = trace.requirements
+    assert need.text == "Hands-on experience with Spark and Airflow."
+    assert (need.quote.source_label, need.quote.locator) == ("Job posting", "chars:246-288")

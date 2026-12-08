@@ -7,6 +7,7 @@ import { useBoard } from "./BoardContext";
 import { FixedRow } from "./FixedRow";
 import { NewText } from "./NewText";
 import { PointRow } from "./PointRow";
+import { RequirementRow } from "./RequirementRow";
 
 const FIVE_POINTS = 5;
 
@@ -81,9 +82,10 @@ export function Spine({ rows }: { rows: SpineRows }) {
   const ids = rows.points.map((p) => p.id);
   return (
     <section className="wg-board" aria-label={NAMES.structure} onKeyDown={onKeyDown}>
-      <ol className="wg-spine">
+      <ol className="wg-spine" data-lane={rows.lane !== null || undefined}>
         <li className="wg-spine-head" aria-hidden="true">
           <span className="wg-head-becomes">{NAMES.becomes}</span>
+          {rows.lane && <span className="wg-head-lane">{rows.lane.label}</span>}
           <span className="wg-head-say">{NAMES.youSay}</span>
           <span className="wg-head-because">{NAMES.because}</span>
         </li>
@@ -95,6 +97,9 @@ export function Spine({ rows }: { rows: SpineRows }) {
             siblings={ids}
             label={`${NAMES.point} ${index + 1}`}
           />
+        ))}
+        {rows.lane?.unanswered.map((requirement) => (
+          <RequirementRow key={requirement.id} requirement={requirement} />
         ))}
         <FixedRow entry={rows.ask} label={NAMES.ask} />
         <AddPoint count={rows.points.length} />
