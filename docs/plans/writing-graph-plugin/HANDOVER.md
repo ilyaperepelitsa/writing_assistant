@@ -10,7 +10,8 @@ plan error with its fix, and what S19 needs from the owner.
 |---|---|---|---|
 | S0 | (baseline, no commit) | `bash scripts/verify.sh` | exit 0, 87 s; vitest 3 passed, pytest 15 passed |
 | S1 | a4733b7 | `pt tests/test_primitives.py`, `export_contracts.py --check` | 16 passed; contracts exit 0 |
-| S2 | (this commit) | `pt services/assistant-api/tests -q`, `export_contracts.py --check` | 57 passed (41 in `test_graph_rules.py`); contracts exit 0 |
+| S2 | eb9fe92 | `pt services/assistant-api/tests -q`, `export_contracts.py --check` | 57 passed (41 in `test_graph_rules.py`); contracts exit 0 |
+| S3 | (this commit) | `pt services/assistant-api/tests -q` | 92 passed (35 in `test_graph_evidence.py`, incl. the 6.1 length and hash test) |
 
 ## Plan errors and fixes
 
@@ -27,3 +28,8 @@ Each fix is in the same commit as the step that found it.
 3. **No code for a wrong id prefix (2.4 against 07 S2).** 07 S2 requires an id with the wrong
    prefix for its kind to be rejected, but 2.4 had no code for it. Fix: new code `bad_id` in the
    2.4 table; evidence may also carry a `gap_` id because a filled gap keeps its id. Found in S2.
+4. **`text_sha256` definition (2.2 against 07 S3 and 6.1).** 2.2 said `canonical_sha256` of the
+   text (sha256 of its JSON string); 07 S3 says sha256 of the UTF-8 bytes. The three hashes printed
+   in 6.1 are of the UTF-8 bytes (checked: canonical JSON gives `97087f5b…` for the notes, 6.1 says
+   `20040c20…`). Fix: 2.2 comment now says UTF-8 bytes; `span_sha256` stays canonical JSON of
+   `{source_id, start, end, exact}`. Found in S3.

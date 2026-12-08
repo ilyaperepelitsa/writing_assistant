@@ -14,6 +14,7 @@ from assistant_api.graph.models import (
     IntRange,
     WritingGraph,
 )
+from assistant_api.graph.evidence import verify_quote_ref
 from assistant_api.graph.profiles import ID_PREFIX
 
 Problem = tuple[str, str, str | None]
@@ -353,6 +354,15 @@ def validate_graph(graph: WritingGraph) -> list[Problem]:
             out.append(
                 ("role_not_allowed", f"A {node.kind} here cannot be {node.doc_role}.", node.id)
             )
+
+    # Quotes (2.6): a damaged store fails closed.
+    sources = {s.id: s for s in graph.sources}
+    for node in graph.nodes:
+        if node.quote is None:
+            continue
+        source = sources.get(node.quote.source_id)
+        if source is None or verify_quote_ref(source, node.quote) is not None:
+            out.append(("quote_invalid", "This quote no longer matches its source.", node.id))
 
     # Style (2.8).
     style = graph.style

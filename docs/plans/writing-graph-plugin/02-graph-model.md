@@ -67,7 +67,7 @@ class SourceText(BaseModel):
     label: str = Field(max_length=60)               # "Cutover notes", "Resume"
     kind: SourceKind
     text: str = Field(max_length=20_000)
-    text_sha256: str                                # canonical_sha256 of text, set by the server
+    text_sha256: str                                # sha256 of the UTF-8 bytes of text (6.1), set by the server
     added_by: Producer
     created_at: str = Field(default_factory=now_iso)
 

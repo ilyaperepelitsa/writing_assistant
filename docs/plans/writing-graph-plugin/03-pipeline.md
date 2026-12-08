@@ -477,7 +477,7 @@ What a trace can honestly say:
 | `models.py` | 2.2 types, `Finding`, `Change` union, `ChangeResult` | `primitives` (incl. `Emphasis`; importing `models` would be circular once `WritingSession` holds a graph) |
 | `profiles.py` | per document type defaults and expectations | `models` |
 | `rules.py` | `validate_graph` (returns problems), `check_graph` (raises), `GraphError`, `renumber_positions`, `assign_threads` | `models`, `evidence` |
-| `evidence.py` | `locate_quote`, `verify_quote_ref`, `resolve_locator`, `canonical_sha256`, `QuoteError` | `models` |
+| `evidence.py` | `locate_quote`, `make_quote_ref`, `verify_quote_ref`, `resolve_locator`, `locator`, `canonical_sha256`, `text_sha256`, `span_sha256`, `make_source`, `number_tokens`, `missing_numbers`, `initial_basis`, `basis_after_text_edit`, `QuoteError` | `models` |
 | `ops.py` | `apply_changes` | `models`, `rules`, `evidence`, `profiles` |
 | `findings.py` | `mark_reachability`, `compute_findings`, `summarise` | `models`, `outline` |
 | `outline.py` | `build_outline`, `resolve_style`, `describe_roles`, `assign_threads`, `count_words`, `outline_to_content_plan` | `models`, `evidence` |
