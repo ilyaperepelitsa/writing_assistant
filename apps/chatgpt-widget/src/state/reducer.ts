@@ -30,6 +30,14 @@ export type State = {
     error: UiError | null;
     notice: string | null;
     lastChanged: number | null;
+    /** The sentence of the draft whose trace is shown. */
+    selected: string | null;
+    /** The server is writing the draft. Kept through the board that arrives meanwhile. */
+    writing: boolean;
+    /** The paragraphs the last update rewrote, for the tint that fades; any later board drops them. */
+    changed: string[];
+    /** The Sources drawer was opened by hand; a selected sentence opens it too. */
+    sources: boolean;
   };
 };
 
@@ -40,6 +48,10 @@ export type Action =
   | { type: "busy"; id: string }
   | { type: "pane"; pane: Pane }
   | { type: "notice"; text: string }
+  | { type: "select"; id: string | null }
+  | { type: "sources"; open: boolean }
+  | { type: "writing" }
+  | { type: "updated"; changed: string[]; notice: string }
   | { type: "failed"; error: UiError; unsent?: PendingEdit }
   | { type: "host"; change: Partial<HostInfo> };
 
@@ -56,8 +68,17 @@ export function initialState(host: HostInfo): State {
       error: null,
       notice: null,
       lastChanged: null,
+      selected: null,
+      writing: false,
+      changed: [],
+      sources: false,
     },
   };
+}
+
+/** Whether the draft in a view still has this sentence. */
+function hasSentence(view: BoardView, id: string): boolean {
+  return view.draft?.paragraphs.some((p) => p.sentences.some((s) => s.id === id)) ?? false;
 }
 
 // One reducer, no side effects. The server's BoardView is the only source of truth about the
@@ -77,6 +98,11 @@ export function reducer(state: State, action: Action): State {
           error: null,
           notice: null,
           lastChanged: action.view.version,
+          changed: [],
+          selected:
+            state.ui.selected !== null && hasSentence(action.view, state.ui.selected)
+              ? state.ui.selected
+              : null,
         },
       };
     case "summary":
@@ -94,6 +120,17 @@ export function reducer(state: State, action: Action): State {
       return { ...state, ui: { ...state.ui, pane: action.pane } };
     case "notice":
       return { ...state, ui: { ...state.ui, error: null, notice: action.text } };
+    case "select":
+      return { ...state, ui: { ...state.ui, selected: action.id } };
+    case "sources":
+      return { ...state, ui: { ...state.ui, sources: action.open } };
+    case "writing":
+      return { ...state, ui: { ...state.ui, writing: true } };
+    case "updated":
+      return {
+        ...state,
+        ui: { ...state.ui, writing: false, changed: action.changed, error: null, notice: action.notice },
+      };
     case "failed":
       return {
         ...state,
@@ -101,6 +138,7 @@ export function reducer(state: State, action: Action): State {
           ...state.ui,
           pending: [],
           busy: null,
+          writing: false,
           unsent: action.unsent ? [action.unsent] : state.ui.unsent,
           error: action.error,
           notice: null,

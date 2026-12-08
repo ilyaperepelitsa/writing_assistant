@@ -1,8 +1,9 @@
-import type { BoardView, GraphSummary } from "@writing-assistant/contracts";
+import type { BoardView, DraftUpdate, GraphSummary } from "@writing-assistant/contracts";
 import { describe, expect, it } from "vitest";
 import email from "./fixtures/email-board.json";
 import {
   cardAction,
+  draftRows,
   lengthLine,
   moveChange,
   nodeForSentence,
@@ -11,6 +12,11 @@ import {
   spine,
   threadColour,
   threadOf,
+  threadTint,
+  sourceSegments,
+  trace,
+  updateButton,
+  updateNotice,
 } from "./selectors";
 
 // The real BoardView of the email fixture, saved once from the server (board_load).
@@ -275,5 +281,348 @@ describe("moving a row with the menu", () => {
     expect(moveChange(ids, "a", "up")).toBeNull();
     expect(moveChange(ids, "c", "down")).toBeNull();
     expect(moveChange(ids, "nope", "up")).toBeNull();
+  });
+});
+
+// The trace (5.3, 5.7) is read from the board alone: no tool is called to draw it.
+const A1 = "ev_bdb0a361d7d5";
+const A2 = "ev_db5d3487a371";
+const GAP_DEADLINE = "gap_d5a7f36422cd";
+const S_A1 = "p_pt_5dd60ed619f4.s2";
+const S_P1 = "p_pt_5dd60ed619f4.s1";
+const S_P3 = "p_pt_d33fdd1d3346.s1";
+const S_ASK = "p_ask_b6b830741ef2.s1";
+
+describe("tracing a sentence of the draft", () => {
+  it("takes a sentence written from evidence to the point it backs, then to the quote and its source", () => {
+    const t = trace(view, S_A1);
+    expect(t).not.toBeNull();
+    expect(t?.sentence).toBe(
+      "In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation.",
+    );
+    expect(t?.paragraph).toBe("Paragraph 2 of 5");
+    expect(t?.node).toMatchObject({ id: P1, kind: "point", thread: 1, becomes: "Paragraph 2 of 5" });
+    expect(t?.node?.text).toBe("The billing data is not ready for a 14 January cutover.");
+    expect(t?.evidence.map((e) => e.id)).toEqual([A1]);
+    const [a1] = t?.evidence ?? [];
+    expect(a1.phrase).toBe(
+      "In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation",
+    );
+    expect(a1.basis).toBe("quoted");
+    expect(a1.quote).toMatchObject({
+      sourceLabel: "Cutover notes",
+      locator: "chars:73-125",
+      exact: "11 of 38 merchant accounts still fail reconciliation",
+    });
+    expect(a1.quote?.before.endsWith("on 4 December: ")).toBe(true);
+    expect(a1.quote?.after.startsWith(".\n- Vendor says the ledger fix ships")).toBe(true);
+    expect(t?.gaps).toEqual([]);
+    expect(t?.note).toBeNull();
+  });
+
+  it("gives the context as the source holds it, up to 80 characters on each side", () => {
+    const quote = trace(view, S_A1)?.evidence[0].quote;
+    const source = view.graph.sources[0].text;
+    expect(quote?.before).toBe(source.slice(Math.max(0, 73 - 80), 73));
+    expect(quote?.after).toBe(source.slice(125, 125 + 80));
+  });
+
+  it("shows every piece of support behind a point's own sentence", () => {
+    const t = trace(view, S_P1);
+    expect(t?.node?.id).toBe(P1);
+    expect(t?.evidence.map((e) => e.id)).toEqual([A1, A2]);
+    expect(t?.evidence.every((e) => e.phrase === null)).toBe(true);
+  });
+
+  it("lists the details still missing from a sentence", () => {
+    const t = trace(view, S_ASK);
+    expect(t?.node).toMatchObject({ id: ASK, kind: "ask", becomes: "Closing paragraph" });
+    expect(t?.gaps).toEqual(["By when do you need an answer?"]);
+    expect(t?.gapIds).toEqual([GAP_DEADLINE]);
+  });
+
+  it("says plainly when nothing backs a point", () => {
+    const t = trace(view, S_P3);
+    expect(t?.node?.id).toBe(P3);
+    expect(t?.evidence).toEqual([]);
+    expect(t?.note).toBe("Nothing backs this yet.");
+  });
+
+  it("names a line that comes from the style sheet, with nothing behind it", () => {
+    const t = trace(view, "p_greeting.s1");
+    expect(t?.node).toBeNull();
+    expect(t?.paragraph).toBe("Greeting");
+    expect(t?.note).toBe("Fixed line from Style.");
+    expect(trace(view, "p_signoff.s1")?.paragraph).toBe("Sign-off");
+  });
+
+  it("says when the link to the graph was lost by editing the text elsewhere", () => {
+    const lost = structuredClone(view);
+    for (const p of lost.draft?.paragraphs ?? []) {
+      for (const s of p.sentences) if (s.id === S_A1) s.link_lost = true;
+    }
+    expect(trace(lost, S_A1)?.note).toBe(
+      "Edited outside the graph. Update the draft to restore the link.",
+    );
+  });
+
+  it("says when what a sentence was written from has been removed", () => {
+    const gone = structuredClone(view);
+    gone.graph.nodes = gone.graph.nodes.filter((n) => n.id !== P3);
+    const t = trace(gone, S_P3);
+    expect(t?.node).toBeNull();
+    expect(t?.note).toBe("What this sentence was written from is no longer in the graph.");
+  });
+
+  it("has nothing for a sentence that is not in the draft, or when there is no draft", () => {
+    expect(trace(view, "p_nope.s1")).toBeNull();
+    expect(trace({ ...view, draft: null }, S_A1)).toBeNull();
+  });
+
+  it("leaves the stated evidence without a quote and says the writer said it", () => {
+    const stated = structuredClone(view);
+    const node = stated.graph.nodes.find((n) => n.id === A1)!;
+    node.basis = "stated";
+    node.quote = null;
+    const [a1] = trace(stated, S_A1)?.evidence ?? [];
+    expect(a1.quote).toBeNull();
+    expect(a1.note).toBe("You said this");
+  });
+});
+
+describe("the draft as rows", () => {
+  const rows = draftRows(view, []);
+
+  it("lists the greeting, the five paragraphs and the sign-off in the draft's order", () => {
+    expect(rows.map((r) => r.id)).toEqual([
+      "p_greeting",
+      "p_mp_dca09f0fd5a8",
+      "p_pt_5dd60ed619f4",
+      "p_pt_ed0ce401cb56",
+      "p_pt_d33fdd1d3346",
+      "p_ask_b6b830741ef2",
+      "p_signoff",
+    ]);
+  });
+
+  it("numbers the body paragraphs and leaves the fixed lines without a number", () => {
+    expect(rows.map((r) => r.number)).toEqual([null, 1, 2, 3, 4, 5, null]);
+    expect(rows[2]).toMatchObject({ kind: "paragraph", label: "Paragraph 2 of 5", thread: 1 });
+    expect(rows[0]).toMatchObject({ fixed: true, thread: null });
+  });
+
+  it("splits a sentence at the words that rest on evidence", () => {
+    const row = rows[2];
+    if (row.kind !== "paragraph") throw new Error("expected a paragraph");
+    const a1 = row.sentences.find((s) => s.id === S_A1)!;
+    expect(a1.state).toBe("backed");
+    expect(a1.parts).toEqual([
+      {
+        kind: "link",
+        evidenceId: A1,
+        text: "In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation",
+      },
+      { kind: "text", text: "." },
+    ]);
+  });
+
+  it("draws the words of every sentence and the spaces between, so the text reads as written", () => {
+    for (const row of rows) {
+      if (row.kind !== "paragraph") continue;
+      const text = view.draft!.text.slice(
+        view.draft!.paragraphs.find((p) => p.id === row.id)!.char_start,
+        view.draft!.paragraphs.find((p) => p.id === row.id)!.char_end,
+      );
+      const drawn = row.pieces
+        .map((piece) =>
+          piece.kind === "space"
+            ? piece.text
+            : piece.sentence.parts.map((part) => part.text).join(""),
+        )
+        .join("");
+      expect(drawn).toBe(text);
+    }
+  });
+
+  it("turns [missing: ...] into a pill that names the gap", () => {
+    const row = rows[3];
+    if (row.kind !== "paragraph") throw new Error("expected a paragraph");
+    const first = row.sentences[0];
+    expect(first.parts.filter((p) => p.kind === "pill")).toEqual([
+      { kind: "pill", gapId: "gap_80a79cfa0e26", label: "cost of delay", text: "[missing: cost of delay]" },
+    ]);
+    const ask = rows[5];
+    if (ask.kind !== "paragraph") throw new Error("expected a paragraph");
+    expect(ask.sentences[0].parts.some((p) => p.kind === "pill" && p.label === "deadline")).toBe(true);
+  });
+
+  it("marks a sentence nothing backs, and one with only its own claim", () => {
+    const states = Object.fromEntries(
+      rows.flatMap((r) => (r.kind === "paragraph" ? r.sentences.map((s) => [s.id, s.state]) : [])),
+    );
+    expect(states[S_P3]).toBe("bare");
+    expect(states[S_P1]).toBe("plain");
+    expect(states["p_greeting.s1"]).toBe("fixed");
+    expect(states[S_A1]).toBe("backed");
+  });
+
+  it("calls a paragraph out of date when its point has changed since it was written", () => {
+    const stale = structuredClone(view);
+    stale.draft_status.paragraphs["p_pt_5dd60ed619f4"] = "stale";
+    const marked = draftRows(stale, []).map((r) => [r.id, r.state]);
+    expect(marked.filter(([, state]) => state === "out_of_date")).toEqual([["p_pt_5dd60ed619f4", "out_of_date"]]);
+  });
+
+  it("marks the paragraphs just rewritten, and only those", () => {
+    const changed = draftRows(view, ["p_pt_5dd60ed619f4"]);
+    expect(changed.filter((r) => r.changed).map((r) => r.id)).toEqual(["p_pt_5dd60ed619f4"]);
+  });
+
+  it("keeps a paragraph that was edited by hand marked as such", () => {
+    const edited = structuredClone(view);
+    edited.draft_status.manual = ["p_pt_d33fdd1d3346"];
+    const row = draftRows(edited, []).find((r) => r.id === "p_pt_d33fdd1d3346");
+    expect(row?.manual).toBe(true);
+  });
+
+  it("holds the place of a paragraph that is in the outline and not yet in the draft", () => {
+    const fresh = structuredClone(view);
+    fresh.draft!.paragraphs = fresh.draft!.paragraphs.filter((p) => p.id !== "p_pt_ed0ce401cb56");
+    fresh.draft_status.paragraphs["p_pt_ed0ce401cb56"] = "new";
+    const list = draftRows(fresh, []);
+    expect(list.map((r) => r.id)).toEqual([
+      "p_greeting",
+      "p_mp_dca09f0fd5a8",
+      "p_pt_5dd60ed619f4",
+      "p_pt_ed0ce401cb56",
+      "p_pt_d33fdd1d3346",
+      "p_ask_b6b830741ef2",
+      "p_signoff",
+    ]);
+    expect(list[3]).toMatchObject({ kind: "new", state: "out_of_date", thread: 2, label: "Paragraph 3 of 5" });
+    expect(list[3].kind === "new" && list[3].text).toBe(
+      "Cutting over on the original date would cost more than waiting.",
+    );
+  });
+
+  it("is empty when there is no draft", () => {
+    expect(draftRows({ ...view, draft: null }, [])).toEqual([]);
+  });
+});
+
+describe("the update button (5.7)", () => {
+  it("says Write draft when there is no draft", () => {
+    expect(updateButton(draft("none"), false)).toEqual({ label: "Write draft", count: null, disabled: false });
+  });
+
+  it("says Update draft with the number of paragraphs that are out of date", () => {
+    expect(updateButton(draft("out_of_date", 2), false)).toEqual({
+      label: "Update draft",
+      count: 2,
+      disabled: false,
+    });
+  });
+
+  it("offers an update that costs nothing when only the order changed", () => {
+    expect(updateButton(draft("reordered"), false)).toEqual({ label: "Update draft", count: null, disabled: false });
+  });
+
+  it("is disabled and says so when the draft is in step", () => {
+    expect(updateButton(draft("in_sync"), false)).toEqual({ label: "Up to date", count: null, disabled: true });
+  });
+
+  it("says Writing… and cannot be pressed again while the server works", () => {
+    expect(updateButton(draft("out_of_date", 1), true)).toEqual({ label: "Writing…", count: null, disabled: true });
+  });
+});
+
+describe("what the toast says after an update (5.8)", () => {
+  const update = (changed: string[], kept: string[], rejected: DraftUpdate["rejected"] = []): DraftUpdate => ({
+    revision_id: "rev_2",
+    changed,
+    kept,
+    removed: [],
+    rejected,
+    words: 83,
+    findings: [],
+  });
+
+  it("counts the paragraphs rewritten and those kept, not the greeting and sign-off", () => {
+    const text = updateNotice(
+      update(
+        ["p_pt_5dd60ed619f4"],
+        ["p_greeting", "p_mp_dca09f0fd5a8", "p_pt_ed0ce401cb56", "p_pt_d33fdd1d3346", "p_ask_b6b830741ef2", "p_signoff"],
+      ),
+      view,
+    );
+    expect(text).toBe("Draft updated. 1 paragraph rewritten, 4 unchanged.");
+  });
+
+  it("uses the plural, and says so when nothing needed rewriting", () => {
+    expect(updateNotice(update(["a", "b"], ["c"]), view)).toBe("Draft updated. 2 paragraphs rewritten, 1 unchanged.");
+    expect(updateNotice(update([], ["a", "b", "c"]), view)).toBe("Draft updated. Nothing needed rewriting.");
+  });
+
+  it("says that the writer's own wording is shown when the host's version was refused", () => {
+    const refused = update(
+      ["p_pt_5dd60ed619f4"],
+      ["p_pt_d33fdd1d3346"],
+      [{ id: "p_pt_ed0ce401cb56", errors: [{ code: "number_not_backed", paragraph_id: "p_pt_ed0ce401cb56", message: "12" }] }],
+    );
+    expect(updateNotice(refused, view)).toBe(
+      "Draft updated. 1 paragraph rewritten, 1 unchanged. ChatGPT's version of paragraph 3 added a number that is not in your graph, so your own wording is shown.",
+    );
+  });
+
+  it("uses plain words for any other reason a version was refused", () => {
+    const refused = update([], [], [
+      { id: "p_pt_d33fdd1d3346", errors: [{ code: "placeholder_missing", paragraph_id: "p_pt_d33fdd1d3346", message: "x" }] },
+    ]);
+    expect(updateNotice(refused, view)).toContain(
+      "ChatGPT's version of paragraph 4 could not be used, so your own wording is shown.",
+    );
+  });
+});
+
+describe("the gap behind a pill", () => {
+  it("is the node the sentence's placeholder names", () => {
+    expect(view.graph.nodes.find((n) => n.id === GAP_DEADLINE)?.label).toBe("deadline");
+  });
+});
+
+describe("the tint behind a thread", () => {
+  it("is the thread's own, taken in turn like its colour; a line with no thread has the plain surface", () => {
+    expect(threadTint(1)).toBe("var(--wg-tint-1)");
+    expect(threadTint(6)).toBe("var(--wg-tint-1)");
+    expect(threadTint(null)).toBe("var(--wg-surface-2)");
+  });
+});
+
+describe("a source with the quoted words marked (5.6)", () => {
+  const source = view.graph.sources[0];
+  const quoted = view.graph.nodes.filter((n) => n.quote?.source_id === source.id);
+
+  it("spells out the source exactly, so nothing is lost or added", () => {
+    const segments = sourceSegments(view, source.id, []);
+    expect(segments.map((s) => s.text).join("")).toBe(source.text);
+  });
+
+  it("marks each quoted span, and only the spans asked for as active", () => {
+    const a1 = "ev_bdb0a361d7d5";
+    const segments = sourceSegments(view, source.id, [a1]);
+    const marked = segments.filter((s) => s.evidenceId !== null);
+    expect(marked.length).toBe(quoted.length);
+    const active = marked.filter((s) => s.active);
+    expect(active.map((s) => [s.evidenceId, s.text])).toEqual([[a1, "11 of 38 merchant accounts still fail reconciliation"]]);
+    expect(segments.filter((s) => s.evidenceId === null).every((s) => !s.active)).toBe(true);
+  });
+
+  it("is one plain segment for a source nothing quotes, and empty for an unknown source", () => {
+    expect(sourceSegments(view, "src_missing", [])).toEqual([]);
+    const extra = { ...source, id: "src_plain", label: "Plain", text: "Nothing here is quoted." };
+    const withExtra = { ...view, graph: { ...view.graph, sources: [...view.graph.sources, extra] } } as BoardView;
+    expect(sourceSegments(withExtra, "src_plain", [])).toEqual([
+      { text: "Nothing here is quoted.", evidenceId: null, active: false },
+    ]);
   });
 });

@@ -3,6 +3,7 @@ import type { Bridge } from "../bridge/types";
 import { NOTICES } from "../copy";
 import { asBridgeError } from "../lib/codes";
 import type { Action, PendingEdit } from "./reducer";
+import { updateNotice } from "./selectors";
 
 export type Dispatch = (action: Action) => void;
 
@@ -150,15 +151,48 @@ export function createActions(
         dispatch({ type: "host", change: { displayMode } });
       }),
 
-    updateDraft: () =>
-      run(async (summary) => {
+    /**
+     * Write the draft, then take the board it made: the view carries the paragraphs, the links and
+     * the status the pane draws. `update.changed` is kept for the tint and the toast.
+     */
+    updateDraft: async () => {
+      const summary = getSummary();
+      if (!summary) return;
+      dispatch({ type: "writing" });
+      try {
         const result = await bridge.callTool<DraftResult>("update_draft", {
           session_id: summary.session_id,
-          expected_version: summary.version,
+          expected_version: getView()?.version ?? summary.version,
         });
-        dispatch({ type: "summary", summary: result.summary });
-        dispatch({ type: "notice", text: NOTICES.draftUpdated });
-      }),
+        const view = await bridge.callTool<BoardView>("board_load", {
+          session_id: summary.session_id,
+        });
+        dispatch({ type: "board", view });
+        dispatch({
+          type: "updated",
+          changed: result.update.changed,
+          notice: updateNotice(result.update, view),
+        });
+      } catch (thrown) {
+        const error = asBridgeError(thrown);
+        if (error.code === "version_conflict") {
+          // Somebody else moved the graph on: show the latest, then say so.
+          try {
+            const latest = await bridge.callTool<BoardView>("board_load", {
+              session_id: summary.session_id,
+            });
+            dispatch({ type: "board", view: latest });
+          } catch {
+            // The failure below is the one worth showing.
+          }
+        }
+        dispatch({ type: "failed", error: { code: error.code, message: error.message } });
+      }
+    },
+
+    select: (id: string | null) => dispatch({ type: "select", id }),
+
+    showSources: (open: boolean) => dispatch({ type: "sources", open }),
 
     copyDraft: () =>
       run(async (summary) => {

@@ -168,3 +168,67 @@ describe("board state", () => {
     expect(JSON.stringify(before)).toBe(frozen);
   });
 });
+
+describe("the draft pane's state (5.6)", () => {
+  const drafted = (version: number, ids: string[]): BoardView =>
+    ({
+      ...view(version),
+      draft: { paragraphs: [{ id: "p1", sentences: ids.map((id) => ({ id })) }] },
+    }) as unknown as BoardView;
+
+  it("starts with nothing selected, nothing being written and the drawer shut", () => {
+    const { ui } = initialState(HOST);
+    expect(ui.selected).toBeNull();
+    expect(ui.writing).toBe(false);
+    expect(ui.changed).toEqual([]);
+    expect(ui.sources).toBe(false);
+  });
+
+  it("selects a sentence and clears it again", () => {
+    let state = reducer(initialState(HOST), { type: "select", id: "p1.s1" });
+    expect(state.ui.selected).toBe("p1.s1");
+    state = reducer(state, { type: "select", id: null });
+    expect(state.ui.selected).toBeNull();
+  });
+
+  it("keeps the selection when the next view still has that sentence, and drops it when it is gone", () => {
+    let state = reducer(initialState(HOST), { type: "board", view: drafted(1, ["p1.s1", "p1.s2"]) });
+    state = reducer(state, { type: "select", id: "p1.s2" });
+    state = reducer(state, { type: "board", view: drafted(2, ["p1.s1", "p1.s2"]) });
+    expect(state.ui.selected).toBe("p1.s2");
+    state = reducer(state, { type: "board", view: drafted(3, ["p1.s1"]) });
+    expect(state.ui.selected).toBeNull();
+    state = reducer(state, { type: "select", id: "p1.s1" });
+    state = reducer(state, { type: "board", view: view(4) });
+    expect(state.ui.selected).toBeNull();
+  });
+
+  it("is writing from the moment the update starts until it is told or fails, whatever else arrives", () => {
+    let state = reducer(initialState(HOST), { type: "writing" });
+    expect(state.ui.writing).toBe(true);
+    state = reducer(state, { type: "board", view: view(2) });
+    expect(state.ui.writing).toBe(true);
+    state = reducer(state, { type: "updated", changed: ["p1"], notice: "Draft updated." });
+    expect(state.ui.writing).toBe(false);
+    state = reducer(state, { type: "writing" });
+    state = reducer(state, { type: "failed", error: { code: "network", message: "offline" } });
+    expect(state.ui.writing).toBe(false);
+  });
+
+  it("records the paragraphs the update rewrote with the notice, and the next board drops them", () => {
+    let state = reducer(initialState(HOST), { type: "board", view: view(2) });
+    state = reducer(state, { type: "updated", changed: ["p1", "p2"], notice: "Draft updated." });
+    expect(state.ui.changed).toEqual(["p1", "p2"]);
+    expect(state.ui.notice).toBe("Draft updated.");
+    expect(state.ui.error).toBeNull();
+    state = reducer(state, { type: "board", view: view(3) });
+    expect(state.ui.changed).toEqual([]);
+  });
+
+  it("opens and shuts the drawer by hand", () => {
+    let state = reducer(initialState(HOST), { type: "sources", open: true });
+    expect(state.ui.sources).toBe(true);
+    state = reducer(state, { type: "sources", open: false });
+    expect(state.ui.sources).toBe(false);
+  });
+});

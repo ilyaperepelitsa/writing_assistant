@@ -44,15 +44,23 @@ describe("card actions", () => {
     expect(dispatched).toEqual([{ type: "host", change: { displayMode: "fullscreen" } }]);
   });
 
-  it("Update draft sends the version it last saw and shows the summary that comes back", async () => {
-    const result = { summary: { ...SUMMARY, version: 5 }, text: "x" } as DraftResult;
-    const callTool = vi.fn(async () => result) as unknown as Bridge["callTool"];
+  it("Update draft sends the version of the view it shows, loads the board it made, and says what changed", async () => {
+    const result = {
+      summary: { ...SUMMARY, version: 5 },
+      update: { revision_id: "r2", changed: ["p1"], kept: ["p2", "p3"], removed: [], rejected: [], words: 80, findings: [] },
+      text: "x",
+    } as unknown as DraftResult;
+    const callTool = vi.fn(async (name: string) =>
+      name === "update_draft" ? result : AFTER,
+    ) as unknown as Bridge["callTool"];
     const { actions, dispatched } = setup(callTool);
     await actions.updateDraft();
-    expect(callTool).toHaveBeenCalledWith("update_draft", { session_id: "s1", expected_version: 4 });
+    expect(callTool).toHaveBeenNthCalledWith(1, "update_draft", { session_id: "s1", expected_version: 4 });
+    expect(callTool).toHaveBeenNthCalledWith(2, "board_load", { session_id: "s1" });
     expect(dispatched).toEqual([
-      { type: "summary", summary: result.summary },
-      { type: "notice", text: "Draft updated." },
+      { type: "writing" },
+      { type: "board", view: AFTER },
+      { type: "updated", changed: ["p1"], notice: "Draft updated. 1 paragraph rewritten, 2 unchanged." },
     ]);
   });
 
@@ -77,28 +85,43 @@ describe("card actions", () => {
     ]);
   });
 
-  it("a failed call is recorded with the server's code", async () => {
+  it("a failed update is recorded with the server's code and ends the writing", async () => {
     const error = new BridgeError("unknown_session", "Error executing tool update_draft: unknown_session: gone");
     const callTool = vi.fn(async () => {
       throw error;
     }) as unknown as Bridge["callTool"];
     const { actions, dispatched } = setup(callTool);
     await actions.updateDraft();
-    expect(dispatched).toEqual([{ type: "failed", error: { code: "unknown_session", message: error.message } }]);
+    expect(dispatched).toEqual([
+      { type: "writing" },
+      { type: "failed", error: { code: "unknown_session", message: error.message } },
+    ]);
   });
 
-  it("after a version conflict it fetches the latest summary", async () => {
-    const latest = { ...SUMMARY, version: 6 };
+  it("after a version conflict it shows the latest board before saying so", async () => {
     const callTool = vi.fn(async (name: string) => {
       if (name === "update_draft") throw new BridgeError("version_conflict", "version_conflict: expected 4, current 6");
-      return latest;
+      return { ...VIEW, version: 6 };
     }) as unknown as Bridge["callTool"];
     const { actions, dispatched } = setup(callTool);
     await actions.updateDraft();
-    expect(callTool).toHaveBeenLastCalledWith("open_writing_graph", { session_id: "s1" });
+    expect(callTool).toHaveBeenLastCalledWith("board_load", { session_id: "s1" });
     expect(dispatched).toEqual([
-      { type: "summary", summary: latest },
+      { type: "writing" },
+      { type: "board", view: { ...VIEW, version: 6 } },
       { type: "failed", error: { code: "version_conflict", message: "version_conflict: expected 4, current 6" } },
+    ]);
+  });
+
+  it("selecting a sentence and opening the drawer are plain changes of what is shown", () => {
+    const { actions, dispatched } = setup(vi.fn());
+    actions.select("p1.s1");
+    actions.select(null);
+    actions.showSources(true);
+    expect(dispatched).toEqual([
+      { type: "select", id: "p1.s1" },
+      { type: "select", id: null },
+      { type: "sources", open: true },
     ]);
   });
 });

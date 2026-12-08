@@ -472,7 +472,7 @@ Goal: the E2 loop on screen.
   alone: point, evidence, source label, locator, the before and after context; no tool call).
   `check-widget.py` gains step 5 of 5.13 in full, and layout stillness (step 7).
 - Notes: the trace is drawn from data the board already holds; `trace_sentence` is the model's
-  tool (S15). Every sentence is a button. The thread colour is the only colour that crosses the
+  tool (S15). Every sentence is selectable by mouse and keyboard (a `span role="button"`, see 5.11). The thread colour is the only colour that crosses the
   two panes. The primary button keeps its width through all of its labels (5.7).
 
 Done when: `npm run verify:plugin` passes; the behaviour assertions of 5.13 step 5 pass; the

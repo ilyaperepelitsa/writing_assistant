@@ -532,12 +532,17 @@ point, a socket reading "What is the first reason? + Add a point".
 ## 5.11 Accessibility
 
 - The spine is a list (`role="list"`); each row is a list item containing real buttons. The draft
-  is an `article`; each sentence is a `button` inside a paragraph.
+  is an `article` per paragraph; each sentence is a `span role="button"` with `tabindex="0"` and
+  Enter and Space handlers, and so is each placeholder pill. A real `<button>` is an inline-block
+  and cannot wrap across lines, so it would break a sentence that runs over two or three lines.
+  A sentence that wraps is several runs of one element, and only the first run is a tab stop.
 - Everything reachable and operable by keyboard (5.8). Focus is never lost after an edit: it
   returns to the row, chip or socket that was edited, by node id.
 - Focus ring on everything focusable. Never removed.
 - Targets at least 44 px in both directions (rows, chips and sockets are already taller; icon
-  buttons get padding).
+  buttons get padding). The one exception is a target inside a line of running text, which is
+  the sentences and the pills of the draft: WCAG 2.5.8 exempts a target whose size is set by the
+  line of text it sits in, and a 44 px sentence would break the paragraph.
 - Nothing is shown only on hover. A chip's source line is always visible; a tooltip only repeats
   a label that is also in `aria-label`.
 - Nothing is told by colour alone: threads have numbers, unbacked sentences have a dotted

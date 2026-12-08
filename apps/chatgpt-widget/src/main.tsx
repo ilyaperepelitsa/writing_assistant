@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } fro
 import { createRoot } from "react-dom/client";
 import "./tokens.css";
 import "./board.css";
+import "./draft.css";
 import "./viz.css";
 import { chooseBridge, type Bridge } from "./bridge";
 import { AppShell } from "./components/AppShell";

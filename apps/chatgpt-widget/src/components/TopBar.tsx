@@ -1,18 +1,41 @@
 import type { GraphSummary } from "@writing-assistant/contracts";
 import { NAMES } from "../copy";
-import type { Pane } from "../state/reducer";
+import type { Actions } from "../state/actions";
+import type { Pane, State } from "../state/reducer";
 import { readerLine } from "../state/selectors";
+import { UpdateButton } from "./UpdateButton";
 
-type Props = { summary: GraphSummary; pane: Pane; onPane: (pane: Pane) => void };
+type Props = {
+  summary: GraphSummary;
+  ui: State["ui"];
+  actions: Actions;
+  onPane: (pane: Pane) => void;
+};
 
-// The document's name and who it is for, and (when only one pane fits) the switch between the
-// structure and the draft. Style, Sources and the update button arrive with the draft (S14/S15).
-export function TopBar({ summary, pane, onPane }: Props) {
+// The document's name and who it is for, Sources, the one primary button, and (when only one pane
+// fits) the switch between the structure and the draft. Style arrives with S15.
+export function TopBar({ summary, ui, actions, onPane }: Props) {
+  const { pane } = ui;
+  const sources = ui.sources || ui.selected !== null;
   return (
     <header className="wg-topbar">
       <div className="wg-topbar-name">
         <h1 className="wg-topbar-title">{summary.title}</h1>
         <p className="wg-topbar-reader">{readerLine(summary.doc_type, summary.reader)}</p>
+      </div>
+      <div className="wg-topbar-tools">
+        <button
+          type="button"
+          className="wg-button"
+          aria-pressed={sources}
+          onClick={() => {
+            actions.select(null);
+            actions.showSources(!sources);
+          }}
+        >
+          {NAMES.sources}
+        </button>
+        <UpdateButton draft={summary.draft} writing={ui.writing} onPress={() => void actions.updateDraft()} />
       </div>
       <div className="wg-switch" role="group" aria-label={`${NAMES.structure} / ${NAMES.draft}`}>
         {(["structure", "draft"] as const).map((name) => (

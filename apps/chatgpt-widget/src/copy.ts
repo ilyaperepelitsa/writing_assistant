@@ -29,6 +29,27 @@ export const NAMES = {
   nothingBacks: "Nothing backs this yet.",
   firstReason: "What is the first reason?",
   noDraft: "There is no draft yet.",
+  writing: "Writing…",
+  upToDate: "Up to date",
+  sources: "Sources",
+  trace: "Where this came from",
+  closeTrace: "Close",
+  orderChanged: "Paragraph order changed",
+  outOfDate: "Out of date. Update draft to rewrite this paragraph.",
+  notWritten: "Not written yet. Update draft to write this paragraph.",
+  editedByHand: "Edited by hand",
+  unbacked: "Nothing backs this yet.",
+} as const;
+
+/** Every label the one primary button can show; it reserves the room of the widest (5.7). */
+export const UPDATE_LABELS = [NAMES.writeDraft, NAMES.updateDraft, NAMES.writing, NAMES.upToDate] as const;
+
+/** What a trace says when there is no evidence to show (5.3). */
+export const TRACE_NOTES = {
+  fixed: "Fixed line from Style.",
+  lost: "Edited outside the graph. Update the draft to restore the link.",
+  bare: "Nothing backs this yet.",
+  gone: "What this sentence was written from is no longer in the graph.",
 } as const;
 
 export const SAVE_FAILED = "That did not save. Check your connection and try again.";
@@ -57,6 +78,13 @@ export const DOC_TYPE_NAMES: Record<string, string> = {
 export const NOTICES = {
   draftUpdated: "Draft updated.",
   draftCopied: "Draft copied.",
+  nothingRewritten: "Nothing needed rewriting.",
+} as const;
+
+/** Why a version of a paragraph was set aside: its own wording is shown instead. */
+export const REFUSED = {
+  number_not_backed: "added a number that is not in your graph",
+  other: "could not be used",
 } as const;
 
 /** The sentence for an error code; anything we have no words for is a failure to save. */
@@ -94,3 +122,14 @@ export const REMOVE_SUPPORT_LINE = "Remove this piece of support?";
 
 /** The counter under a field close to the limit. */
 export const fieldCount = (length: number) => `${length} of 600`;
+
+/** The words of the trace panel and the sources drawer (5.6). */
+export const TRACE_COPY = {
+  hint: "Select a sentence to see where it came from.",
+  noSources: "No sources added yet.",
+  point: "Written from",
+  evidence: "What backs it",
+  missing: "Still missing",
+  quoteFrom: (label: string) => `From ${label}`,
+  goToGap: "Go to it on the board",
+} as const;

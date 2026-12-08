@@ -345,6 +345,9 @@ def check_board(
 
     if wide:
         taken += mutate(page, tally, base, url, theme, width, shots)
+        taken += loop(page, tally, base, url, theme, width, shots)
+    else:
+        taken += sheet(page, tally, base, url, theme, width, shots)
 
     context.close()
     for problem in problems:
@@ -446,6 +449,420 @@ def mutate(
         page,
         f"{POINT_IDS}.join() === {json.dumps(','.join([a1, a2, a3]))}",
         "Alt+ArrowUp puts A1 back first",
+    )
+    return [shot]
+
+
+# What the plan's E2 loop says (06 6.3): paragraph 2 after A1 is reworded, and the words of the
+# paragraphs that must not move.
+A1_E2 = "On 4 December, 11 of 38 merchant accounts failed the reconciliation test."
+P_A_E2 = (
+    "The billing data is not ready for a 14 January cutover. On 4 December, 11 of 38 merchant "
+    "accounts failed the reconciliation test. The vendor's ledger fix ships on 9 January."
+)
+MAIN_POINT = "We should move the Atlas cutover from 14 January to 28 January."
+P_C = "Customers will not notice the delay."
+DEADLINE_ANSWER = (
+    "I need your answer by Friday 18 December so we can rebook the vendor."
+)
+P_ASK_FILLED = "Please approve the 28 January date. " + DEADLINE_ANSWER
+OUT_OF_DATE = "Out of date. Update draft to rewrite this paragraph."
+# The body paragraphs by their label in the draft; 6.3 numbers them 1 to 5 and calls the second "A".
+PARAGRAPHS = {
+    1: "Paragraph 1 of 5",
+    2: "Paragraph 2 of 5",
+    3: "Paragraph 3 of 5",
+    4: "Paragraph 4 of 5",
+    5: "Paragraph 5 of 5",
+}
+# Boxes that must not move while the draft is written and updated (05 5.7, 5.13 step 7).
+STILL = {
+    "top bar": ".wg-topbar",
+    "primary button": "[data-wg-update]",
+    "draft header": "[data-wg-draft-head]",
+    "board pane": ".wg-pane-board",
+    "draft pane": ".wg-pane-draft",
+}
+
+
+def para(page, number: int):
+    return page.locator(f'[data-wg-paragraph][aria-label="{PARAGRAPHS[number]}"]')
+
+
+def para_text(page, number: int) -> str:
+    return para(page, number).locator("[data-wg-text]").text_content() or ""
+
+
+def boxes(page) -> dict:
+    return {name: page.locator(sel).bounding_box() for name, sel in STILL.items()}
+
+
+def loop(page, tally: Tally, base: str, url: str, theme: str, width: int, shots: Path):
+    """The E2 loop on the draft pane, then the trace, then a gap filled and the draft updated
+    again (05 5.13 steps 5 to 7), on a session of its own.
+
+    The sentences and the placeholder pills in the draft are `span role="button"`, not `button`:
+    a real inline button lays out as one box and will not wrap across lines, which breaks a
+    sentence that is longer than the line. Targets inside a line of text are exempt from the 44 px
+    minimum (WCAG 2.5.8, the inline exception), so the 44 px check of check_board looks at
+    `button` elements and this one counts the spans, to keep the exemption visible.
+    """
+    taken: list[Path] = []
+    held: list = []
+    sent: list[str] = []
+    hold = {"on": False}
+
+    def route(r) -> None:
+        body = r.request.post_data or ""
+        if '"update_draft"' in body:
+            sent.append(body)
+            if hold["on"]:
+                held.append(r)
+                return
+        r.continue_()
+
+    page.route("**/mcp", route)
+    page.goto(url + post_json(f"{base}/dev/seed", {"fixture": FIXTURE})["session_id"])
+    page.wait_for_selector("[data-wg-paragraph]", timeout=10000)
+    page.wait_for_selector(".wg-spine-row [data-wg-focus]", timeout=10000)
+
+    # The draft as E1 wrote it: seven blocks, five of them body paragraphs, in order.
+    tally.check(
+        page.locator("[data-wg-paragraph]").count() == 7,
+        f"expected 7 draft blocks, found {page.locator('[data-wg-paragraph]').count()}",
+    )
+    before = {n: para_text(page, n) for n in PARAGRAPHS}
+    tally.check(before[1] == MAIN_POINT, f"paragraph 1 reads {before[1]!r}")
+    tally.check(before[4] == P_C, f"paragraph 4 reads {before[4]!r}")
+    tally.check(
+        "11 of 38" in before[2] and "[missing" not in before[2],
+        f"paragraph 2 reads {before[2]!r}",
+    )
+    update = page.locator("[data-wg-update]")
+    tally.check(
+        (update.text_content() or "").strip() == "Up to date"
+        and update.get_attribute("aria-disabled") == "true",
+        "the update button is not the disabled 'Up to date' on a draft in sync",
+    )
+    still = boxes(page)
+    sentences = page.locator("[data-wg-sentence] .wg-sentence-hit").count()
+    spans = page.locator("[data-wg-sentence] [role=button], [data-wg-pill]").count()
+    tally.check(
+        sentences >= 8 and spans >= sentences,
+        f"expected a button for every sentence, found {sentences} sentences and {spans} spans",
+    )
+
+    # Underlines: each phrase a point backs is underlined in the colour of its paragraph's rail.
+    links = page.evaluate(
+        """[...document.querySelectorAll('.wg-link')].map(e => {
+            const s = getComputedStyle(e);
+            const p = getComputedStyle(e.closest('.wg-para'));
+            return {
+                line: s.textDecorationLine,
+                colour: s.textDecorationColor,
+                rail: p.borderLeftColor,
+                thickness: s.textDecorationThickness,
+            };
+        })"""
+    )
+    tally.check(
+        len(links) >= 3, f"expected underlined phrases in the draft, found {len(links)}"
+    )
+    for link in links:
+        tally.check(
+            "underline" in link["line"]
+            and link["colour"] == link["rail"]
+            and link["rail"] != "rgba(0, 0, 0, 0)",
+            f"a backed phrase is not underlined in its thread's colour: {link}",
+        )
+    tally.check(
+        len({link["colour"] for link in links}) >= 2,
+        "the underlines are not in more than one thread colour",
+    )
+    shot = shots / f"s14-draft-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+
+    # Reword A1, the piece of evidence under point A (E2 step 1).
+    chip = page.locator("[data-wg-chip]", has_text="11 of 38")
+    chip.locator(".wg-text").click()
+    page.keyboard.press("Control+A")
+    page.keyboard.type(A1_E2)
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        """document.querySelector('[data-wg-update]')?.getAttribute('aria-label')
+            === 'Update draft, 1 out of date'""",
+        "the primary button reads 'Update draft' with the count 1",
+    )
+    tally.check(
+        (update.text_content() or "").strip().startswith("Update draft")
+        and update.get_attribute("aria-disabled") != "true",
+        "the update button is not enabled after the edit",
+    )
+    notes = [
+        (
+            page.locator("[data-wg-paragraph]")
+            .nth(i)
+            .locator(".wg-para-note")
+            .text_content()
+            or ""
+        )
+        for i in range(7)
+    ]
+    tally.check(
+        [n for n in notes if n.strip()] == [OUT_OF_DATE] and OUT_OF_DATE in notes[2],
+        f"only paragraph 2 should say it is out of date, got {notes}",
+    )
+    tally.check(
+        {n: para_text(page, n) for n in PARAGRAPHS} == before,
+        "a paragraph changed before 'Update draft' was pressed",
+    )
+    shot = shots / f"s14-edited-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+
+    # Press it. While "Writing…" shows the boxes stay put and a second press is ignored.
+    hold["on"] = True
+    update.click()
+    tally.settles(
+        page,
+        """document.querySelector('[data-wg-update]')?.textContent.trim() === 'Writing…'
+            && document.querySelector('.wg-draft-body')?.hasAttribute('data-writing')""",
+        "the button reads 'Writing…' and the draft body is marked while the draft is written",
+    )
+    writing = boxes(page)
+    page.evaluate("document.querySelector('[data-wg-update]').click()")
+    tally.check(
+        len(sent) == 1, f"a second press sent another update_draft: {len(sent)} calls"
+    )
+    tally.check(writing == still, f"a box moved while writing: {still} then {writing}")
+    shot = shots / f"s14-writing-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    hold["on"] = False
+    for r in held:
+        r.continue_()
+    tally.settles(
+        page,
+        f"""document.querySelector('[data-wg-paragraph][aria-label="{PARAGRAPHS[2]}"] [data-wg-text]')
+            ?.textContent === {json.dumps(P_A_E2)}""",
+        "paragraph 2 equals the E2 string after the update",
+    )
+    after = {n: para_text(page, n) for n in PARAGRAPHS}
+    tally.check(after[2] == P_A_E2, f"paragraph 2 reads {after[2]!r}")
+    for n in (1, 3, 4, 5):
+        tally.check(
+            after[n] == before[n],
+            f"paragraph {n} changed: {before[n]!r} then {after[n]!r}",
+        )
+    tally.settles(
+        page,
+        """document.querySelector('.wg-toast-region')?.textContent
+            .includes('Draft updated. 1 paragraph rewritten, 4 unchanged.')""",
+        "the toast reads 'Draft updated. 1 paragraph rewritten, 4 unchanged.'",
+    )
+    tally.check(
+        (update.text_content() or "").strip() == "Up to date",
+        "the button does not read 'Up to date' after the update",
+    )
+    tally.check(
+        boxes(page) == still,
+        f"a box moved after the update: {still} then {boxes(page)}",
+    )
+    shot = shots / f"s14-updated-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+
+    # Click the sentence with "11 of 38": the trace shows where it came from, from the board alone.
+    page.locator(
+        '[data-wg-sentence]:has-text("11 of 38") .wg-sentence-hit'
+    ).first.click()
+    page.wait_for_selector("[data-wg-trace]", timeout=5000)
+    trace = page.locator("[data-wg-trace]").text_content() or ""
+    for expected in (
+        "11 of 38 merchant accounts still fail reconciliation",
+        "Cutover notes",
+        "Paragraph 2 of 5",
+        "The billing data is not ready for a 14 January cutover.",
+    ):
+        tally.check(expected in trace, f"the trace does not say {expected!r}")
+    tally.check(
+        page.locator("[data-wg-sentence][data-selected]").count() == 1,
+        "exactly one sentence should be selected",
+    )
+    tally.check(
+        page.evaluate(
+            "[...document.querySelectorAll('mark.wg-quoted[data-active]')].map(e => e.textContent)"
+        )
+        == ["11 of 38 merchant accounts still fail reconciliation"] * 2,
+        "the quoted words are not marked both in the trace and in the source",
+    )
+    tally.check(
+        still["draft pane"] == page.locator(".wg-pane-draft").bounding_box()
+        and still["top bar"] == page.locator(".wg-topbar").bounding_box(),
+        "the draft pane or the top bar moved when the trace opened",
+    )
+    drawer = page.locator("[data-wg-drawer]").bounding_box()
+    board = page.locator(".wg-pane-board").bounding_box()
+    tally.check(
+        drawer is not None
+        and abs(drawer["x"] - still["board pane"]["x"]) < 1
+        and drawer["y"] >= board["y"] + board["height"] - 1,
+        f"the drawer is not under the board: {drawer} and {board}",
+    )
+    tally.check(
+        page.evaluate(
+            "[...document.querySelectorAll('.wg-drawer')].every(e => e.scrollWidth <= e.clientWidth)"
+        ),
+        "the drawer scrolls sideways",
+    )
+    rail = page.evaluate(
+        "getComputedStyle(document.querySelector('[data-wg-sentence][data-selected]')"
+        ".closest('.wg-para')).borderLeftColor"
+    )
+    lines = page.evaluate(
+        """[...document.querySelectorAll('[data-wg-traceline] path')]
+            .map(e => getComputedStyle(e).stroke)"""
+    )
+    tally.check(
+        len(lines) >= 2 and set(lines) == {rail},
+        f"the trace line should reach the point and the evidence in the thread colour {rail}: {lines}",
+    )
+    shot = shots / f"s14-trace-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    page.keyboard.press("Escape")
+    tally.settles(
+        page,
+        "!document.querySelector('[data-wg-trace]') && !document.querySelector('[data-wg-drawer]')",
+        "Escape closes the trace",
+    )
+
+    # The sources button: every source with the quoted words marked.
+    page.get_by_role("button", name="Sources").click()
+    page.wait_for_selector("[data-wg-source]", timeout=5000)
+    source = page.locator("[data-wg-source]").text_content() or ""
+    tally.check(
+        len(source) == 426, f"the source shows {len(source)} characters, not 426"
+    )
+    tally.check(
+        page.locator("[data-wg-source] mark.wg-quoted").count() == 3,
+        "the source does not mark its three quoted spans",
+    )
+    shot = shots / f"s14-sources-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    page.get_by_role("button", name="Sources").click()
+
+    # Fill the deadline, from the pill in the draft; then update again: no pill says "deadline".
+    pills = page.locator("[data-wg-pill]").all_text_contents()
+    tally.check(
+        sorted(pills) == ["cost of delay", "deadline"],
+        f"expected two pills, found {pills}",
+    )
+    page.locator("[data-wg-pill]", has_text="deadline").click()
+    tally.settles(
+        page,
+        """document.activeElement?.tagName === 'TEXTAREA'
+            && document.activeElement.closest('[data-wg-gap]')?.textContent.includes('deadline')""",
+        "a pill takes you to its gap on the board, with the field focused",
+    )
+    page.keyboard.type(DEADLINE_ANSWER)
+    page.keyboard.press("Enter")
+    tally.settles(
+        page,
+        """[...document.querySelectorAll('[data-wg-update]')]
+            .some(e => e.getAttribute('aria-label') === 'Update draft, 1 out of date')""",
+        "filling the deadline marks the closing paragraph out of date",
+    )
+    page.locator("[data-wg-update]").click()
+    tally.settles(
+        page,
+        "![...document.querySelectorAll('[data-wg-pill]')].some(e => e.textContent.includes('deadline'))"
+        " && document.querySelector('[data-wg-update]')?.textContent.trim() === 'Up to date'",
+        "after filling the deadline and updating, no pill reads 'deadline'",
+    )
+    tally.check(
+        page.locator("[data-wg-pill]").all_text_contents() == ["cost of delay"],
+        "the pill for cost of delay should be the only one left",
+    )
+    tally.check(
+        para_text(page, 5) == P_ASK_FILLED,
+        f"the closing paragraph reads {para_text(page, 5)!r}",
+    )
+    tally.check(len(sent) == 2, f"expected two update_draft calls, got {len(sent)}")
+    tally.check(boxes(page) == still, f"a box moved after the second update: {still}")
+    shot = shots / f"s14-deadline-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    taken.append(shot)
+    page.unroute("**/mcp")
+    return taken
+
+
+def sheet(page, tally: Tally, base: str, url: str, theme: str, width: int, shots: Path):
+    """Select a sentence where the panes are not side by side or the board is narrow: the trace
+    must stay in view and the page must not scroll sideways (medium and narrow, 05 5.6)."""
+    page.goto(url + post_json(f"{base}/dev/seed", {"fixture": FIXTURE})["session_id"])
+    page.wait_for_selector("[data-wg-paragraph]", state="attached", timeout=10000)
+    if width < 860:
+        page.get_by_role("button", name="Draft", exact=True).click()
+        tally.settles(
+            page,
+            "!document.querySelector('.wg-pane-board') || !document.querySelector('.wg-pane-board').offsetParent",
+            "the draft pane replaces the board at narrow width",
+        )
+    page.locator(
+        '[data-wg-sentence]:has-text("11 of 38") .wg-sentence-hit'
+    ).first.click()
+    page.wait_for_selector("[data-wg-trace]", timeout=5000)
+    page.wait_for_function(
+        "document.querySelector('[data-wg-drawer] [data-wg-trace]')?.getBoundingClientRect().height > 0"
+    )
+    box = page.locator("[data-wg-drawer]").bounding_box()
+    view = page.evaluate("({w: innerWidth, h: innerHeight})")
+    tally.check(
+        box is not None
+        and box["x"] >= 0
+        and box["x"] + box["width"] <= view["w"] + 1
+        and box["y"] >= 0
+        and box["y"] + box["height"] <= view["h"] + 1,
+        f"the trace is not inside the screen: {box} in {view}",
+    )
+    text = page.locator("[data-wg-trace]").text_content() or ""
+    tally.check(
+        "11 of 38 merchant accounts still fail reconciliation" in text
+        and "Cutover notes" in text,
+        "the trace does not name the quote and its source",
+    )
+    tally.check(
+        page.evaluate(
+            "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+        )
+        <= 0
+        and page.evaluate(
+            "[...document.querySelectorAll('.wg-drawer, .wg-pane')]"
+            ".every(e => e.scrollWidth <= e.clientWidth)"
+        ),
+        "the trace made something scroll sideways",
+    )
+    lines = page.locator("[data-wg-traceline] path").count()
+    if width >= 860:
+        # Medium: the panes are side by side, so the line is drawn to the point and the evidence.
+        tally.check(
+            lines >= 2,
+            f"expected a trace line to the board at {width}px, found {lines}",
+        )
+    else:
+        tally.check(
+            lines == 0 or not page.locator("[data-wg-traceline]").is_visible(),
+            "a trace line is drawn although the panes are never side by side",
+        )
+    shot = shots / f"s14-trace-{theme}-{width}.png"
+    page.screenshot(path=str(shot))
+    page.keyboard.press("Escape")
+    tally.settles(
+        page, "!document.querySelector('[data-wg-trace]')", "Escape closes the trace"
     )
     return [shot]
 

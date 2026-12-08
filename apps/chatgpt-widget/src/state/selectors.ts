@@ -3,14 +3,17 @@ import type {
   BoardView,
   Change,
   DocType,
+  DraftParagraph,
   DraftSentence,
+  DraftUpdate,
   GraphNode,
   GraphSummary,
   IntRange,
+  NodeKind,
   PointStatus,
   SupportCount,
 } from "@writing-assistant/contracts";
-import { DOC_TYPE_NAMES, EVIDENCE_FROM, plural } from "../copy";
+import { DOC_TYPE_NAMES, EVIDENCE_FROM, NAMES, NOTICES, REFUSED, TRACE_NOTES, plural } from "../copy";
 import type { PendingEdit } from "./reducer";
 
 export type CardAction = "copy" | "update" | "write";
@@ -34,6 +37,12 @@ const THREAD_COLOURS = 5;
 export function threadColour(thread: number | null): string {
   if (thread === null) return "transparent";
   return `var(--wg-thread-${((thread - 1) % THREAD_COLOURS) + 1})`;
+}
+
+/** The soft fill of the same thread: behind a selected sentence. A line with no thread has none. */
+export function threadTint(thread: number | null): string {
+  if (thread === null) return "var(--wg-surface-2)";
+  return `var(--wg-tint-${((thread - 1) % THREAD_COLOURS) + 1})`;
 }
 
 // Reading a BoardView. The graph is a flat list of nodes and edges; these functions answer the
@@ -222,4 +231,390 @@ export function spine(view: BoardView, pending: PendingEdit[]): Spine {
       .map(entry),
     ask: entry(ask),
   };
+}
+
+// The draft on screen (5.6, 5.7). Everything here is read from the BoardView the board already
+// holds: drawing a trace or an underline never asks the server anything.
+
+const QUOTE_CONTEXT = 80;
+const FIXED_ROLES = new Set(["greeting", "sign_off"]);
+
+/** "Greeting", "Sign-off" or "Paragraph 2 of 5"; the outline's own words while it has them. */
+export function paragraphLabel(view: BoardView, id: string): string {
+  const outlined = view.outline.paragraphs.find((p) => p.id === id);
+  if (outlined) return outlined.becomes;
+  const paragraphs = view.draft?.paragraphs ?? [];
+  const found = paragraphs.find((p) => p.id === id);
+  if (!found) return "";
+  if (found.role === "greeting") return "Greeting";
+  if (found.role === "sign_off") return "Sign-off";
+  const body = paragraphs.filter((p) => !FIXED_ROLES.has(p.role));
+  return `Paragraph ${body.indexOf(found) + 1} of ${body.length}`;
+}
+
+export type TraceQuote = {
+  sourceId: string;
+  sourceLabel: string;
+  /** "chars:73-125", as the server writes it. */
+  locator: string;
+  start: number;
+  end: number;
+  exact: string;
+  /** Up to 80 characters of the source on each side of the quote. */
+  before: string;
+  after: string;
+};
+
+export type TraceEvidence = {
+  id: string;
+  text: string;
+  basis: Basis | null;
+  /** The words of the sentence that rest on this evidence; none when the point's own sentence lists it. */
+  phrase: string | null;
+  note: string | null;
+  quote: TraceQuote | null;
+};
+
+export type TraceNode = {
+  id: string;
+  kind: NodeKind;
+  text: string;
+  becomes: string;
+  status: PointStatus | null;
+  thread: number | null;
+};
+
+export type SentenceTrace = {
+  sentenceId: string;
+  sentence: string;
+  paragraph: string;
+  node: TraceNode | null;
+  evidence: TraceEvidence[];
+  gaps: string[];
+  /** The ids of those details, for going to them on the board. */
+  gapIds: string[];
+  note: string | null;
+};
+
+function findSentence(
+  view: BoardView,
+  id: string,
+): { paragraph: DraftParagraph; sentence: DraftSentence } | null {
+  for (const paragraph of view.draft?.paragraphs ?? []) {
+    const sentence = paragraph.sentences.find((s) => s.id === id);
+    if (sentence) return { paragraph, sentence };
+  }
+  return null;
+}
+
+/** Where one sentence came from: its point, the evidence, the quote in its source. */
+export function trace(view: BoardView, sentenceId: string): SentenceTrace | null {
+  const draft = view.draft;
+  const found = findSentence(view, sentenceId);
+  if (!draft || !found) return null;
+  const { paragraph, sentence } = found;
+  const { graph } = view;
+  const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+  const base = {
+    sentenceId,
+    sentence: sentence.selector.exact,
+    paragraph: paragraphLabel(view, paragraph.id),
+  };
+  const gapNodes = sentence.placeholders.flatMap((id) => {
+    const gap = nodes.get(id);
+    return gap ? [gap] : [];
+  });
+  const gaps = gapNodes.map((gap) => gap.text);
+  const gapIds = gapNodes.map((gap) => gap.id);
+
+  if (sentence.node_id === null) {
+    return { ...base, node: null, evidence: [], gaps, gapIds, note: TRACE_NOTES.fixed };
+  }
+  const written = nodes.get(sentence.node_id);
+  const parent = written && written.kind === "evidence" ? parentId(graph, written) : null;
+  const owner = written?.kind === "evidence" ? (parent ? nodes.get(parent) : undefined) : written;
+  if (!written || !owner) {
+    return { ...base, node: null, evidence: [], gaps, gapIds, note: TRACE_NOTES.gone };
+  }
+
+  const unit = view.outline.paragraphs
+    .find((p) => p.id === paragraph.id)
+    ?.units.find((u) => u.node_id === sentence.node_id);
+  const ids = [...new Set([...sentence.links.map((l) => l.evidence_id), ...(unit?.evidence_ids ?? [])])];
+  const sources = new Map(graph.sources.map((source) => [source.id, source]));
+  const evidence = ids.flatMap((id): TraceEvidence[] => {
+    const node = nodes.get(id);
+    if (!node) return [];
+    const ref = node.quote ?? null;
+    const source = ref ? sources.get(ref.source_id) : undefined;
+    return [
+      {
+        id,
+        text: node.text,
+        basis: node.basis ?? null,
+        phrase: sentence.links.find((l) => l.evidence_id === id)?.phrase ?? null,
+        note:
+          node.basis === "stated"
+            ? EVIDENCE_FROM.stated
+            : node.basis === "unconfirmed"
+              ? EVIDENCE_FROM.suggested
+              : null,
+        quote:
+          ref && source
+            ? {
+                sourceId: source.id,
+                sourceLabel: source.label,
+                locator: `chars:${ref.char_start}-${ref.char_end}`,
+                start: ref.char_start,
+                end: ref.char_end,
+                exact: ref.exact,
+                before: source.text.slice(Math.max(0, ref.char_start - QUOTE_CONTEXT), ref.char_start),
+                after: source.text.slice(ref.char_end, ref.char_end + QUOTE_CONTEXT),
+              }
+            : null,
+      },
+    ];
+  });
+
+  const status = (view.status[owner.id] as PointStatus | undefined) ?? null;
+  const note = sentence.link_lost ? TRACE_NOTES.lost : status === "bare" ? TRACE_NOTES.bare : null;
+  return {
+    ...base,
+    node: {
+      id: owner.id,
+      kind: owner.kind,
+      text: owner.text,
+      becomes: view.roles[owner.id] ?? "",
+      status,
+      thread: threadOf(view, owner.id),
+    },
+    evidence,
+    gaps,
+    gapIds,
+    note,
+  };
+}
+
+export type DraftPart =
+  | { kind: "text"; text: string }
+  | { kind: "link"; evidenceId: string; text: string }
+  | { kind: "pill"; gapId: string; label: string; text: string };
+
+/** backed: some words rest on evidence; plain: the point's own claim; bare: nothing behind it. */
+export type SentenceState = "backed" | "plain" | "bare" | "fixed" | "lost";
+
+export type SentenceRow = {
+  id: string;
+  nodeId: string | null;
+  state: SentenceState;
+  text: string;
+  parts: DraftPart[];
+};
+
+/** A sentence, or the space between two. The pieces of a paragraph spell out its text exactly. */
+export type DraftPiece = { kind: "sentence"; sentence: SentenceRow } | { kind: "space"; text: string };
+
+type RowBase = {
+  id: string;
+  label: string;
+  /** 1 to N among the opening, thread and closing paragraphs; none for the greeting and sign-off. */
+  number: number | null;
+  thread: number | null;
+  fixed: boolean;
+  state: "fresh" | "out_of_date";
+  /** Rewritten by the last update. */
+  changed: boolean;
+  /** The writer edited this paragraph's text outside the graph. */
+  manual: boolean;
+};
+
+export type DraftRow =
+  | (RowBase & { kind: "paragraph"; pieces: DraftPiece[]; sentences: SentenceRow[] })
+  | (RowBase & { kind: "new"; text: string });
+
+const MISSING = /\[missing: ([^\]]+)\]/g;
+
+function sentenceRow(view: BoardView, sentence: DraftSentence): SentenceRow {
+  const draft = view.draft!;
+  const nodes = new Map(view.graph.nodes.map((n) => [n.id, n]));
+  const start = sentence.selector.char_start;
+  const end = sentence.selector.char_end;
+  const text = draft.text.slice(start, end);
+
+  type Range = { start: number; end: number; part: DraftPart };
+  const ranges: Range[] = [];
+  for (const link of sentence.links) {
+    if (link.char_start < start || link.char_end > end || link.char_end <= link.char_start) continue;
+    ranges.push({
+      start: link.char_start - start,
+      end: link.char_end - start,
+      part: { kind: "link", evidenceId: link.evidence_id, text: draft.text.slice(link.char_start, link.char_end) },
+    });
+  }
+  const gaps = sentence.placeholders.flatMap((id) => {
+    const node = nodes.get(id);
+    return node ? [{ id, label: node.label }] : [];
+  });
+  for (const match of text.matchAll(MISSING)) {
+    const gap = gaps.find((g) => g.label === match[1]);
+    if (!gap || match.index === undefined) continue;
+    ranges.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      part: { kind: "pill", gapId: gap.id, label: gap.label, text: match[0] },
+    });
+  }
+  ranges.sort((a, b) => a.start - b.start);
+
+  const parts: DraftPart[] = [];
+  let cursor = 0;
+  for (const range of ranges) {
+    if (range.start < cursor) continue;
+    if (range.start > cursor) parts.push({ kind: "text", text: text.slice(cursor, range.start) });
+    parts.push(range.part);
+    cursor = range.end;
+  }
+  if (cursor < text.length) parts.push({ kind: "text", text: text.slice(cursor) });
+
+  const owner = sentence.node_id === null ? undefined : trace(view, sentence.id)?.node;
+  const state: SentenceState =
+    sentence.node_id === null
+      ? "fixed"
+      : sentence.link_lost
+        ? "lost"
+        : sentence.links.length > 0
+          ? "backed"
+          : owner?.status === "bare"
+            ? "bare"
+            : "plain";
+  return { id: sentence.id, nodeId: sentence.node_id, state, text, parts };
+}
+
+/**
+ * The draft as the pane draws it, in the order of the text, with a held place for each outline
+ * paragraph that has not been written yet. `changed` is the paragraphs the last update rewrote.
+ */
+export function draftRows(view: BoardView, changed: string[]): DraftRow[] {
+  const draft = view.draft;
+  if (!draft) return [];
+  const status = view.draft_status;
+  const outline = view.outline.paragraphs;
+  const drafted = new Set(draft.paragraphs.map((p) => p.id));
+
+  // The draft's own order, with each unwritten outline paragraph set after the one before it.
+  const order: string[] = draft.paragraphs.map((p) => p.id);
+  outline.forEach((paragraph, at) => {
+    if (drafted.has(paragraph.id)) return;
+    const before = at === 0 ? undefined : outline[at - 1].id;
+    const place = before === undefined ? 0 : order.indexOf(before) + 1;
+    order.splice(place, 0, paragraph.id);
+  });
+
+  let number = 0;
+  return order.map((id): DraftRow => {
+    const written = draft.paragraphs.find((p) => p.id === id);
+    const planned = outline.find((p) => p.id === id);
+    const role = written?.role ?? planned?.role;
+    const fixed = role !== undefined && FIXED_ROLES.has(role);
+    if (!fixed) number += 1;
+    const base: RowBase = {
+      id,
+      label: paragraphLabel(view, id),
+      number: fixed ? null : number,
+      thread: written?.thread ?? planned?.thread ?? null,
+      fixed,
+      state: ["stale", "new", "removed"].includes(status.paragraphs[id] ?? "fresh") ? "out_of_date" : "fresh",
+      changed: changed.includes(id),
+      manual: status.manual.includes(id),
+    };
+    if (!written) {
+      return { ...base, kind: "new", text: planned?.units[0]?.text ?? "" };
+    }
+    const sentences = written.sentences.map((s) => sentenceRow(view, s));
+    const pieces: DraftPiece[] = [];
+    let at = written.char_start;
+    written.sentences.forEach((sentence, i) => {
+      if (sentence.selector.char_start > at) {
+        pieces.push({ kind: "space", text: draft.text.slice(at, sentence.selector.char_start) });
+      }
+      pieces.push({ kind: "sentence", sentence: sentences[i] });
+      at = sentence.selector.char_end;
+    });
+    if (at < written.char_end) pieces.push({ kind: "space", text: draft.text.slice(at, written.char_end) });
+    return { ...base, kind: "paragraph", pieces, sentences };
+  });
+}
+
+export type UpdateButton = {
+  label: string;
+  /** Paragraphs behind the draft, shown beside the label. */
+  count: number | null;
+  disabled: boolean;
+};
+
+/** The one primary button: what it says and whether it can be pressed (5.7). */
+export function updateButton(draft: GraphSummary["draft"], writing: boolean): UpdateButton {
+  if (writing) return { label: NAMES.writing, count: null, disabled: true };
+  if (draft.status === "none") return { label: NAMES.writeDraft, count: null, disabled: false };
+  if (cardAction(draft) === "update") {
+    return { label: NAMES.updateDraft, count: draft.out_of_date > 0 ? draft.out_of_date : null, disabled: false };
+  }
+  return { label: NAMES.upToDate, count: null, disabled: true };
+}
+
+/** The toast after an update: what was rewritten, what was kept, and what was set aside (5.8). */
+export function updateNotice(update: DraftUpdate, view: BoardView): string {
+  const fixed = new Set((view.draft?.paragraphs ?? []).filter((p) => FIXED_ROLES.has(p.role)).map((p) => p.id));
+  const rewritten = update.changed.filter((id) => !fixed.has(id)).length;
+  const unchanged = update.kept.filter((id) => !fixed.has(id)).length;
+  const parts = [
+    NOTICES.draftUpdated,
+    rewritten === 0
+      ? NOTICES.nothingRewritten
+      : `${plural(rewritten, "paragraph", "paragraphs")} rewritten, ${unchanged} unchanged.`,
+  ];
+  for (const refused of update.rejected) {
+    const number = /^Paragraph (\d+)/.exec(paragraphLabel(view, refused.id))?.[1];
+    const why = refused.errors.some((e) => e.code === "number_not_backed")
+      ? REFUSED.number_not_backed
+      : REFUSED.other;
+    parts.push(
+      `ChatGPT's version of ${number ? `paragraph ${number}` : "a paragraph"} ${why}, so your own wording is shown.`,
+    );
+  }
+  return parts.join(" ");
+}
+
+/** A stretch of a source: plain, or the words one piece of evidence quotes. */
+export type SourceSegment = { text: string; evidenceId: string | null; active: boolean };
+
+/**
+ * A source's whole text in order, with each quoted span set apart. `active` marks the spans of the
+ * evidence being traced. A span that overlaps one already marked is left plain rather than split.
+ */
+export function sourceSegments(view: BoardView, sourceId: string, active: string[]): SourceSegment[] {
+  const source = view.graph.sources.find((s) => s.id === sourceId);
+  if (!source) return [];
+  const spans = view.graph.nodes
+    .flatMap((n) => (n.quote && n.quote.source_id === sourceId ? [{ id: n.id, ...n.quote }] : []))
+    .filter((q) => q.char_start >= 0 && q.char_end > q.char_start && q.char_end <= source.text.length)
+    .sort((a, b) => a.char_start - b.char_start);
+  const segments: SourceSegment[] = [];
+  let cursor = 0;
+  for (const span of spans) {
+    if (span.char_start < cursor) continue;
+    if (span.char_start > cursor) {
+      segments.push({ text: source.text.slice(cursor, span.char_start), evidenceId: null, active: false });
+    }
+    segments.push({
+      text: source.text.slice(span.char_start, span.char_end),
+      evidenceId: span.id,
+      active: active.includes(span.id),
+    });
+    cursor = span.char_end;
+  }
+  if (cursor < source.text.length) {
+    segments.push({ text: source.text.slice(cursor), evidenceId: null, active: false });
+  }
+  return segments;
 }

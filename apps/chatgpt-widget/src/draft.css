@@ -1,0 +1,405 @@
+/* The draft (05 §5.6): paragraphs on their thread's rail, sentences you can select, the update
+   button, the trace and the sources drawer. Nothing here changes a size between states: every
+   line that can appear has its room reserved (5.7). */
+
+.wg-panes {
+  position: relative;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* The drawer takes the lower 40% of the board's column. It is a row of the panes' grid, so the
+   draft keeps the full height and the split between the panes does not move. */
+.wg-panes[data-drawer] {
+  grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.wg-pane-board {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.wg-pane-draft {
+  grid-column: 2;
+  grid-row: 1 / -1;
+}
+
+/* Top bar */
+
+.wg-topbar {
+  flex-wrap: wrap;
+}
+
+.wg-topbar-tools {
+  display: flex;
+  flex: none;
+  gap: var(--wg-space-2);
+  align-items: center;
+}
+
+.wg-button[aria-pressed="true"]:not(.wg-switch-button) {
+  background: var(--wg-surface-2);
+}
+
+.wg-button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.wg-button-primary[aria-disabled="true"]:hover {
+  opacity: 0.55;
+}
+
+/* One width through every label: the widest is laid out, unseen, under the one shown. */
+.wg-update {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.wg-update::after {
+  content: attr(data-widest);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre;
+}
+
+.wg-update-label {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.wg-update-count {
+  min-width: 20px;
+  margin-left: var(--wg-space-2);
+  padding: 0 6px;
+  border-radius: var(--wg-radius-pill);
+  background: var(--wg-pill-ink);
+  color: var(--wg-pill-bg);
+  font-size: var(--wg-text-xs);
+  line-height: 20px;
+  text-align: center;
+}
+
+/* The draft's header: the length, then what the draft says about itself and Copy */
+
+.wg-draft-tools {
+  display: flex;
+  gap: var(--wg-space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wg-draft-status {
+  flex: 1;
+  margin: 0;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+}
+
+/* Paragraphs */
+
+.wg-para {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
+  column-gap: var(--wg-space-2);
+  margin: 0 0 var(--wg-space-2);
+  padding-left: var(--wg-space-3);
+  border-left: var(--wg-rail) solid var(--wg-row-colour, transparent);
+}
+
+.wg-para[data-new] {
+  border-left-style: dashed;
+}
+
+.wg-para-number {
+  grid-column: 1;
+  padding-top: 1px;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-sm);
+  text-align: right;
+}
+
+.wg-para-text {
+  grid-column: 2;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.wg-para[data-state="out_of_date"] .wg-para-text {
+  color: var(--wg-ink-2);
+}
+
+.wg-para-margin {
+  grid-column: 3;
+  padding-top: 2px;
+  color: var(--wg-danger);
+}
+
+.wg-mark {
+  display: inline-flex;
+}
+
+/* The line a paragraph can say about itself has its room whether it speaks or not. */
+.wg-para-note {
+  grid-column: 2;
+  min-height: var(--wg-lh-xs);
+  margin: 0 0 var(--wg-space-2);
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+.wg-para-hand {
+  margin-left: var(--wg-space-2);
+}
+
+.wg-para[data-changed] .wg-para-text {
+  animation: wg-changed 1.6s ease-out;
+}
+
+@keyframes wg-changed {
+  from {
+    background: var(--wg-row-tint);
+  }
+
+  to {
+    background: transparent;
+  }
+}
+
+.wg-draft-body[data-writing] .wg-para {
+  opacity: 0.6;
+}
+
+/* Sentences */
+
+.wg-sentence {
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.wg-sentence:hover {
+  background: var(--wg-surface-1);
+}
+
+.wg-sentence[data-selected] {
+  background: var(--wg-row-tint);
+}
+
+.wg-sentence-hit {
+  cursor: pointer;
+}
+
+/* A phrase backed by evidence is underlined in its thread's colour: 2 px, 3 px under the
+   baseline, and 3 px thick once the sentence is selected. */
+.wg-link {
+  text-decoration: underline;
+  text-decoration-color: var(--wg-row-colour);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.wg-sentence[data-selected] .wg-link {
+  text-decoration-thickness: 3px;
+}
+
+/* Nothing backs it: dotted, in the danger colour (and a mark in the margin, so it is not colour alone). */
+.wg-sentence[data-state="bare"] .wg-sentence-hit {
+  text-decoration: underline dotted var(--wg-danger);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* Edited outside the graph: the link is lost, so the underline is dashed and plain. */
+.wg-sentence[data-state="lost"] .wg-sentence-hit {
+  text-decoration: underline dashed var(--wg-ink-3);
+  text-underline-offset: 3px;
+}
+
+.wg-pill {
+  display: inline-block;
+  padding: 0 var(--wg-space-2);
+  border: 1px dashed var(--wg-socket);
+  border-radius: var(--wg-radius-chip);
+  background: var(--wg-bg);
+  font-size: 0.92em;
+  cursor: pointer;
+}
+
+/* The trace line: only where the two panes sit side by side. */
+
+.wg-traceline {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The sources drawer and the trace */
+
+.wg-drawer {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  gap: var(--wg-space-3);
+  align-content: start;
+  min-height: 0;
+  padding: var(--wg-space-3) var(--wg-space-4);
+  overflow: auto;
+  border-top: 1px solid var(--wg-rule-strong);
+  background: var(--wg-bg);
+}
+
+.wg-drawer-head,
+.wg-trace-head,
+.wg-trace-gap {
+  display: flex;
+  gap: var(--wg-space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wg-trace {
+  display: grid;
+  gap: var(--wg-space-3);
+}
+
+.wg-trace-title {
+  margin: 0;
+  font-size: var(--wg-text-md);
+  font-weight: var(--wg-weight-title);
+}
+
+.wg-trace-hint,
+.wg-trace-note,
+.wg-trace-label,
+.wg-trace-text,
+.wg-trace-from,
+.wg-trace-quote,
+.wg-trace-point {
+  margin: 0;
+}
+
+.wg-trace-sentence {
+  margin: 0;
+  padding-left: var(--wg-space-3);
+  border-left: 3px solid var(--wg-row-colour, var(--wg-rule-strong));
+}
+
+.wg-trace-where {
+  display: block;
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+}
+
+.wg-trace-note {
+  color: var(--wg-ink-2);
+}
+
+.wg-trace-block {
+  display: grid;
+  gap: var(--wg-space-1);
+}
+
+.wg-trace-label,
+.wg-trace-from {
+  color: var(--wg-ink-2);
+  font-size: var(--wg-text-xs);
+  line-height: var(--wg-lh-xs);
+}
+
+.wg-trace-list {
+  display: grid;
+  gap: var(--wg-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wg-trace-evidence {
+  display: grid;
+  gap: var(--wg-space-1);
+}
+
+.wg-trace-quote {
+  color: var(--wg-ink-2);
+  white-space: pre-wrap;
+}
+
+.wg-quoted {
+  border-radius: 2px;
+  background: var(--wg-surface-1);
+  color: inherit;
+}
+
+.wg-quoted[data-active] {
+  background: var(--wg-surface-2);
+  text-decoration: underline;
+  text-decoration-color: var(--wg-row-colour, var(--wg-ink));
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.wg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wg-space-1);
+}
+
+.wg-tab[aria-selected="true"] {
+  background: var(--wg-surface-2);
+}
+
+.wg-source {
+  margin-top: var(--wg-space-2);
+  padding: var(--wg-space-3);
+  border: 1px solid var(--wg-rule);
+  border-radius: var(--wg-radius-chip);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wg-toast-region {
+  z-index: 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wg-para[data-changed] .wg-para-text {
+    background: var(--wg-row-tint);
+    animation: none;
+  }
+}
+
+/* Narrow: one pane at a time, and the trace is a sheet over it. No trace line: the panes are
+   never side by side. */
+@container (max-width: 859px) {
+  .wg-panes[data-drawer] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .wg-pane-board,
+  .wg-pane-draft {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .wg-drawer {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    max-height: 60vh;
+    box-shadow: var(--wg-shadow);
+  }
+
+  .wg-traceline {
+    display: none;
+  }
+}
