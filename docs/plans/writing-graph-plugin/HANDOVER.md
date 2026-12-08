@@ -14,7 +14,8 @@ plan error with its fix, and what S19 needs from the owner.
 | S3 | cc65b9e | `pt services/assistant-api/tests -q` | 92 passed (35 in `test_graph_evidence.py`, incl. the 6.1 length and hash test) |
 | S4 | 6502ad9 | `pt services/assistant-api/tests -q` | 133 passed (41 in `test_graph_ops.py`, incl. a failing set leaving the input equal to its deep copy) |
 | S5 | 84f27cf | `pt services/assistant-api/tests/test_graph_findings.py -q`, then the full suite | 21 passed; full suite 154 passed |
-| S6 | (this commit) | `pt services/assistant-api/tests/test_graph_compose.py -q`, then the full suite | 12 passed (E1-shaped outline: 12, 33, 24, 6, 8 = 83 planned words); full suite 166 passed |
+| S6 | ad69386 | `pt services/assistant-api/tests/test_graph_compose.py -q`, then the full suite | 12 passed (E1-shaped outline: 12, 33, 24, 6, 8 = 83 planned words); full suite 166 passed |
+| S7 | (this commit) | `pt services/assistant-api/tests/test_graph_compose.py -q`, then the full suite | 33 passed (each of the 11 validator error codes rejects its paragraph alone; both warnings); full suite 187 passed |
 
 ## Plan errors and fixes
 
@@ -57,3 +58,13 @@ Each fix is in the same commit as the step that found it.
    Assembly writes the greeting and sign-off "as their literals", which the outline did not
    hold. Fix: `OutlineUnit.gap_ids` (same order as `gap_labels`), `OutlineParagraph.emphasis` and
    `OutlineParagraph.literal`, added to 3.2. Found in S6.
+8. **Four gaps in the validator's contract (3.3).** (a) A writer may fold a fact into the lead
+   sentence, but `link_not_connected` allows only the unit's or the lead's `evidence_ids`, and
+   3.2 gave the lead only its backing evidence, so folding always failed. Fix: a unit's
+   `evidence_ids` and `quotes` cover every confirmed piece of evidence it owns, written or
+   backing. (b) `unit_not_written` named omitted and unconfirmed nodes, which are not in the
+   brief, so the validator cannot tell them from unknown ids. Fix: they get `unknown_unit`; the
+   code is for backing units. (c) 3.3 defined numbers with a second regular expression that
+   differs from the one behind `number_not_in_source` (it matches `4` in `B4` and keeps `%`).
+   Fix: both use `evidence.number_tokens`. (d) `ValidationReport` was named, not defined. Fix:
+   `accepted`, `rejected`, `errors`, `warnings` of `ComposeIssue`. Found in S7.

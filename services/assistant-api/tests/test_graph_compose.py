@@ -1,5 +1,20 @@
+import asyncio
+
+import pytest
 from graph_helpers import GraphBuilder
 
+from assistant_api.graph.compose import (
+    RULES,
+    ComposedLink,
+    ComposedParagraph,
+    ComposedSentence,
+    PlainComposer,
+    added_word_spans,
+    build_brief,
+    sentence_material,
+    validate_composed,
+)
+from assistant_api.graph.evidence import make_quote_ref, make_source
 from assistant_api.graph.models import IntRange, NodeStyle
 from assistant_api.graph.outline import (
     build_outline,
@@ -198,7 +213,8 @@ def test_unit_roles_and_order_inside_a_paragraph():
         (n["a_bul_ev"], "sentence"),  # the bullet point's own evidence follows it
     ]
     lead = par.units[0]
-    assert lead.evidence_ids == [n["a3"]] and lead.quotes == []
+    # the owner may link all of its own evidence (a writer may fold a fact into the lead)
+    assert lead.evidence_ids == [n["a1"], n["a2"], n["a3"]] and lead.quotes == []
     assert lead.addresses == ["Five years of pipelines."]
     assert par.units[1].evidence_ids == [n["a1"]]
     opening = outline.paragraphs[1]
@@ -340,3 +356,248 @@ def test_outline_to_content_plan_validates_and_clamps():
     assert (body.sentence_count_min, body.sentence_count_max) == (12, 16)
     assert (body.words_per_sentence_min, body.words_per_sentence_max) == (40, 60)
     assert gap  # the gap id is only used for the detail above
+
+
+# S7: brief, plain writer, validator (3.3)
+
+SOURCE_TEXT = (
+    "Kickoff notes nobody quoted. In the 4 December test run, 11 of 38 merchant accounts "
+    "still failed reconciliation. Trailing remark about lunch."
+)
+WRITTEN_ROLES = ("lead", "sentence", "bullet")
+
+
+def compose_plain(brief):
+    return asyncio.run(PlainComposer().compose(brief))
+
+
+def test_brief_lists_every_paragraph_to_write_and_no_unquoted_source_text():
+    b, a, pb, c = e1_like()
+    g = b.build()
+    source = make_source("Test log", "notes", SOURCE_TEXT, added_by="writer")
+    g.sources.append(source)
+    ev = next(n for n in g.nodes if n.text.startswith("In the 4 December"))
+    ev.quote = make_quote_ref(source, ev.text)
+    ev.basis = "quoted"
+    outline = build_outline(g)
+    body_ids = [p.id for p in outline.body()]
+    brief = build_brief(g, outline, body_ids)
+    assert [p.id for p in brief.paragraphs] == body_ids
+    assert (brief.doc_type, brief.title, brief.reader) == ("email", g.title, g.reader)
+    assert (brief.person, brief.style_brief) == (g.style.person, g.style.brief)
+    assert brief.target_words == g.style.target_words
+    assert brief.rules == RULES and len(RULES) == 8
+    assert brief.neighbours[f"p_{a}"] == (
+        f"Previous: {g.nodes[0].text} | Next: Cutting over on the original date would cost "
+        "more than waiting."
+    )
+    par_a = brief.paragraphs[1]
+    lead = par_a.units[0]
+    assert (lead.role, lead.text) == ("lead", "The billing data is not ready for a 14 January cutover.")
+    assert lead.evidence_ids == [u.node_id for u in par_a.units[1:]]
+    assert par_a.units[1].quotes == [ev.text]
+    assert par_a.sentences == g.style.sentences_per_paragraph
+    assert brief.paragraphs[2].units[0].gap_labels == ["cost of delay"]
+    assert brief.paragraphs[4].units[0].gap_labels == ["deadline"]
+    dumped = brief.model_dump_json()
+    assert ev.text in dumped
+    assert "nobody quoted" not in dumped and "lunch" not in dumped
+    only = build_brief(g, outline, [f"p_{pb}", "p_greeting"])
+    assert [p.id for p in only.paragraphs] == [f"p_{pb}"]
+    assert list(only.neighbours) == [f"p_{pb}"]
+
+
+def test_plain_writer_writes_each_unit_once_and_passes_the_validator():
+    b, a, pb, c = e1_like()
+    g = b.build()
+    outline = build_outline(g)
+    brief = build_brief(g, outline)
+    composed = compose_plain(brief)
+    assert [p.id for p in composed] == [p.id for p in outline.body()]
+    assert [" ".join(s.text for s in p.sentences) for p in composed] == E1_TEXTS
+    for par, out in zip(brief.paragraphs, composed, strict=True):
+        units = {u.node_id: u for u in par.units}
+        assert [s.node_id for s in out.sentences] == [
+            u.node_id for u in par.units if u.role in WRITTEN_ROLES
+        ]
+        for s in out.sentences:
+            if units[s.node_id].kind == "evidence":
+                assert s.links == [ComposedLink(evidence_id=s.node_id, phrase=s.text[:-1])]
+            else:
+                assert s.links == []
+            assert added_word_spans(s.text, sentence_material(par, s)) == []
+    report = validate_composed(brief, composed)
+    assert report.errors == [] and report.rejected == []
+    assert report.accepted == [p.id for p in composed]
+
+
+def small():
+    b = GraphBuilder(ask="Please approve the new March date.")
+    p = b.point("The data is not ready.")
+    e = b.evidence("11 of 38 accounts failed.", p)
+    bk = b.evidence("The fix ships on 9 January.", p, doc_role="backing")
+    b.gap(p, "cost of delay", "What would it cost?")
+    q = b.point("The vendor is late.")
+    f = b.evidence("They missed 2 deadlines.", q)
+    g = b.build()
+    brief = build_brief(g, build_outline(g))
+    composed = compose_plain(brief)
+    n = dict(p=p, e=e, bk=bk, q=q, f=f, pid=f"p_{p}", qid=f"p_{q}")
+    return brief, composed, n
+
+
+def sentence(text, node_id, *links):
+    return ComposedSentence(
+        node_id=node_id, text=text, links=[ComposedLink(evidence_id=e, phrase=ph) for e, ph in links]
+    )
+
+
+def _unknown_paragraph(P, n):
+    P[n["pid"]].id = "p_pt_000000000000"
+    return "p_pt_000000000000"
+
+
+def _unknown_unit(P, n):
+    P[n["pid"]].sentences.append(sentence("Something else.", "pt_000000000000"))
+
+
+def _unit_missing(P, n):
+    del P[n["pid"]].sentences[1]
+
+
+def _unit_order(P, n):
+    P[n["pid"]].sentences.reverse()
+
+
+def _link_not_connected(P, n):
+    P[n["pid"]].sentences[0].links = [ComposedLink(evidence_id=n["f"], phrase="The data")]
+
+
+def _phrase_not_found(P, n):
+    P[n["pid"]].sentences[1].links[0].phrase = "12 of 38"
+
+
+def _number_not_backed(P, n):
+    P[n["pid"]].sentences[1] = sentence(
+        "11 of 39 accounts failed.", n["e"], (n["e"], "11 of 39 accounts failed")
+    )
+
+
+def _placeholder_missing(P, n):
+    P[n["pid"]].sentences[0].text = "The data is not ready."
+
+
+def _placeholder_twice(P, n):
+    P[n["pid"]].sentences.insert(1, sentence("Still [missing: cost of delay].", n["p"]))
+
+
+def _placeholder_unexpected(P, n):
+    P[n["pid"]].sentences[1].text = "11 of 38 accounts failed [missing: owner]."
+
+
+def _unit_not_written(P, n):
+    P[n["pid"]].sentences.append(sentence("The fix ships on 9 January.", n["bk"]))
+
+
+def _line_break(P, n):
+    P[n["pid"]].sentences[0].text = "The data is not\nready [missing: cost of delay]."
+
+
+def _too_long(P, n):
+    P[n["pid"]].sentences[0].text = (
+        "The data is not ready [missing: cost of delay] " + " ".join(["really"] * 52) + "."
+    )
+
+
+def _empty(P, n):
+    P[n["pid"]].sentences.insert(1, sentence("  ", n["p"]))
+
+
+@pytest.mark.parametrize(
+    ("mutate", "code"),
+    [
+        (_unknown_paragraph, "unknown_paragraph"),
+        (_unknown_unit, "unknown_unit"),
+        (_unit_missing, "unit_missing"),
+        (_unit_order, "unit_order"),
+        (_link_not_connected, "link_not_connected"),
+        (_phrase_not_found, "phrase_not_found"),
+        (_number_not_backed, "number_not_backed"),
+        (_placeholder_missing, "placeholder_missing"),
+        (_placeholder_twice, "placeholder_missing"),
+        (_placeholder_unexpected, "placeholder_unexpected"),
+        (_unit_not_written, "unit_not_written"),
+        (_line_break, "sentence_malformed"),
+        (_too_long, "sentence_malformed"),
+        (_empty, "sentence_malformed"),
+    ],
+    ids=lambda v: getattr(v, "__name__", v).strip("_") if callable(v) else v,
+)
+def test_the_validator_rejects_the_paragraph_and_accepts_the_others(mutate, code):
+    brief, composed, n = small()
+    P = {p.id: p for p in composed}
+    rejected_id = mutate(P, n) or n["pid"]
+    report = validate_composed(brief, composed)
+    assert sorted({(i.code, i.paragraph_id) for i in report.errors}) == [(code, rejected_id)]
+    assert report.rejected == [rejected_id]
+    assert report.accepted == [p.id for p in composed if p.id != rejected_id]
+    assert all(i.message for i in report.errors)
+
+
+def test_a_fact_folded_into_the_lead_counts_as_written():
+    brief, composed, n = small()
+    par = next(p for p in composed if p.id == n["pid"])
+    par.sentences = [
+        sentence(
+            "The data is not ready [missing: cost of delay], with 11 of 38 accounts failing.",
+            n["p"],
+            (n["e"], "11 of 38 accounts failing"),
+        )
+    ]
+    report = validate_composed(brief, composed)
+    assert report.errors == [] and n["pid"] in report.accepted
+
+
+def test_numbers_may_come_from_the_requirement_a_point_answers():
+    b = GraphBuilder("cover_letter")
+    r = b.requirement("Five years of experience, 3 of them in Python.")
+    p = b.point("I have the Python years you ask for.", addresses=[r])
+    b.evidence("I wrote Python every working day.", p)
+    g = b.build()
+    brief = build_brief(g, build_outline(g))
+    composed = compose_plain(brief)
+    par = next(x for x in composed if x.id == f"p_{p}")
+    par.sentences[0].text = "I have the 3 Python years you ask for."
+    assert validate_composed(brief, composed).errors == []
+    par.sentences[0].text = "I have the 4 Python years you ask for."
+    assert [i.code for i in validate_composed(brief, composed).errors] == ["number_not_backed"]
+
+
+def test_counts_outside_the_ranges_are_warnings_only():
+    b = GraphBuilder(ask="Please approve the new March date.")
+    p = b.point(
+        "The data is not ready for the cutover.", style=NodeStyle(sentences=IntRange(min=3, max=4))
+    )
+    e = b.evidence("Eleven fail.", p)
+    g = b.build()
+    brief = build_brief(g, build_outline(g))
+    report = validate_composed(brief, compose_plain(brief))
+    assert report.errors == [] and f"p_{p}" in report.accepted
+    assert sorted((i.code, i.paragraph_id, i.node_id) for i in report.warnings) == [
+        ("sentence_count_out_of_range", f"p_{p}", None),
+        ("sentence_out_of_range", f"p_{p}", e),
+    ]
+
+
+def test_added_word_spans_marks_content_words_and_names_not_in_the_material():
+    text = "The billing data is clearly not ready for Atlas."
+    spans = added_word_spans(text, ["The billing data is not ready."])
+    assert [text[a:b] for a, b in spans] == ["clearly", "Atlas"]
+    assert added_word_spans("Billing reconciles daily.", ["billing reconciled daily"]) == []
+    assert added_word_spans("Ask Jo.", ["Ask."]) == [(4, 6)]
+    assert added_word_spans("Cost more [missing: cost of delay].", ["Cost more"]) == []
+
+
+def test_composed_paragraph_round_trips():
+    par = ComposedParagraph(id="p_x", sentences=[sentence("A.", "pt_x")])
+    assert ComposedParagraph.model_validate(par.model_dump()) == par

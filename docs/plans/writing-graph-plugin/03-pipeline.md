@@ -89,8 +89,9 @@ class OutlineUnit(BaseModel):
     kind: NodeKind
     role: Literal["lead", "sentence", "bullet", "backing", "placeholder"]
     text: str                       # the node's text
-    quotes: list[str]               # exact quotes of this node (evidence) or of its backing evidence
-    evidence_ids: list[str]         # confirmed evidence that may be linked from this unit's sentences
+    quotes: list[str]               # exact quotes of this node (evidence) or of the evidence it owns
+    evidence_ids: list[str]         # evidence that may be linked from this unit's sentences: itself
+                                    # (evidence), or every confirmed piece it owns, written or backing
     addresses: list[str]            # requirement texts this unit answers
     gap_labels: list[str]           # placeholders that must appear in this unit's sentence
     gap_ids: list[str]              # the gap node ids, same order (DraftSentence.placeholders)
@@ -247,7 +248,9 @@ board never shows an empty draft pane.
 
 ### One validator for all three
 
-`validate_composed(brief, composed) -> ValidationReport`. A paragraph with any error is rejected
+`validate_composed(brief, composed) -> ValidationReport`, where `ValidationReport` holds
+`accepted` and `rejected` (paragraph ids, in the order given), `errors` and `warnings`, each a
+`ComposeIssue(code, paragraph_id, node_id, message)`. A paragraph with any error is rejected
 as a whole; other paragraphs in the same call are accepted.
 
 | Rule | Error code |
@@ -261,10 +264,11 @@ as a whole; other paragraphs in the same call are accepted.
 | Every number in a sentence occurs in the text of its unit, or in the text or quote of evidence linked from that sentence, or in a requirement the unit addresses | `number_not_backed` |
 | Each placeholder of the unit appears exactly once, unchanged | `placeholder_missing` |
 | No other `[missing: ...]` token appears | `placeholder_unexpected` |
-| No sentence for a `backing`, omitted or unconfirmed node | `unit_not_written` |
+| No sentence for a `backing` unit (omitted and unconfirmed nodes are not in the brief, so a sentence for one is `unknown_unit`) | `unit_not_written` |
 | A sentence is not empty, has no line break, and has at most 60 words | `sentence_malformed` |
 
-Numbers are tokens matching `\d+(?:[.,]\d+)*%?`, compared as text. Number words ("seven") are not
+Numbers are whole tokens as `evidence.number_tokens` finds them for `number_not_in_source` (2.9),
+compared as text: "14 January" gives `14`, never `4`. Number words ("seven") are not
 caught. That limit is stated in the UI help and in the README.
 
 Warnings, which never reject: sentence count outside the paragraph's range

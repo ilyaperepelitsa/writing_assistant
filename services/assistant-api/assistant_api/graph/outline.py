@@ -218,6 +218,8 @@ class _Builder:
                 self.attach(unit, child_id)
             elif child.kind in ("point", "evidence"):
                 self.collect(child_id, child_role, draft)  # type: ignore[arg-type]
+                if child.kind == "evidence":  # a writer may fold this fact into the owner (3.3)
+                    self.attach(unit, child_id)
         for evidence_id in self.backed_by.get(node_id, []):
             if self.written_at_all(evidence_id):
                 draft.units.append(self.unit(evidence_id, "backing"))
