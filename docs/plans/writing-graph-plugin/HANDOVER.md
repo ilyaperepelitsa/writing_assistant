@@ -12,7 +12,8 @@ plan error with its fix, and what S19 needs from the owner.
 | S1 | a4733b7 | `pt tests/test_primitives.py`, `export_contracts.py --check` | 16 passed; contracts exit 0 |
 | S2 | eb9fe92 | `pt services/assistant-api/tests -q`, `export_contracts.py --check` | 57 passed (41 in `test_graph_rules.py`); contracts exit 0 |
 | S3 | cc65b9e | `pt services/assistant-api/tests -q` | 92 passed (35 in `test_graph_evidence.py`, incl. the 6.1 length and hash test) |
-| S4 | (this commit) | `pt services/assistant-api/tests -q` | 133 passed (41 in `test_graph_ops.py`, incl. a failing set leaving the input equal to its deep copy) |
+| S4 | 6502ad9 | `pt services/assistant-api/tests -q` | 133 passed (41 in `test_graph_ops.py`, incl. a failing set leaving the input equal to its deep copy) |
+| S5 | (this commit) | `pt services/assistant-api/tests/test_graph_findings.py -q`, then the full suite | 21 passed; full suite 154 passed |
 
 ## Plan errors and fixes
 
@@ -40,3 +41,11 @@ Each fix is in the same commit as the step that found it.
    failing index is exact. It defines `Issue` (`code`, `message`, `node_id`, `change`), which the
    plan named but never defined. And it names three codes the operations need but 2.4 lacked:
    `invalid_change`, `unknown_edge` and `not_a_sibling`. Found in S4.
+6. **Support hints had no counting rule (2.9 against 5.x).** 2.9 gave the messages for
+   `support_below_target` and `support_above_target` but did not say what `{n}` counts, whether
+   child points or open items count, or how a point with only a gap compares with the minimum.
+   Under a literal reading, a point holding only a gap would get "0 of 1 to 3 pieces of support"
+   as well as its `open_gap`. Fix: 2.9 now uses the support ring's numbers from 5.x. `have` counts
+   confirmed evidence and backed child points; `open` counts gaps, suggestions and open child
+   points. The hint fires when `have + open < min`, which is when the ring draws an empty slot.
+   Found in S5.

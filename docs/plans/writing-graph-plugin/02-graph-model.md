@@ -409,6 +409,14 @@ class Finding(BaseModel):
 A point reported as `no_support` is not also reported as `support_below_target`. In
 `number_not_in_source`, numbers are compared as whole tokens, so "4" is not found inside "14".
 
+The support counts behind both support hints are the support ring's numbers (5.x). `have` counts
+the point's direct confirmed evidence plus its child points that have confirmed evidence below
+them. `open` counts its gaps, its unconfirmed suggestions and its child points that are only
+open. Parked (`omit`) children count for nothing. The target is the point's own `style.support`,
+else the document's `support_per_point`. `support_below_target` fires when
+`have + open < min`, that is, when the ring would draw an empty slot: an open item is already its
+own finding. It reports `{n}` = `have`. `support_above_target` fires when `have > max`.
+
 Two design choices to notice:
 
 - An unsupported point is still written into the draft, and flagged. The writer sees the claim in
