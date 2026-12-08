@@ -1,4 +1,4 @@
-import { Plus, Quote } from "lucide-react";
+import { MessageSquare, Plus, Quote } from "lucide-react";
 import { useState } from "react";
 import { NAMES } from "../copy";
 import { supportKey } from "../state/actions";
@@ -78,6 +78,18 @@ export function AddSupport({ pointId, bare }: { pointId: string; bare: boolean }
         >
           <Quote size={16} aria-hidden="true" />
           {NAMES.quoteFromSource}
+        </button>
+      )}
+      {bare && !open && !kept && (
+        <button
+          type="button"
+          className="wg-button wg-socket-button"
+          data-wg-ask-support={pointId}
+          disabled={ui.busy !== null}
+          onClick={() => void actions.askToFindSupport(pointId)}
+        >
+          <MessageSquare size={16} aria-hidden="true" />
+          {NAMES.askToFindSupport}
         </button>
       )}
       {busy && <p className="wg-saving">{NAMES.saving}</p>}

@@ -33,6 +33,7 @@ plan error with its fix, and what S19 needs from the owner.
 | S17A | 0675fca (pushed) | `npx vitest run` in `apps/chatgpt-widget`; `npx tsc --noEmit`; `npm run verify:plugin` (exit 0, counts below); `python3 scripts/check-widget.py --only modes` (140 checks, 8 screenshots) | red first: `mapLayout.test.ts` (a point's link to the main point had no thread; the source-to-quote gap), `mapSelectors.test.ts`, `reducer.test.ts` and `actions.test.ts` for the mode, `pickNode` and the connect/disconnect normalisation, `dev.test.ts` for `mode=`; the browser checks were run and failed before each fix below. Counts of the verify run: widget `tsc` clean; vitest 17 files, 320 tests; contrast 32 pairs OK; graph and server subset 275 passed; `check-widget` OK, 1362 checks, 90 screenshots (1222 and 82 before S17A). `board.html` **766,083 bytes before, 1,063,297 after** (1038.4 KiB); budget reset to 1,222,000 (15% above) |
 | S17B | 4606991 (pushed) | `npx tsc --noEmit` and `npx vitest run` in `apps/chatgpt-widget`; `python3 scripts/check-widget.py --only history`; `npm run verify:plugin` (exit 0, counts below); full pytest, `ruff check`, `export_contracts.py --check` | red first: `history.test.ts` and `sourceUse.test.ts` failed with "no tests" on the missing modules, then 3 of the 21 `history.test.ts` tests failed on `groupChanges` (plan error 26); the browser checks of the History panel were run against each fix below. Counts of the final verify run: widget `tsc` clean; vitest 19 files, 367 tests; contrast 32 pairs OK; graph and server subset 275 passed with the board required; `check-widget` OK, **1810 checks, 121 screenshots** (1362 and 90 after S17A); full server suite 293 passed, 0 skipped (no file under `services/` changed in S17B); ruff clean; contracts exit 0. `board.html` **1,083,629 bytes before the last two CSS fixes, 1,083,724 after** (1058.3 KiB; 766,083 after S17, 1,063,297 after S17A); budget set to 1,246,000 (15% above the S17B size, up from 1,222,000) |
 | Gate 3 | 4606991 (pushed) | `npm run verify:plugin` (exit 0, 1810 checks, 121 screenshots, `board.html` 1,083,724 bytes) | The 24 screenshots of 5.13 and 8.7 were opened and looked at on the final build. Board, 16: email and cover letter, light and dark, at inline 640 (`s12-inline-*-640`, `s12-inline-letter-*-640`), 1280, 1000 and 390 (`s13-board-*`, `s16-letter-*`). Map, 3: email light and dark at 1280, letter light at 1280 (`s17a-map-*`). Document, 3: email light and dark at 1280, light at 390 (`s17a-document-*`). History, 2: compare after E2, email light and dark at 1280 (`s17b-history-compare-*`). Also looked at, beyond the 24: Map at 390 and the connected Map (`s17a-map-email-light-390`, `s17a-map-connected-light-1280`), History compare at 390, the Sources drawer light and dark, and the earlier S12 to S17A sets. Found by looking and fixed, see plan errors 30 to 32: the cover letter's top bar at 1280, the draft header's copy pair, the History sheet at 390. Found by counting: 10 of the 16 Board cells existed (plan error 33). Seen, not fixed: see the S17B notes |
+| S18 | S18COMMIT (pushed) | `pt services/assistant-api/tests/test_plugin_package.py -q` and `test_tunnel_script.py`; widget `npx tsc --noEmit` and `npx vitest run`; `python3 scripts/check-widget.py`; `npm run verify:plugin` (exit 0); the full suite with `WRITING_GRAPH_REQUIRE_BOARD=1`; `scripts/tunnel.sh up`, `/health` from outside, `down`; Inspector CLI (rung 3); the MCP Apps reference host (rung 4); `bash scripts/verify.sh` | Python 317 passed, 0 skipped (15 package tests, 9 tunnel tests); vitest 21 files, 396 tests, `tsc` clean; check-widget 1815 checks, 121 screenshots; contrast 32 pairs OK; `board.html` 1,086,221 bytes of the 1,246,000 budget; `ruff check` clean; `export_contracts.py --check` exit 0. `verify:plugin` now also runs the package and tunnel tests (299 in its pytest step, 275 before; plan error 43). Tunnel: up, `https://<host>/health` answered, down, both units inactive and the public URL then answers 530. Rungs 3 and 4 are in the S18 notes. VERIFYRESULT |
 
 ## S17 notes
 
@@ -190,6 +191,157 @@ What S17B settled that the plan left open, and what the check run found.
   the panel's edge, not wrapped.
 - The earlier S17 and S17A notes still stand for the toast over a drawer, the quote bar at 390 px, the Sign-off field,
   the cut-off passage list and `sentenceRow`.
+
+## S18 notes
+
+What S18 settled that the plan left open, what was run, and what was not.
+
+### Start, check and stop the tunnel and the server (8.6)
+
+All of it is `scripts/tunnel.sh`, run from the repository root. The board must be built first:
+`npm run build:widget` writes the git-ignored `services/assistant-api/writing_graph_mcp/static/board.html`, and `up`
+refuses to start without it.
+
+| Command | Does |
+|---|---|
+| `bash scripts/tunnel.sh up` | Starts the user unit `writing-assistant-tunnel` (`cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8811`), waits up to 30 s for the `https://….trycloudflare.com` line in that unit's journal, starts `writing-assistant-mcp` (`python3 -m writing_graph_mcp.cli --port 8811`, run in `services/assistant-api`) with `WRITING_GRAPH_PUBLIC_HOST` set to that host and `WRITING_ASSISTANT_DATA_DIR` set to the demo directory, waits up to 30 s for `https://<host>/health`, then prints `https://<host>/mcp`. Run again while both units are up it says so and prints the URL. |
+| `bash scripts/tunnel.sh host` | Prints the current URL. Exits 1 and says so when the server was started with a different host, which means the tunnel restarted by itself. The fix is `down`, `up`, and the new URL in ChatGPT. |
+| `bash scripts/tunnel.sh down` | Stops both units and clears a failed state. |
+| `bash scripts/tunnel.sh --dry-run up` | Prints the two `systemd-run --user` lines and starts nothing. |
+
+Check by hand: `systemctl --user is-active writing-assistant-tunnel writing-assistant-mcp`; `curl -fsS https://<host>/health`
+answers `{"ok":true,"version":"0.1.0"}`; `journalctl --user -u writing-assistant-mcp` for the server's log.
+
+- Both units are `systemd-run --user` transient units with `Restart=on-failure`, `RestartSec=3`, `MemoryMax=1G`,
+  `MemorySwapMax=1G` and `-E PATH=$PATH` (the user manager's own PATH is old). The server is not started in dev mode.
+- The host name is new on every start. After each `up`, put the new URL into ChatGPT (whether ChatGPT lets an existing
+  entry's URL be changed, or needs a new entry, is for S19 to record in 4.13).
+- A quick tunnel is reachable by anyone who has the URL, and the server has no sign-in (4.11). Only synthetic material
+  goes through it. Run `down` after every session. It is stopped now.
+- Overrides: `WRITING_ASSISTANT_PORT` (default 8811), `CLOUDFLARED` (default `~/.local/bin/cloudflared`),
+  `WRITING_ASSISTANT_DEMO_DIR` (default `~/.local/share/writing-assistant-demo`; the server keeps its sessions there).
+- If quick tunnels are blocked on the venue's network, the fallback in 8.6 is `ngrok` with a free account, which is the
+  owner's step because it needs a sign-up.
+- `cloudflared` 2026.12.0 (built 2026-12-03 14:52 UTC) is at `~/.local/bin/cloudflared`, installed at user level from the
+  release's `cloudflared-linux-amd64`; its SHA-256 (`55a73f40…ba3ef`) matched the checksum the release lists. Recorded in
+  1.5 (`01-reuse-map.md`).
+
+### Gates and counts
+
+| Gate | Commit | Command | Counts |
+|---|---|---|---|
+| 1 | a549654 | `bash scripts/verify.sh` | exit 0; vitest 3, pytest 254, 0 skipped; both Next builds; packaged runtime smoke |
+| 2 | 9deb14a | `npm run verify:plugin`, then the first minute of 6.7 on the dev page | exit 0; 154 vitest tests, 253 server and graph tests, 302 checks, 26 screenshots |
+| 3 | 4606991 | `npm run verify:plugin` | exit 0; 1810 checks, 121 screenshots; the 24 pictures of 5.13 and 8.7 looked at; `board.html` 1,083,724 bytes |
+| S18 | S18COMMIT | `npm run verify:plugin`, then `bash scripts/verify.sh` | see the S18 row; `board.html` 1,086,221 bytes of 1,246,000 |
+
+`board.html` has grown with the steps: 718,754 bytes at S14, 1,083,724 at S17B, 1,086,221 now. The budget is
+`BUDGET_BYTES = 1_246_000` in `apps/chatgpt-widget/build.mjs`.
+
+### The plugin package (`plugin/writing-assistant/`)
+
+`plugin.json`, `mcp.json`, `skills/writing-assistant/SKILL.md`, `skills/writing-assistant/agents/openai.yaml`, four
+assets and a README. `test_plugin_package.py` (15 tests) validates both JSON files against the published schemas
+(with one decision, plan error 34), the 4.8 limits, that the skill names every model-visible tool and no app-only one,
+and that the skill, `openai.yaml` and the server's own instructions use only words the server defines.
+
+Left for the owner, because they are decisions and not build steps: `developerName`, `category` (the allowed list is
+not stated anywhere I could read), `websiteURL`, `supportURL`, `privacyPolicyURL`, `termsOfServiceURL`, `license`,
+`review.demo_recording_url`, and the real URL in `mcp.json` and `openai.yaml`. The package carries no `apps` or `hooks`
+key. The logo and icon files in `assets/` were made once; no script that regenerates them is committed.
+
+### The bridge (4.6, 5)
+
+`Bridge` gained `tellModel`, `say` and `onTeardown`. `tellModel` and `say` resolve `"sent"` or `"unsupported"` and never
+throw (plan error 38). On MCP Apps, `tellModel` is `updateModelContext` and `say` is `sendMessage`, each only when the
+host declares that capability; the dev bridge answers `"unsupported"`. `window.openai.setWidgetState` is layered under
+the key `writingAssistantView`. `chooseBridge` picks `dev` when the URL has `?session=`. The "Ask ChatGPT to find
+support" action (plan error 39) sends the request when the host can, and otherwise copies it and says so in a toast.
+After an edit on the board the model is told "The writer edited the graph on the board. It is now version N. Read it
+again before changing it." The board has no control to leave full screen; the host provides one.
+
+### Rung 3: the Inspector, through the public tunnel
+
+`@modelcontextprotocol/inspector` 0.15.0, CLI mode, `--transport http`, against `https://<tunnel host>/mcp`:
+`tools/list` returned 13 tools (11 visible to the model, `board_load` and `board_edit` visible to the app only), and
+`resources/read ui://writing-graph/v1/board.html` returned `text/html;profile=mcp-app`, 1,086,221 bytes (the size of
+`board.html` on disk), with `_meta.ui.domain` equal to the tunnel's origin, empty `csp` lists, `clipboardWrite`
+permission and `prefersBorder`. That version is deprecated (plan error 42).
+
+### Rung 4: the MCP Apps reference host
+
+`examples/basic-host` of `modelcontextprotocol/ext-apps` v2.0.4 (commit 7af9a75), run as a standalone copy as scratch
+user units on ports 8080 and 8081, connected to the same local server the tunnel fronts through a scratch CORS proxy
+(plan error 41). The scripts, units and pictures of this run are in the session's scratch folder, not in the
+repository. Observed, with no console error and no page error:
+
+- The board opens inline in the host (`data-display` inline) and in full screen. In full screen the Board, Map and
+  Document tabs each select and draw their own view (light), and the Board was also run in dark. The pictures were
+  looked at.
+- A board edit made in the host ("Add support" on a bare point, saved with Enter) was followed by the model-context
+  update described next.
+- The host declares `updateModelContext` (text) and does not declare `message`. The edit sentence of the previous
+  section ("The writer edited the graph on the board. …") arrived in the host's Model Context panel. "Ask ChatGPT to find support" therefore took its fallback: the
+  request was copied and the toast said so.
+- The host hides its Model Context and Messages panels in full screen (`display:none`); the 100-character preview of
+  the text is still in the DOM, which is where the run read it.
+- A tab pill caught mid-transition in two screenshots is a timing artefact of the screenshot, not a defect; the
+  settled picture is right.
+
+What this does not show: how ChatGPT negotiates display mode, which style variables it sends, whether it honours
+app-only visibility, or which confirmation prompts it shows. That is S19.
+
+### What went wrong while building S18
+
+- `scripts/tunnel.sh` was written before its tests, against the TDD rule. The tests were then mutation-checked:
+  changing `Restart=on-failure` to `Restart=no`, and `MemorySwapMax=1G` to `0`, each made a test fail, and the script
+  was restored.
+- The `ask-support` check in `check-widget.py` first matched the gap, spine and requirement questions as well as the
+  bare points. It now counts only `[data-wg-add-support]` blocks that say "Nothing backs this yet.".
+- A first draft of the tunnel's wait loop was replaced by `have_url` and `wait_for`, which the tests can stub.
+- Playwright's own actions on the reference host's form and its covered theme toggle crash headless Chromium ("Target
+  crashed"). The run drives that form with `page.evaluate` and drives the board with ordinary Playwright locators.
+- Type errors in `host.test.ts` and `mcpApps.ts`, and a duplicated button in `GapSocket.tsx`, were fixed before the
+  commit.
+
+## What S19 needs from the owner
+
+S19 is the first step that needs the owner: a ChatGPT account with developer mode, and a person in front of it. Before
+it, the board is built and `bash scripts/tunnel.sh up` has printed a URL whose `/health` answers. Keep the server's log
+(4.12) and a screen recording running. The script is 6.5, layer 4; each "write down" is a row for 4.13.
+
+1. Build the board, then `scripts/tunnel.sh up` (8.6).
+2. In ChatGPT: Plugins, plus, "Add custom MCP server", the `/mcp` URL, no authentication, "Create as a plugin". Select
+   it with `@`.
+3. Paste the cutover notes (6.1) and say "Help me write an email to Dana, our VP of Operations, asking her to approve
+   moving the Atlas cutover to 28 January." Write down: which tools were called; whether a confirmation prompt appeared
+   and for which tool; whether the card rendered; what the model said about point 3 and the missing details.
+4. "Open editor". Write down: whether full screen is offered; the theme and the style variables received; whether
+   `board_load` reached the server (so app-only tools work).
+5. Do E2 on the board. Write down whether the model's next turn knows the graph changed.
+6. Say "The deadline is Friday 18 December." Expected: a `chat` source, then `fill_gap` with a quote. Write down
+   whether the open board refreshed by itself or needed "Refresh".
+7. Say "Write it properly, a bit warmer." Expected: `get_writing_graph` with the brief, then `submit_draft`. Write down
+   whether any paragraph was rejected and why.
+8. Say "Where does the 11 of 38 figure come from?" Expected: `trace_sentence`, and an answer that names the notes.
+9. Repeat 3 to 5 with the job posting and resume. Watch for the model inventing an answer to R3.
+10. Try the three negative prompts of 6.6. None should call a tool.
+11. On the email, switch between Board, Map and Document, inline and full screen. For each mode write down what fits,
+    what the host clips, and how editing feels; these notes decide D-2. Then say "Show me the map." Expected:
+    `open_writing_graph` with `mode="map"`.
+12. Say "What changed since the first version?" Expected: `get_writing_graph_history` with `compare_from=1`, and an
+    answer that names the paragraphs that changed.
+13. Say "Go back to the first version." Expected: `restore_writing_graph`. Write down whether a confirmation prompt
+    appeared. Reopen the board: the draft is E1's. Then say "Undo that." Expected: a second restore, to the version
+    before.
+14. Click "Copy with sources" and paste it into a new message. Then ask "Give me the email with its sources." Expected:
+    `get_writing_graph` with `include=["draft_with_sources"]`, and the text in the format of 8.5.
+
+Also from S19 (07, S19): run both document types; write down for each mode how it looks inline and in full screen;
+the owner chooses the leading mode (D-2); write back 4.13 as a table of what was observed with the date, 4.6's last
+paragraph (what a full-screen board does during a model turn), the skill and tool descriptions where the model misused
+a tool, and, for each review prompt of 6.6, the tools that actually ran. Any fix gets a test where one is possible, and
+`npm run verify:plugin` is run again. Then stop the tunnel: `bash scripts/tunnel.sh down`.
 
 ## Plan errors and fixes
 
@@ -390,3 +542,49 @@ Each fix is in the same commit as the step that found it.
     A passing check was not the whole matrix, and Gate 3 asks for all twenty-four pictures. Fix: `BOARD_RUNS` gains
     dark 1000 and dark 390, and `LETTER_INLINE_RUNS` adds the letter at 640, light and dark. Found in S17B by
     counting the screenshots against 5.13 before the gate.
+34. **`mcp.json` in the plan is not valid against the published schema (4.8).** The plan's `mcp.json` puts
+    `extensions["com.openai"].auth.type = "none"` on the server entry, as OpenAI's documentation does. The published
+    `mcp.schema.json` allows only `type`, `url` and `headers` there. Both cannot be followed. Fix: the file follows the
+    documentation, and `test_plugin_package.py` asserts that the server entry has exactly `type`, `url` and
+    `extensions` (with the documented value), no `headers`, and one server. Which of the two the submission page
+    accepts is not known; S19 or S21 will find out.
+35. **`review.test_cases` is not a placeholder string (4.8, 6.6).** The plan's draft has
+    `"test_cases": "<five positive and three negative; drafted in 6.6>"`. The documented shape is
+    `{"positive": [...], "negative": [...]}`, where a positive case has `description`, `prompt`, `tools_triggered` and
+    `expected_behavior` and a negative one `description` and `prompt`. Fix: the five and three cases of 6.6 are split
+    into those two lists, and the test checks the five and three, the exact field names of each, and that every tool a case names exists and
+    is visible to the model.
+36. **`apps` and `author` (4.8).** The plan left both to be read from the manifest reference at build time. Read: the
+    manifest's `extensions["com.openai"]` has `interface`, `review` and `publication` and no `apps` or `hooks`, and a
+    package that carries `apps` or `hooks` cannot be submitted; `author` is an object `{name, email, url}` and may be
+    left out. Fix: neither is in the package, and a test fails if `apps`, `hooks`, `skills` or `mcpServers` appears under
+    `extensions["com.openai"]`, or `apps` or `hooks` at the top level. The top-level keys are
+    limited to `$schema`, `name`, `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`
+    and `extensions`.
+37. **The `category` value (4.8).** The plan says "from the allowed list". No page I could read states the list. Fix:
+    `category` is left out of `plugin.json` and listed as the owner's field in the package README and above.
+38. **`tellModel` and `say` return `Promise<void>` (4.6, 5).** The board has to tell the writer when the host could not
+    send something, and `void` cannot say that. Fix: both resolve a `HostReply`, `"sent"` or `"unsupported"`, and never
+    throw; `host.test.ts` covers the unsupported case on both bridges.
+39. **"Ask ChatGPT to find support" was in 4.6 and in no step of S13 to S17B (4.6, 7).** Nothing built it, and it is
+    the one board action that needs `say`. Fix: it landed in S18 with the bridge (`askToFindSupport`, a button under a
+    bare point, a fallback that copies the request when the host cannot send it), with unit tests and a check in
+    `check-widget.py`.
+40. **`agents/openai.yaml` names no tool (6.5 layer 1, 4.7).** The plan has the test check the tools named in the skill,
+    in `agents/openai.yaml` and in `instructions.py`, and the first draft of the check also refused a file that named
+    none, so it would not be vacuous. The one sentence of `openai.yaml` is prose for a person and names no tool, so
+    that rule failed a correct file. Fix: the skill and the instructions must name tools (the check says so), and
+    `openai.yaml` may name none; whatever it does name must be the server's own.
+41. **Rung 4 is not a one-line setup (4.9, 8.6).** The plan says to run `examples/basic-host` pointed at the local
+    server. Three things were missing: the ext-apps monorepo cannot be installed without `bun` (fix: a standalone copy of
+    `examples/basic-host` with `--ignore-scripts`); the server has no CORS and the host runs in the browser (fix: a
+    scratch CORS proxy in front of the local server; the server itself stays without CORS, and whether ChatGPT needs it
+    is for S19 to see); and Playwright's own actions on the host's form crash headless Chromium (fix: drive the form
+    with `page.evaluate`). The driver is not in the repository.
+42. **The Inspector is a deprecated version (4.9).** `npx @modelcontextprotocol/inspector` installs 0.15.0, and npm says
+    versions before 1.0.0 are unsupported and a v2 exists. Fix: rung 3 ran with 0.15.0 in CLI mode (`--cli … --method
+    tools/list` and `resources/read`), which is what the plan needs from it; moving to v2 is for whoever repeats it.
+43. **`verify:plugin` did not run the S18 tests (6.5, 7).** The script's pytest step listed `test_graph_*.py` and
+    `test_mcp_server.py`, so a later fix to the skill or the package could pass `verify:plugin` while breaking
+    `test_plugin_package.py`, and S19 is told to re-run `verify:plugin` after every fix. Fix: `scripts/verify-plugin.sh`
+    also runs `test_plugin_package.py` and `test_tunnel_script.py` (299 tests in that step, 275 before).

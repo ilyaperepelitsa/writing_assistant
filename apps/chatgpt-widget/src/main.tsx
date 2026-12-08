@@ -45,8 +45,12 @@ function App({ bridge }: { bridge: Bridge }) {
     bridge.saveViewState({ mode: state.ui.mode, mapPositions: state.ui.mapPositions });
   }, [bridge, state.ui.mode, state.ui.mapPositions]);
 
-  // Handlers go in before the host is told we are ready, so no tool result is missed.
+  // Handlers go in before the host is told we are ready, so no tool result is missed. When the host takes the
+  // frame down, what it keeps of the board is handed over one last time.
   useEffect(() => {
+    bridge.onTeardown(() =>
+      bridge.saveViewState({ mode: latest.current.ui.mode, mapPositions: latest.current.ui.mapPositions }),
+    );
     bridge.onToolResult(
       (summary) => dispatch({ type: "summary", summary }),
       (error) => dispatch({ type: "failed", error: { code: error.code, message: error.message } }),

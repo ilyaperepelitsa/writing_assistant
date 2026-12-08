@@ -10,7 +10,7 @@ import type {
   NodeStyle,
 } from "@writing-assistant/contracts";
 import type { Bridge } from "../bridge/types";
-import { NOTICES, restoredNotice } from "../copy";
+import { askForSupport, editedOnBoard, NOTICES, restoredNotice } from "../copy";
 import { asBridgeError } from "../lib/codes";
 import type { Action, MapPosition, Passage, PendingEdit } from "./reducer";
 import { sentencesForNode, updateNotice } from "./selectors";
@@ -60,6 +60,11 @@ export function createActions(
     }
   }
 
+  /** The writer changed the graph here: say so to the model. The host may have nowhere to put it, and nothing waits on it. */
+  function told(view: BoardView): void {
+    void bridge.tellModel(editedOnBoard(view.version));
+  }
+
   // Every change to the graph goes through here: send one change set at the version of the view
   // the writer is looking at, and let the view that comes back replace what is on the screen.
   async function send(
@@ -75,6 +80,7 @@ export function createActions(
         changes,
       });
       dispatch({ type: "board", view: next });
+      told(next);
       return next;
     } catch (thrown) {
       const error = asBridgeError(thrown);
@@ -232,6 +238,23 @@ export function createActions(
     },
 
     /**
+     * Hand the finding of support to the model: a follow-up message as the writer (4.6). A host that will not
+     * post it gets the request on the clipboard instead, to paste into the conversation.
+     */
+    askToFindSupport: async (pointId: string) => {
+      const point = getView()?.graph.nodes.find((n) => n.id === pointId);
+      if (!point) return;
+      const request = askForSupport(point.text);
+      if ((await bridge.say(request)) === "sent") {
+        dispatch({ type: "notice", text: NOTICES.askedChatGpt });
+      } else if (await bridge.copy(request)) {
+        dispatch({ type: "notice", text: NOTICES.askedByPaste });
+      } else {
+        dispatch({ type: "failed", error: { code: "copy_failed", message: "Copy was refused." } });
+      }
+    },
+
+    /**
      * Back a point with words from a source: the evidence reads as the passage, and the quote carries
      * the words round it so the server can find the same place again. The passage is spent once the
      * server has it; a refused one stays, so it can be tried again (5.7).
@@ -335,6 +358,7 @@ export function createActions(
           session_id: summary.session_id,
         });
         dispatch({ type: "board", view });
+        told(view);
         dispatch({
           type: "updated",
           changed: result.update.changed,
@@ -396,6 +420,7 @@ export function createActions(
         const view = await bridge.callTool<BoardView>("board_load", { session_id: summary.session_id });
         const read = await readHistory(summary.session_id);
         dispatch({ type: "board", view });
+        told(view);
         dispatch({ type: "historySelect", seq: null });
         dispatch({ type: "historyRead", read });
         dispatch({ type: "notice", text: restoredNotice(seq, read.current_seq) });

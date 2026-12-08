@@ -2,6 +2,7 @@ import type { BoardMode, GraphSummary } from "@writing-assistant/contracts";
 import { asBridgeError, BridgeError, unwrapToolResult } from "../lib/codes";
 import type { DisplayMode, HostInfo, Theme, ViewState } from "../state/reducer";
 import { copyText } from "./clipboard";
+import { readViewState } from "./viewState";
 import type { Bridge } from "./types";
 
 export type DevParams = {
@@ -29,28 +30,13 @@ export function parseDevParams(search: string): DevParams {
 }
 
 /** The bit of Storage the dev page uses to keep the view state across a reload. */
+export { readViewState } from "./viewState";
+
 export type ViewStorage = Pick<Storage, "getItem" | "setItem">;
 
 function sessionStore(): ViewStorage | null {
   try {
     return typeof sessionStorage === "undefined" ? null : sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
-/** A saved view state is trusted only when it has the shape of one. */
-export function readViewState(text: string | null): ViewState | null {
-  if (!text) return null;
-  try {
-    const value = JSON.parse(text) as Partial<ViewState> | null;
-    if (!value || !MODES.includes(value.mode as BoardMode)) return null;
-    const positions = value.mapPositions;
-    if (!positions || typeof positions !== "object") return null;
-    const kept = Object.entries(positions).filter(
-      ([, at]) => Number.isFinite((at as { x?: number })?.x) && Number.isFinite((at as { y?: number })?.y),
-    );
-    return { mode: value.mode as BoardMode, mapPositions: Object.fromEntries(kept) };
   } catch {
     return null;
   }
@@ -119,6 +105,14 @@ export function createDevBridge(search: string, storage: ViewStorage | null = se
       return granted;
     },
     copy: copyText,
+    // The dev page has no conversation: what the board would say goes nowhere, and the board is told so.
+    async tellModel() {
+      return "unsupported";
+    },
+    async say() {
+      return "unsupported";
+    },
+    onTeardown() {},
     loadViewState() {
       try {
         return readViewState(storage?.getItem(key) ?? null);

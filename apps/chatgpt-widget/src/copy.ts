@@ -22,6 +22,7 @@ export const NAMES = {
   draft: "Draft",
   addPoint: "Add a point",
   addSupport: "Add support",
+  askToFindSupport: "Ask ChatGPT to find support",
   quoteFromSource: "Quote from a source",
   confirm: "Confirm",
   remove: "Remove",
@@ -99,7 +100,17 @@ export const NOTICES = {
   cannotConnect: "These two cannot be connected.",
   connectedAlready: "These two are connected already.",
   cannotDisconnect: "This link cannot be removed.",
+  askedChatGpt: "Asked ChatGPT. Its answer comes in the conversation.",
+  askedByPaste: "This host cannot send it for you. The request is copied: paste it into the conversation.",
 } as const;
+
+/** What the board tells the model after the writer changed the graph on it (4.6): a courtesy, the version check is the guarantee. */
+export const editedOnBoard = (version: number) =>
+  `The writer edited the graph on the board. It is now version ${version}. Read it again before changing it.`;
+
+/** The follow-up message of "Ask ChatGPT to find support" (4.6), sent as the writer. */
+export const askForSupport = (pointText: string) =>
+  `In the writing graph, find support for the point "${pointText}" in my notes. Quote the exact words. If my notes do not say it, add a gap that asks me for it.`;
 
 /** "Restored version 4 as version 9." (8.4): the version brought back, and the new one that is the restore. */
 export const restoredNotice = (from: number, to: number) => `Restored version ${from} as version ${to}.`;

@@ -3087,6 +3087,58 @@ def check_history(browser, base: str, shots: Path) -> tuple[list[str], int, list
     return tally.failures, tally.checks, taken
 
 
+def check_ask_support(browser, base: str) -> tuple[list[str], int, list[Path]]:
+    """S18: a point nothing backs can hand its search to ChatGPT. The dev page has no conversation to post
+    into, so the board copies the request and says to paste it; the clipboard holds the words of 4.6."""
+    tally = Tally("ask-support")
+    session, view = seed_view(base, FIXTURE)
+    context, page, problems = new_page(browser, 1280, 800)
+    context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.goto(f"{base}/dev/widget?theme=light&display=fullscreen&session={session}")
+    page.wait_for_selector("[data-wg-point]", timeout=10000)
+
+    # `.wg-socket-question` also marks gaps, the spine and requirements; a point nothing backs is the socket
+    # that says so.
+    bare = page.locator(
+        "[data-wg-add-support]", has_text="Nothing backs this yet."
+    ).count()
+    ask = page.locator("[data-wg-add-support] [data-wg-ask-support]")
+    tally.check(bare >= 1, "the fixture has no point that nothing backs")
+    tally.check(
+        ask.count() == bare,
+        f"{ask.count()} ask buttons for {bare} points that nothing backs",
+    )
+    button = page.get_by_role(
+        "button", name="Ask ChatGPT to find support", exact=True
+    ).first
+    box = button.bounding_box()
+    tally.check(
+        box is not None and box["height"] >= 44,
+        f"the ask button is under 44px high: {box}",
+    )
+    point = ask.first.get_attribute("data-wg-ask-support")
+    text = next(n["text"] for n in view["graph"]["nodes"] if n["id"] == point)
+    button.click()
+    tally.settles(
+        page,
+        f"{TOAST}.includes('The request is copied: paste it into the conversation.')",
+        "the ask button says the request is copied",
+    )
+    expected = (
+        f'In the writing graph, find support for the point "{text}" in my notes. '
+        "Quote the exact words. If my notes do not say it, add a gap that asks me for it."
+    )
+    tally.settles(
+        page,
+        f"navigator.clipboard.readText().then(t => t === {json.dumps(expected)})",
+        "the clipboard holds the request of 4.6 with the point's own words",
+    )
+    context.close()
+    for problem in problems:
+        tally.check(False, problem)
+    return tally.failures, tally.checks, []
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -3171,6 +3223,9 @@ def main() -> int:
                 failures += found
                 total += count
                 screenshots += taken
+                found, count, taken = check_ask_support(browser, base)
+                failures += found
+                total += count
                 found, count, taken = check_history(browser, base, shots)
                 failures += found
                 total += count

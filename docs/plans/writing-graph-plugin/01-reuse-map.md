@@ -144,7 +144,7 @@ Dependencies this brings: none. The donor build script uses `numpy`; nothing por
 | `esbuild` | 0.28.2 on npm | widget build | One inlined bundle | Not yet run here |
 | `@writing-assistant/ui-core`, `@writing-assistant/contracts` | workspace | widget | `locateSelector`, shared types | In the repo |
 | `@xyflow/react` | 13.0.3 (exact, pinned in `apps/chatgpt-widget/package.json` in S17A) | widget, Map mode only | Node-link canvas: pan, zoom, keyboard focus | Added by part 8 (8.3). Layout is the plan's own `layoutMap`, so no `dagre` or `elkjs`. Pulls in `@xyflow/system` 1.0.1 and, through it, `d3-drag`, `d3-interpolate`, `d3-selection` and `d3-zoom` (all transitive, none imported by the widget), plus `zustand`; `board.html` grew from 766,083 to 1,063,297 bytes (S17A, with the two modes) |
-| `cloudflared` | latest release, checked against its published SHA-256 | developer machine, `~/.local/bin` | ChatGPT needs an HTTPS URL; a quick tunnel needs no account | Not installed yet; settled as D-5, see 8.6. `ngrok` is the fallback |
+| `cloudflared` | latest release, checked against its published SHA-256 | developer machine, `~/.local/bin` | ChatGPT needs an HTTPS URL; a quick tunnel needs no account | Installed in S18: `cloudflared version 2026.12.0 (built 2026-12-03-14:52 UTC)` at `~/.local/bin/cloudflared`; the download's SHA-256 `55a73f40…ba3ef` matched the release's listing. Settled as D-5, see 8.6. `ngrok` is the fallback |
 
 Considered and not chosen for the first build: `@dagrejs/dagre` or `elkjs` (automatic graph
 layout; Map mode's columns are fixed, 8.3), `motion` 15 (animation; CSS and the View Transitions API cover

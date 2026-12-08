@@ -32,6 +32,9 @@ function setup(callTool: Bridge["callTool"], extra: Partial<Bridge> = {}, view: 
     copy: async () => true,
     loadViewState: () => null,
     saveViewState: () => {},
+    tellModel: async () => "sent",
+    say: async () => "sent",
+    onTeardown: () => {},
     ...extra,
   };
   const actions = createActions(bridge, (a) => dispatched.push(a), () => SUMMARY, () => view);
@@ -828,5 +831,89 @@ describe("Copy with sources (8.5)", () => {
     const { actions, dispatched } = setup(callTool, { copy: async () => false });
     await actions.copyWithSources();
     expect(dispatched).toEqual([{ type: "failed", error: { code: "copy_failed", message: "Copy was refused." } }]);
+  });
+});
+
+describe("the model and the board stay in step (4.6)", () => {
+  const TOLD = "The writer edited the graph on the board. It is now version 5. Read it again before changing it.";
+
+  it("tells the model in one sentence what version the board is now at, after an edit the server took", async () => {
+    const tellModel = vi.fn(async () => "sent" as const);
+    const { actions } = setup(boardTool(AFTER), { tellModel });
+    await actions.edit("A1", "New wording");
+    expect(tellModel).toHaveBeenCalledOnce();
+    expect(tellModel).toHaveBeenCalledWith(TOLD);
+  });
+
+  it("says nothing when the edit changed nothing or was refused", async () => {
+    const tellModel = vi.fn(async () => "sent" as const);
+    const same = setup(boardTool(AFTER), { tellModel });
+    await same.actions.edit("A1", "Old wording");
+    const refused = setup(boardTool(new BridgeError("text_too_long", "text_too_long: 612")), { tellModel });
+    await refused.actions.edit("A1", "A very long wording");
+    expect(tellModel).not.toHaveBeenCalled();
+  });
+
+  it("the edit stands when the host cannot take the update", async () => {
+    const tellModel = vi.fn(async () => "unsupported" as const);
+    const { actions, dispatched } = setup(boardTool(AFTER), { tellModel });
+    await actions.edit("A1", "New wording");
+    expect(tellModel).toHaveBeenCalledOnce();
+    expect(dispatched).toContainEqual({ type: "board", view: AFTER });
+    expect(dispatched.some((a) => a.type === "failed")).toBe(false);
+  });
+
+  it("tells the model after a new draft too, at the version of the board it loaded", async () => {
+    const result = {
+      summary: { ...SUMMARY, version: 5 },
+      update: { revision_id: "r2", changed: ["p1"], kept: [], removed: [], rejected: [], words: 80, findings: [] },
+      text: "x",
+    } as unknown as DraftResult;
+    const callTool = vi.fn(async (name: string) =>
+      name === "update_draft" ? result : AFTER,
+    ) as unknown as Bridge["callTool"];
+    const tellModel = vi.fn(async () => "sent" as const);
+    const { actions } = setup(callTool, { tellModel });
+    await actions.updateDraft();
+    expect(tellModel).toHaveBeenCalledWith(TOLD);
+  });
+
+  const ASK =
+    'In the writing graph, find support for the point "Old wording" in my notes. ' +
+    "Quote the exact words. If my notes do not say it, add a gap that asks me for it.";
+
+  it("asks ChatGPT to find support for a point, as the writer, in the words of 4.6", async () => {
+    const say = vi.fn(async () => "sent" as const);
+    const copy = vi.fn(async () => true);
+    const { actions, dispatched } = setup(vi.fn(), { say, copy });
+    await actions.askToFindSupport("A1");
+    expect(say).toHaveBeenCalledOnce();
+    expect(say).toHaveBeenCalledWith(ASK);
+    expect(copy).not.toHaveBeenCalled();
+    expect(dispatched).toEqual([{ type: "notice", text: "Asked ChatGPT. Its answer comes in the conversation." }]);
+  });
+
+  it("when the host will not post it, copies the request and says to paste it", async () => {
+    const copy = vi.fn(async () => true);
+    const { actions, dispatched } = setup(vi.fn(), { say: async () => "unsupported", copy });
+    await actions.askToFindSupport("A1");
+    expect(copy).toHaveBeenCalledWith(ASK);
+    expect(dispatched).toEqual([
+      { type: "notice", text: "This host cannot send it for you. The request is copied: paste it into the conversation." },
+    ]);
+  });
+
+  it("says so when the host would neither post nor copy it", async () => {
+    const { actions, dispatched } = setup(vi.fn(), { say: async () => "unsupported", copy: async () => false });
+    await actions.askToFindSupport("A1");
+    expect(dispatched).toEqual([{ type: "failed", error: { code: "copy_failed", message: "Copy was refused." } }]);
+  });
+
+  it("does nothing for a point that is not on the board", async () => {
+    const say = vi.fn(async () => "sent" as const);
+    const { actions, dispatched } = setup(vi.fn(), { say });
+    await actions.askToFindSupport("nope");
+    expect(say).not.toHaveBeenCalled();
+    expect(dispatched).toEqual([]);
   });
 });

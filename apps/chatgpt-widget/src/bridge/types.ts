@@ -2,6 +2,9 @@ import type { GraphSummary } from "@writing-assistant/contracts";
 import type { BridgeError } from "../lib/codes";
 import type { DisplayMode, HostInfo, ViewState } from "../state/reducer";
 
+/** What a host did with something the board asked of it: it took it, or it cannot or would not. Never a throw. */
+export type HostReply = "sent" | "unsupported";
+
 // What the board needs from its host. Everything the host does for the widget goes through one
 // of these, so the dev page can stand in for ChatGPT by implementing the same few methods.
 export interface Bridge {
@@ -20,4 +23,10 @@ export interface Bridge {
   loadViewState(): ViewState | null;
   /** Hand the host the mode and dragged nodes to keep. It may forget them: the board still works. */
   saveViewState(state: ViewState): void;
+  /** Tell the model something through the host's model-context update (4.6). "unsupported" when it has none. */
+  tellModel(text: string): Promise<HostReply>;
+  /** Post a follow-up message in the conversation as the writer. "unsupported" when the host will not. */
+  say(prompt: string): Promise<HostReply>;
+  /** Run `callback` when the host is about to remove the frame, so the board can hand over what it keeps. */
+  onTeardown(callback: () => void | Promise<void>): void;
 }

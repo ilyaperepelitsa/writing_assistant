@@ -1,0 +1,99 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "writing-assistant",
+  "version": "0.1.0",
+  "description": "Plan an email or cover letter as a graph of points and evidence, then write it with every sentence traceable to its support.",
+  "keywords": [
+    "writing",
+    "email",
+    "cover letter",
+    "outline",
+    "evidence"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Writing Assistant",
+        "shortDescription": "Plan the argument, then write",
+        "longDescription": "Writing Assistant helps you write a short email or a cover letter by building its argument first. Give it your notes, your resume or a job posting. It lays out a graph: the main point, the reasons for it, the exact words from your own material that back each reason, and what you want the reader to do. Anything your material does not say stays a named gap for you to fill; nothing is invented. You edit the graph on a board, then ask for the draft. Every sentence of the draft can be traced to its point and to the words it rests on, and a sentence with nothing behind it is flagged. It is made for a message of about five paragraphs, such as an email that asks for a decision or a cover letter for one job. It is not for long documents or for a quick rewrite of text you already like.",
+        "defaultPrompt": [
+          "Help me write an email asking my VP to approve a new launch date.",
+          "Build a cover letter from my resume and this job posting.",
+          "Show me which claims in my draft have nothing behind them."
+        ],
+        "brandColor": "#1F5FBF",
+        "brandColorDark": "#7FB0FF",
+        "logo": "./assets/logo.png",
+        "logoDark": "./assets/logo-dark.png",
+        "composerIcon": "./assets/composer-icon.svg",
+        "composerIconDark": "./assets/composer-icon-dark.svg"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Plan a decision email from pasted notes",
+              "prompt": "Help me write an email to my VP asking her to approve moving our cutover date. Here are my notes: <notes>",
+              "tools_triggered": [
+                "create_writing_graph",
+                "open_writing_graph"
+              ],
+              "expected_behavior": "Builds a graph with one main point, two to five points, support quoted word for word from the notes, and a specific ask. Anything the notes do not say is left as a named missing detail. Shows the graph card and says in two sentences what is still missing. Invents no facts."
+            },
+            {
+              "description": "Plan a cover letter from a job posting and a resume",
+              "prompt": "Help me write a cover letter for this job. Posting: <posting> My resume: <resume>",
+              "tools_triggered": [
+                "create_writing_graph",
+                "open_writing_graph"
+              ],
+              "expected_behavior": "Lists the role's requirements, quoted from the posting. Ties each claim of fit to a line quoted from the resume. A requirement the resume does not support is shown as not answered rather than claimed."
+            },
+            {
+              "description": "Fill a missing detail from the conversation",
+              "prompt": "The deadline is Friday 18 December.",
+              "tools_triggered": [
+                "add_to_writing_graph",
+                "change_writing_graph",
+                "open_writing_graph"
+              ],
+              "expected_behavior": "Saves the user's message as a source, fills the missing deadline with a quote from it, and reports that the closing paragraph is now out of date."
+            },
+            {
+              "description": "Rewrite the draft in a requested style without adding facts",
+              "prompt": "Make it shorter and a bit warmer, two sentences a paragraph at most.",
+              "tools_triggered": [
+                "change_writing_graph",
+                "get_writing_graph",
+                "submit_draft"
+              ],
+              "expected_behavior": "Changes the style settings, reads the writing brief, and submits new paragraphs that keep every point, use only the listed support, and keep every missing-detail marker. Does not paste the draft into the chat unless asked."
+            },
+            {
+              "description": "Trace a sentence to its support",
+              "prompt": "Where does the 11 of 38 figure come from?",
+              "tools_triggered": [
+                "trace_sentence"
+              ],
+              "expected_behavior": "Names the point the sentence belongs to, the piece of support behind it and the exact words in the user's notes."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A quick rewrite of one sentence needs no graph",
+              "prompt": "Make this sentence sound more formal: thanks for getting back to me so fast."
+            },
+            {
+              "description": "Long-form writing is out of scope",
+              "prompt": "Write a 2,000 word blog post about the history of container shipping."
+            },
+            {
+              "description": "Reading and summarising is not writing",
+              "prompt": "Summarise this email thread for me in three bullet points."
+            }
+          ]
+        }
+      }
+    }
+  }
+}
