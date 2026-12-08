@@ -31,7 +31,14 @@ from assistant_api.graph.findings import (
     point_status,
     requirement_status,
 )
-from assistant_api.graph.models import WritingGraph
+from assistant_api.graph.models import (  # the stored draft lives beside the graph (S9)
+    DraftLink,
+    DraftParagraph,
+    DraftSentence,
+    GraphDraft,
+    WritingGraph,
+    Writer,
+)
 from assistant_api.graph.outline import (
     Outline,
     OutlineParagraph,
@@ -43,7 +50,6 @@ from assistant_api.graph.outline import (
 from assistant_api.graph.rules import GraphError, GraphIndex
 from assistant_api.primitives import TextSelector, new_id, now_iso
 
-Writer = Literal["system", "plain", "openai", "host", "manual"]
 ParagraphStatus = Literal["fresh", "stale", "new", "removed"]
 OverallStatus = Literal["none", "in_sync", "reordered", "out_of_date"]
 FIXED: tuple[str, str] = ("p_greeting", "p_signoff")
@@ -55,45 +61,6 @@ NOTE_FIXED = "Fixed line from Style."
 NOTE_LOST = "Edited outside the graph. Update the draft to restore the link."
 NOTE_BARE = "Nothing backs this yet."
 NOTE_GONE = "What this sentence was written from is no longer in the graph."
-
-
-class DraftLink(BaseModel):
-    evidence_id: str
-    phrase: str
-    char_start: int  # offsets into the full draft text, code points
-    char_end: int
-
-
-class DraftSentence(BaseModel):
-    id: str  # "<paragraph id>.s<n>"
-    node_id: str | None  # None for the greeting and sign-off
-    selector: TextSelector  # kind="sentence", paragraph_id, sentence_id, prefix, suffix
-    links: list[DraftLink] = Field(default_factory=list)
-    placeholders: list[str] = Field(default_factory=list)  # gap node ids rendered here
-    added: list[tuple[int, int]] = Field(default_factory=list)  # relative to the sentence
-    words: int
-    link_lost: bool = False
-
-
-class DraftParagraph(BaseModel):
-    id: str
-    owner_id: str | None
-    role: ParagraphRole
-    thread: int | None
-    fingerprint: str
-    char_start: int
-    char_end: int
-    sentences: list[DraftSentence]
-    writer: Writer
-    composed_at: str
-
-
-class GraphDraft(BaseModel):
-    graph_version: int  # the graph version this draft was last brought up to date with
-    revision_id: str  # equals WritingSession.revision_id when in sync
-    text: str
-    paragraphs: list[DraftParagraph]
-    previous: dict[str, str] = Field(default_factory=dict)  # changed paragraphs' old text
 
 
 class DraftStatus(BaseModel):
@@ -390,7 +357,8 @@ def draft_status(
     return DraftStatus(overall=overall, paragraphs=paragraphs, manual=manual)
 
 
-def _body_words(draft: GraphDraft) -> int:
+def body_words(draft: GraphDraft) -> int:
+    """Words in the opening, thread and closing paragraphs; the fixed lines are not counted."""
     return sum(
         count_words(draft.text[p.char_start : p.char_end])
         for p in draft.paragraphs
@@ -485,7 +453,7 @@ async def regenerate(
             RejectedParagraph(id=pid, errors=errors)
             for pid, errors in sorted(rejected.items(), key=lambda kv: order.get(kv[0], len(order)))
         ],
-        words=_body_words(new),
+        words=body_words(new),
         findings=compute_findings(graph, draft=new),
     )
     return new, update

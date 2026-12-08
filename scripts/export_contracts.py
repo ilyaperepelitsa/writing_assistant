@@ -9,6 +9,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "services" / "assistant-api"))
 
+from assistant_api.graph.findings import Finding  # noqa: E402
+from assistant_api.graph.models import (  # noqa: E402
+    GraphDraft,
+    GraphEdge,
+    GraphNode,
+    NodeStyle,
+    QuoteRef,
+    SourceText,
+    StyleBrief,
+    WritingGraph,
+)
+from assistant_api.graph.views import BoardView, GraphSummary  # noqa: E402
 from assistant_api.models import (  # noqa: E402
     Annotation,
     ContentPlan,
@@ -36,6 +48,23 @@ def build_schema() -> dict:
             "Annotation": Annotation.model_json_schema(ref_template="#/$defs/{model}"),
             "RewriteRequest": RewriteRequest.model_json_schema(ref_template="#/$defs/{model}"),
             "RewriteSuggestion": RewriteSuggestion.model_json_schema(ref_template="#/$defs/{model}"),
+            # The writing graph (S9). Listed one by one: a model left out is absent from the contract.
+            **{
+                model.__name__: model.model_json_schema(ref_template="#/$defs/{model}")
+                for model in (
+                    WritingGraph,
+                    GraphNode,
+                    GraphEdge,
+                    StyleBrief,
+                    NodeStyle,
+                    SourceText,
+                    QuoteRef,
+                    Finding,
+                    GraphDraft,
+                    BoardView,
+                    GraphSummary,
+                )
+            },
         },
     }
 

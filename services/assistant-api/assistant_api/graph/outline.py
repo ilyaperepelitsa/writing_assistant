@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from assistant_api.graph.evidence import canonical_sha256
-from assistant_api.graph.models import IntRange, NodeKind, WritingGraph
+from assistant_api.graph.models import IntRange, NodeKind, ParagraphRole, WritingGraph
 from assistant_api.graph.rules import GraphIndex, assign_threads
 from assistant_api.models import ClarifyingDetail, ContentPlan, ParagraphPlan
 from assistant_api.primitives import Emphasis
@@ -29,7 +29,6 @@ __all__ = [
 ]
 
 UnitRole = Literal["lead", "sentence", "bullet", "backing", "placeholder"]
-ParagraphRole = Literal["greeting", "opening", "body", "closing", "sign_off"]
 WRITTEN: tuple[str, ...] = ("lead", "sentence", "bullet")
 CLOSING_PUNCTUATION = ".!?"
 

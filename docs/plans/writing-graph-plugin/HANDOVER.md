@@ -16,7 +16,8 @@ plan error with its fix, and what S19 needs from the owner.
 | S5 | 84f27cf | `pt services/assistant-api/tests/test_graph_findings.py -q`, then the full suite | 21 passed; full suite 154 passed |
 | S6 | ad69386 | `pt services/assistant-api/tests/test_graph_compose.py -q`, then the full suite | 12 passed (E1-shaped outline: 12, 33, 24, 6, 8 = 83 planned words); full suite 166 passed |
 | S7 | 5461c96 | `pt services/assistant-api/tests/test_graph_compose.py -q`, then the full suite | 33 passed (each of the 11 validator error codes rejects its paragraph alone; both warnings); full suite 187 passed |
-| S8 | (this commit) | `pt services/assistant-api/tests/test_graph_draft.py -q`, then the full suite and `ruff check` | 25 passed (E1 draft 516 characters, 83 body words; E2 rewrites one paragraph to 506 characters with the composer called once for it; reconcile, trace and the five draft and outline findings); full suite 212 passed; ruff clean. Two deliberate breakages (drop `person` from the fingerprint; never mark a hand edit `manual`) each failed the expected tests |
+| S8 | d460452 | `pt services/assistant-api/tests/test_graph_draft.py -q`, then the full suite and `ruff check` | 25 passed (E1 draft 516 characters, 83 body words; E2 rewrites one paragraph to 506 characters with the composer called once for it; reconcile, trace and the five draft and outline findings); full suite 212 passed; ruff clean. Two deliberate breakages (drop `person` from the fingerprint; never mark a hand edit `manual`) each failed the expected tests |
+| S9 | (this commit) | `pt services/assistant-api/tests/test_api.py services/assistant-api/tests/test_graph_service.py -q`, the full suite, `export_contracts.py --check` before and after `npm run contracts`, `npm run typecheck`, `bash scripts/verify.sh` | 21 passed (two threads with one `expected_version`: one success, one `version_conflict`; a 21-change create stored as version 1); full suite 224 passed; contracts exit 1 (stale) then 0; typecheck exit 0; verify.sh exit 0, about 2 min (vitest 3, pytest 224, packaged smoke passed) |
 
 ## Plan errors and fixes
 
@@ -86,3 +87,13 @@ Each fix is in the same commit as the step that found it.
    changing the reader or person would not have made any paragraph stale. Not a plan error; fixed
    in `outline.py` and covered by a parametrized S8 test. 07 S6's note now lists the fields. Found
    in S8.
+10. **`create_graph` signature and the change limit (3.1, 2.3, 3.7).** 3.1 had
+    `create_graph(payload, channel) -> WritingSession`, but writing the first draft awaits a
+    composer, the service takes its store and composer (07 S9's note), and the tools return
+    `GraphResult` (4.4). Creation also went through `apply_changes`, whose 20-change limit a
+    realistic payload passes (one source, three points with five facts each is 21). Fix:
+    `async create_graph(payload, channel, *, store, composer) -> GraphResult`, and
+    `apply_changes(..., limit=None)` for creation only; 2.3's table says the limit is for edits.
+    The stored draft types move from `draft.py` to `graph/models.py`, because `WritingSession`
+    holds them and `draft.py` imports `outline.py`, which imports `assistant_api.models` (3.7).
+    The payload models forbid unknown fields, as 4.4 says of the tool arguments. Found in S9.

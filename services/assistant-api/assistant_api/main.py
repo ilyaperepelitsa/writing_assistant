@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from assistant_api.anchors import apply_replacement
+from assistant_api.graph.draft import reconcile
 from assistant_api.mock_engine import analyze_session as mock_analyze_session
 from assistant_api.models import (
     AnalyzeRequest,
@@ -98,6 +99,13 @@ async def update_session(session_id: str, session: WritingSession) -> WritingSes
                 session.rewrite_suggestions = []
             elif existing is not None:
                 session.rewrite_suggestions = existing.rewrite_suggestions
+            # The graph and its draft map are server-owned: kept from the store, never the body.
+            session.graph = existing.graph if existing is not None else None
+            session.graph_draft = existing.graph_draft if existing is not None else None
+            if session.graph_draft is not None:
+                session.graph_draft = reconcile(
+                    session.graph_draft, session.source_markdown, session.revision_id
+                )
             return session
 
         return get_store().update_session(session_id, commit)

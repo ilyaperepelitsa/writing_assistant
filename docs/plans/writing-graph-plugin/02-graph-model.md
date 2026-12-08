@@ -130,7 +130,7 @@ Limits, enforced by `validate_graph` and by field constraints:
 | Characters per source | 20,000 | `source_too_long` |
 | Characters per node text | 600 | `text_too_long` |
 | Top-level points | 5 | `too_many_threads` |
-| Operations per change set | 20 | `too_many_changes` |
+| Operations per change set (edits; creation is one set of any length, 3.1) | 20 | `too_many_changes` |
 
 Five top-level points is a product decision, not a technical one: a short email or one-page letter
 with six reasons is a list, and five is also the number of thread colours that stay distinguishable

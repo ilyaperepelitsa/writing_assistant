@@ -19,7 +19,8 @@ findings). Derived things are recomputed on every read.
 ## 3.1 Notes to graph
 
 There are three ways a graph comes into being. All three produce the same payload and go through
-the same function, `graph/service.py::create_graph(payload, channel) -> WritingSession`.
+the same function, `await graph/service.py::create_graph(payload, channel, *, store, composer)
+-> GraphResult` (4.4); the session it saves is read back through `load_board` or `store.get`.
 
 | Way | Who builds the payload | Used for |
 |---|---|---|
@@ -66,6 +67,9 @@ editing. Then the profile runs (the email profile adds the "deadline" gap when t
 detail and no gap). Last, the first draft is written with `PlainComposer` (3.3), and the session
 is saved. However many changes built it, a new graph is stored as version 1, and it always
 has a draft that is in step with it.
+Creation is one set however long: it is not bound by the 20-change limit of 2.3, which is for
+edits (`apply_changes(..., limit=None)`). The payload models are strict about unknown fields,
+as the tool arguments are (4.4).
 
 What the model is told to do when building the payload (the full text is the skill, in part 4):
 
@@ -522,7 +526,7 @@ What a trace can honestly say:
 
 | File in `assistant_api/graph/` | Holds | Imports |
 |---|---|---|
-| `models.py` | 2.2 types, `Finding`, `Change` union, `ChangeResult` | `primitives` (incl. `Emphasis`; importing `models` would be circular once `WritingSession` holds a graph) |
+| `models.py` | 2.2 types, `Change` union, `ChangeResult`, `Issue`, and the stored draft types `GraphDraft`, `DraftParagraph`, `DraftSentence`, `DraftLink` with the `Writer` and `ParagraphRole` literals (3.4: kept here because `WritingSession` holds them and `draft.py` imports `outline.py`, which imports `assistant_api.models`) | `primitives` (incl. `Emphasis`; importing `models` would be circular once `WritingSession` holds a graph) |
 | `profiles.py` | per document type defaults and expectations | `models` |
 | `rules.py` | `validate_graph` (returns problems), `check_graph` (raises), `GraphError`, `renumber_positions`, `assign_threads` | `models`, `evidence` |
 | `evidence.py` | `locate_quote`, `make_quote_ref`, `verify_quote_ref`, `resolve_locator`, `locator`, `canonical_sha256`, `text_sha256`, `span_sha256`, `make_source`, `number_tokens`, `missing_numbers`, `initial_basis`, `basis_after_text_edit`, `QuoteError` | `models` |
@@ -530,7 +534,7 @@ What a trace can honestly say:
 | `findings.py` | `mark_reachability`, `compute_findings`, `summarise` | `models`, `outline` |
 | `outline.py` | `build_outline`, `resolve_style`, `describe_roles`, `assign_threads`, `count_words`, `outline_to_content_plan` | `models`, `evidence` |
 | `compose.py` | `WritingBrief`, `build_brief`, `PlainComposer`, `OpenAIComposer`, `validate_composed`, `added_word_spans` | `models`, `outline`, `providers` (OpenAI only) |
-| `draft.py` | `GraphDraft` types, `assemble`, `draft_status`, `regenerate`, `reconcile`, `edited_by_hand`, `trace_sentence`, `trace_node` | `models`, `outline`, `compose`, `findings`, `anchors` |
+| `draft.py` | `DraftStatus`, `DraftUpdate`, `assemble`, `draft_status`, `regenerate`, `reconcile`, `edited_by_hand`, `trace_sentence`, `trace_node` | `models`, `outline`, `compose`, `findings`, `anchors` |
 | `sources.py` | `draft_with_sources` (8.5) | `models`, `draft` |
 | `history.py` | `Checkpoint`, `HistoryRead`, `HistoryCompare`, `compare`, `describe_checkpoint`, the JSONL reader and writer (8.4) | `models`, `draft` |
 | `views.py` | `GraphSummary`, `BoardView` builders (part 4), `source_use` (8.5) | all of the above |

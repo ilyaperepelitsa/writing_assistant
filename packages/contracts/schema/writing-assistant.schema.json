@@ -140,6 +140,1548 @@
       "title": "Annotation",
       "type": "object"
     },
+    "BoardView": {
+      "$defs": {
+        "AskSummary": {
+          "properties": {
+            "open": {
+              "title": "Open",
+              "type": "integer"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "text",
+            "open"
+          ],
+          "title": "AskSummary",
+          "type": "object"
+        },
+        "DraftLink": {
+          "properties": {
+            "char_end": {
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "evidence_id": {
+              "title": "Evidence Id",
+              "type": "string"
+            },
+            "phrase": {
+              "title": "Phrase",
+              "type": "string"
+            }
+          },
+          "required": [
+            "evidence_id",
+            "phrase",
+            "char_start",
+            "char_end"
+          ],
+          "title": "DraftLink",
+          "type": "object"
+        },
+        "DraftParagraph": {
+          "properties": {
+            "char_end": {
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "composed_at": {
+              "title": "Composed At",
+              "type": "string"
+            },
+            "fingerprint": {
+              "title": "Fingerprint",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "owner_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Owner Id"
+            },
+            "role": {
+              "enum": [
+                "greeting",
+                "opening",
+                "body",
+                "closing",
+                "sign_off"
+              ],
+              "title": "Role",
+              "type": "string"
+            },
+            "sentences": {
+              "items": {
+                "$ref": "#/$defs/DraftSentence"
+              },
+              "title": "Sentences",
+              "type": "array"
+            },
+            "thread": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thread"
+            },
+            "writer": {
+              "enum": [
+                "system",
+                "plain",
+                "openai",
+                "host",
+                "manual"
+              ],
+              "title": "Writer",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "owner_id",
+            "role",
+            "thread",
+            "fingerprint",
+            "char_start",
+            "char_end",
+            "sentences",
+            "writer",
+            "composed_at"
+          ],
+          "title": "DraftParagraph",
+          "type": "object"
+        },
+        "DraftSentence": {
+          "properties": {
+            "added": {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              "title": "Added",
+              "type": "array"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "link_lost": {
+              "default": false,
+              "title": "Link Lost",
+              "type": "boolean"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/DraftLink"
+              },
+              "title": "Links",
+              "type": "array"
+            },
+            "node_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Node Id"
+            },
+            "placeholders": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Placeholders",
+              "type": "array"
+            },
+            "selector": {
+              "$ref": "#/$defs/TextSelector"
+            },
+            "words": {
+              "title": "Words",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "node_id",
+            "selector",
+            "words"
+          ],
+          "title": "DraftSentence",
+          "type": "object"
+        },
+        "DraftStatus": {
+          "properties": {
+            "manual": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Manual",
+              "type": "array"
+            },
+            "overall": {
+              "enum": [
+                "none",
+                "in_sync",
+                "reordered",
+                "out_of_date"
+              ],
+              "title": "Overall",
+              "type": "string"
+            },
+            "paragraphs": {
+              "additionalProperties": {
+                "enum": [
+                  "fresh",
+                  "stale",
+                  "new",
+                  "removed"
+                ],
+                "type": "string"
+              },
+              "title": "Paragraphs",
+              "type": "object"
+            }
+          },
+          "required": [
+            "overall",
+            "paragraphs"
+          ],
+          "title": "DraftStatus",
+          "type": "object"
+        },
+        "DraftSummary": {
+          "properties": {
+            "out_of_date": {
+              "title": "Out Of Date",
+              "type": "integer"
+            },
+            "status": {
+              "enum": [
+                "none",
+                "in_sync",
+                "reordered",
+                "out_of_date"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "words": {
+              "title": "Words",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "status",
+            "words",
+            "target",
+            "out_of_date"
+          ],
+          "title": "DraftSummary",
+          "type": "object"
+        },
+        "Finding": {
+          "properties": {
+            "action": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Action"
+            },
+            "code": {
+              "enum": [
+                "no_support",
+                "requirement_unaddressed",
+                "quote_invalid",
+                "open_gap",
+                "unconfirmed_evidence",
+                "support_below_target",
+                "support_above_target",
+                "number_not_in_source",
+                "unplaced",
+                "over_budget",
+                "too_many_paragraphs",
+                "length_under",
+                "length_over",
+                "sentence_out_of_range",
+                "link_lost"
+              ],
+              "title": "Code",
+              "type": "string"
+            },
+            "message": {
+              "title": "Message",
+              "type": "string"
+            },
+            "node_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Node Id"
+            },
+            "paragraph_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Paragraph Id"
+            },
+            "sentence_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Sentence Id"
+            },
+            "severity": {
+              "enum": [
+                "problem",
+                "open",
+                "hint"
+              ],
+              "title": "Severity",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "severity",
+            "message"
+          ],
+          "title": "Finding",
+          "type": "object"
+        },
+        "FindingCounts": {
+          "properties": {
+            "by_code": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "title": "By Code",
+              "type": "object"
+            },
+            "hints": {
+              "default": 0,
+              "title": "Hints",
+              "type": "integer"
+            },
+            "open": {
+              "default": 0,
+              "title": "Open",
+              "type": "integer"
+            },
+            "problems": {
+              "default": 0,
+              "title": "Problems",
+              "type": "integer"
+            },
+            "top": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Top",
+              "type": "array"
+            }
+          },
+          "title": "FindingCounts",
+          "type": "object"
+        },
+        "GraphDraft": {
+          "properties": {
+            "graph_version": {
+              "title": "Graph Version",
+              "type": "integer"
+            },
+            "paragraphs": {
+              "items": {
+                "$ref": "#/$defs/DraftParagraph"
+              },
+              "title": "Paragraphs",
+              "type": "array"
+            },
+            "previous": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Previous",
+              "type": "object"
+            },
+            "revision_id": {
+              "title": "Revision Id",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "graph_version",
+            "revision_id",
+            "text",
+            "paragraphs"
+          ],
+          "title": "GraphDraft",
+          "type": "object"
+        },
+        "GraphEdge": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "producer": {
+              "enum": [
+                "writer",
+                "model",
+                "system"
+              ],
+              "title": "Producer",
+              "type": "string"
+            },
+            "relation": {
+              "enum": [
+                "supports",
+                "addresses",
+                "leads_to",
+                "needs"
+              ],
+              "title": "Relation",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "target": {
+              "title": "Target",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "target",
+            "relation",
+            "producer"
+          ],
+          "title": "GraphEdge",
+          "type": "object"
+        },
+        "GraphNode": {
+          "additionalProperties": false,
+          "properties": {
+            "basis": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "quoted",
+                    "stated",
+                    "unconfirmed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Basis"
+            },
+            "created_at": {
+              "title": "Created At",
+              "type": "string"
+            },
+            "doc_role": {
+              "default": "auto",
+              "enum": [
+                "auto",
+                "opening",
+                "paragraph",
+                "sentence",
+                "bullet",
+                "backing",
+                "closing",
+                "placeholder",
+                "omit"
+              ],
+              "title": "Doc Role",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "main_point",
+                "point",
+                "evidence",
+                "requirement",
+                "ask",
+                "gap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "default": "",
+              "maxLength": 40,
+              "title": "Label",
+              "type": "string"
+            },
+            "position": {
+              "default": 0,
+              "title": "Position",
+              "type": "integer"
+            },
+            "producer": {
+              "enum": [
+                "writer",
+                "model",
+                "system"
+              ],
+              "title": "Producer",
+              "type": "string"
+            },
+            "quote": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/QuoteRef"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "style": {
+              "$ref": "#/$defs/NodeStyle"
+            },
+            "text": {
+              "maxLength": 600,
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            },
+            "thread": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Thread"
+            },
+            "updated_at": {
+              "title": "Updated At",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "text",
+            "producer"
+          ],
+          "title": "GraphNode",
+          "type": "object"
+        },
+        "GraphSummary": {
+          "properties": {
+            "ask": {
+              "$ref": "#/$defs/AskSummary"
+            },
+            "doc_type": {
+              "enum": [
+                "email",
+                "cover_letter"
+              ],
+              "title": "Doc Type",
+              "type": "string"
+            },
+            "draft": {
+              "$ref": "#/$defs/DraftSummary"
+            },
+            "findings": {
+              "$ref": "#/$defs/FindingCounts"
+            },
+            "main_point": {
+              "title": "Main Point",
+              "type": "string"
+            },
+            "mode": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "board",
+                    "map",
+                    "document"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Mode"
+            },
+            "points": {
+              "items": {
+                "$ref": "#/$defs/PointSummary"
+              },
+              "title": "Points",
+              "type": "array"
+            },
+            "reader": {
+              "title": "Reader",
+              "type": "string"
+            },
+            "requirements": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RequirementCounts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "session_id": {
+              "title": "Session Id",
+              "type": "string"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "version": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "session_id",
+            "version",
+            "doc_type",
+            "title",
+            "reader",
+            "main_point",
+            "points",
+            "ask",
+            "requirements",
+            "findings",
+            "draft"
+          ],
+          "title": "GraphSummary",
+          "type": "object"
+        },
+        "IntRange": {
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "minimum": 0,
+              "title": "Max",
+              "type": "integer"
+            },
+            "min": {
+              "minimum": 0,
+              "title": "Min",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "title": "IntRange",
+          "type": "object"
+        },
+        "NodeStyle": {
+          "additionalProperties": false,
+          "properties": {
+            "emphasis": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "critical"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Emphasis"
+            },
+            "note": {
+              "default": "",
+              "maxLength": 400,
+              "title": "Note",
+              "type": "string"
+            },
+            "sentences": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "support": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "words_per_sentence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "title": "NodeStyle",
+          "type": "object"
+        },
+        "Outline": {
+          "properties": {
+            "paragraphs": {
+              "items": {
+                "$ref": "#/$defs/OutlineParagraph"
+              },
+              "title": "Paragraphs",
+              "type": "array"
+            },
+            "parked": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Parked",
+              "type": "array"
+            },
+            "planned_words": {
+              "title": "Planned Words",
+              "type": "integer"
+            },
+            "unplaced": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Unplaced",
+              "type": "array"
+            }
+          },
+          "required": [
+            "paragraphs",
+            "planned_words",
+            "unplaced",
+            "parked"
+          ],
+          "title": "Outline",
+          "type": "object"
+        },
+        "OutlineParagraph": {
+          "properties": {
+            "becomes": {
+              "title": "Becomes",
+              "type": "string"
+            },
+            "emphasis": {
+              "default": "medium",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ],
+              "title": "Emphasis",
+              "type": "string"
+            },
+            "fingerprint": {
+              "title": "Fingerprint",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "literal": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Literal"
+            },
+            "notes": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Notes",
+              "type": "array"
+            },
+            "owner_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Owner Id"
+            },
+            "planned_words": {
+              "title": "Planned Words",
+              "type": "integer"
+            },
+            "role": {
+              "enum": [
+                "greeting",
+                "opening",
+                "body",
+                "closing",
+                "sign_off"
+              ],
+              "title": "Role",
+              "type": "string"
+            },
+            "sentences": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "thread": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thread"
+            },
+            "units": {
+              "items": {
+                "$ref": "#/$defs/OutlineUnit"
+              },
+              "title": "Units",
+              "type": "array"
+            },
+            "words_per_sentence": {
+              "$ref": "#/$defs/IntRange"
+            }
+          },
+          "required": [
+            "id",
+            "owner_id",
+            "role",
+            "thread",
+            "becomes",
+            "units",
+            "sentences",
+            "words_per_sentence",
+            "notes",
+            "planned_words",
+            "fingerprint"
+          ],
+          "title": "OutlineParagraph",
+          "type": "object"
+        },
+        "OutlineUnit": {
+          "properties": {
+            "addresses": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Addresses",
+              "type": "array"
+            },
+            "evidence_ids": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Evidence Ids",
+              "type": "array"
+            },
+            "gap_ids": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Gap Ids",
+              "type": "array"
+            },
+            "gap_labels": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Gap Labels",
+              "type": "array"
+            },
+            "kind": {
+              "enum": [
+                "main_point",
+                "point",
+                "evidence",
+                "requirement",
+                "ask",
+                "gap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "node_id": {
+              "title": "Node Id",
+              "type": "string"
+            },
+            "note": {
+              "default": "",
+              "title": "Note",
+              "type": "string"
+            },
+            "quotes": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Quotes",
+              "type": "array"
+            },
+            "role": {
+              "enum": [
+                "lead",
+                "sentence",
+                "bullet",
+                "backing",
+                "placeholder"
+              ],
+              "title": "Role",
+              "type": "string"
+            },
+            "sentences": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "words_per_sentence": {
+              "$ref": "#/$defs/IntRange"
+            }
+          },
+          "required": [
+            "node_id",
+            "kind",
+            "role",
+            "text",
+            "sentences",
+            "words_per_sentence"
+          ],
+          "title": "OutlineUnit",
+          "type": "object"
+        },
+        "PointSummary": {
+          "properties": {
+            "becomes": {
+              "title": "Becomes",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "backed",
+                "open",
+                "bare",
+                "parked",
+                "unplaced"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "support": {
+              "$ref": "#/$defs/SupportCount"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "thread": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thread"
+            }
+          },
+          "required": [
+            "id",
+            "text",
+            "thread",
+            "status",
+            "becomes",
+            "support"
+          ],
+          "title": "PointSummary",
+          "type": "object"
+        },
+        "ProfileLabels": {
+          "properties": {
+            "ask": {
+              "title": "Ask",
+              "type": "string"
+            },
+            "requirements": {
+              "title": "Requirements",
+              "type": "string"
+            }
+          },
+          "required": [
+            "ask",
+            "requirements"
+          ],
+          "title": "ProfileLabels",
+          "type": "object"
+        },
+        "QuoteRef": {
+          "additionalProperties": false,
+          "properties": {
+            "char_end": {
+              "minimum": 0,
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "minimum": 0,
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "exact": {
+              "title": "Exact",
+              "type": "string"
+            },
+            "prefix": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            },
+            "source_id": {
+              "title": "Source Id",
+              "type": "string"
+            },
+            "span_sha256": {
+              "title": "Span Sha256",
+              "type": "string"
+            },
+            "suffix": {
+              "default": "",
+              "title": "Suffix",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_id",
+            "exact",
+            "char_start",
+            "char_end",
+            "span_sha256"
+          ],
+          "title": "QuoteRef",
+          "type": "object"
+        },
+        "RequirementCounts": {
+          "properties": {
+            "answered": {
+              "title": "Answered",
+              "type": "integer"
+            },
+            "claimed": {
+              "title": "Claimed",
+              "type": "integer"
+            },
+            "unanswered": {
+              "title": "Unanswered",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "answered",
+            "claimed",
+            "unanswered"
+          ],
+          "title": "RequirementCounts",
+          "type": "object"
+        },
+        "SourceText": {
+          "additionalProperties": false,
+          "properties": {
+            "added_by": {
+              "enum": [
+                "writer",
+                "model",
+                "system"
+              ],
+              "title": "Added By",
+              "type": "string"
+            },
+            "created_at": {
+              "title": "Created At",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "notes",
+                "resume",
+                "job_posting",
+                "chat",
+                "other"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 60,
+              "title": "Label",
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 20000,
+              "title": "Text",
+              "type": "string"
+            },
+            "text_sha256": {
+              "title": "Text Sha256",
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "kind",
+            "text",
+            "text_sha256",
+            "added_by"
+          ],
+          "title": "SourceText",
+          "type": "object"
+        },
+        "StyleBrief": {
+          "additionalProperties": false,
+          "properties": {
+            "brief": {
+              "default": "",
+              "maxLength": 1200,
+              "title": "Brief",
+              "type": "string"
+            },
+            "greeting": {
+              "maxLength": 80,
+              "title": "Greeting",
+              "type": "string"
+            },
+            "paragraphs_max": {
+              "maximum": 9,
+              "minimum": 2,
+              "title": "Paragraphs Max",
+              "type": "integer"
+            },
+            "person": {
+              "default": "first_singular",
+              "enum": [
+                "first_singular",
+                "first_plural"
+              ],
+              "title": "Person",
+              "type": "string"
+            },
+            "sentences_per_paragraph": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "sign_off": {
+              "maxLength": 120,
+              "title": "Sign Off",
+              "type": "string"
+            },
+            "support_per_point": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "target_words": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "words_per_sentence": {
+              "$ref": "#/$defs/IntRange"
+            }
+          },
+          "required": [
+            "target_words",
+            "paragraphs_max",
+            "sentences_per_paragraph",
+            "words_per_sentence",
+            "support_per_point",
+            "greeting",
+            "sign_off"
+          ],
+          "title": "StyleBrief",
+          "type": "object"
+        },
+        "SupportCount": {
+          "properties": {
+            "have": {
+              "title": "Have",
+              "type": "integer"
+            },
+            "open": {
+              "title": "Open",
+              "type": "integer"
+            },
+            "want_max": {
+              "title": "Want Max",
+              "type": "integer"
+            },
+            "want_min": {
+              "title": "Want Min",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "have",
+            "open",
+            "want_min",
+            "want_max"
+          ],
+          "title": "SupportCount",
+          "type": "object"
+        },
+        "TextSelector": {
+          "properties": {
+            "char_end": {
+              "minimum": 0,
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "minimum": 0,
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "exact": {
+              "title": "Exact",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "document",
+                "paragraph",
+                "sentence",
+                "span"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "paragraph_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Paragraph Id"
+            },
+            "prefix": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            },
+            "revision_id": {
+              "title": "Revision Id",
+              "type": "string"
+            },
+            "sentence_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Sentence Id"
+            },
+            "suffix": {
+              "default": "",
+              "title": "Suffix",
+              "type": "string"
+            }
+          },
+          "required": [
+            "revision_id",
+            "kind",
+            "char_start",
+            "char_end",
+            "exact"
+          ],
+          "title": "TextSelector",
+          "type": "object"
+        },
+        "WritingGraph": {
+          "additionalProperties": false,
+          "properties": {
+            "doc_type": {
+              "enum": [
+                "email",
+                "cover_letter"
+              ],
+              "title": "Doc Type",
+              "type": "string"
+            },
+            "edges": {
+              "items": {
+                "$ref": "#/$defs/GraphEdge"
+              },
+              "title": "Edges",
+              "type": "array"
+            },
+            "nodes": {
+              "items": {
+                "$ref": "#/$defs/GraphNode"
+              },
+              "title": "Nodes",
+              "type": "array"
+            },
+            "reader": {
+              "default": "",
+              "maxLength": 120,
+              "title": "Reader",
+              "type": "string"
+            },
+            "schema_version": {
+              "const": 1,
+              "default": 1,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "sources": {
+              "items": {
+                "$ref": "#/$defs/SourceText"
+              },
+              "title": "Sources",
+              "type": "array"
+            },
+            "style": {
+              "$ref": "#/$defs/StyleBrief"
+            },
+            "title": {
+              "maxLength": 120,
+              "title": "Title",
+              "type": "string"
+            },
+            "version": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "doc_type",
+            "title",
+            "style"
+          ],
+          "title": "WritingGraph",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "draft": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GraphDraft"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draft_status": {
+          "$ref": "#/$defs/DraftStatus"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "graph": {
+          "$ref": "#/$defs/WritingGraph"
+        },
+        "labels": {
+          "$ref": "#/$defs/ProfileLabels"
+        },
+        "outline": {
+          "$ref": "#/$defs/Outline"
+        },
+        "roles": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Roles",
+          "type": "object"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "status": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Status",
+          "type": "object"
+        },
+        "summary": {
+          "$ref": "#/$defs/GraphSummary"
+        },
+        "support": {
+          "additionalProperties": {
+            "$ref": "#/$defs/SupportCount"
+          },
+          "title": "Support",
+          "type": "object"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        },
+        "writers": {
+          "items": {
+            "enum": [
+              "plain",
+              "openai"
+            ],
+            "type": "string"
+          },
+          "title": "Writers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "session_id",
+        "version",
+        "graph",
+        "outline",
+        "roles",
+        "status",
+        "support",
+        "findings",
+        "draft",
+        "draft_status",
+        "summary",
+        "writers",
+        "labels"
+      ],
+      "title": "BoardView",
+      "type": "object"
+    },
     "ContentPlan": {
       "$defs": {
         "ClarifyingDetail": {
@@ -291,6 +1833,1134 @@
         }
       },
       "title": "ContentPlan",
+      "type": "object"
+    },
+    "Finding": {
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Action"
+        },
+        "code": {
+          "enum": [
+            "no_support",
+            "requirement_unaddressed",
+            "quote_invalid",
+            "open_gap",
+            "unconfirmed_evidence",
+            "support_below_target",
+            "support_above_target",
+            "number_not_in_source",
+            "unplaced",
+            "over_budget",
+            "too_many_paragraphs",
+            "length_under",
+            "length_over",
+            "sentence_out_of_range",
+            "link_lost"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "node_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Node Id"
+        },
+        "paragraph_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paragraph Id"
+        },
+        "sentence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sentence Id"
+        },
+        "severity": {
+          "enum": [
+            "problem",
+            "open",
+            "hint"
+          ],
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "GraphDraft": {
+      "$defs": {
+        "DraftLink": {
+          "properties": {
+            "char_end": {
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "evidence_id": {
+              "title": "Evidence Id",
+              "type": "string"
+            },
+            "phrase": {
+              "title": "Phrase",
+              "type": "string"
+            }
+          },
+          "required": [
+            "evidence_id",
+            "phrase",
+            "char_start",
+            "char_end"
+          ],
+          "title": "DraftLink",
+          "type": "object"
+        },
+        "DraftParagraph": {
+          "properties": {
+            "char_end": {
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "composed_at": {
+              "title": "Composed At",
+              "type": "string"
+            },
+            "fingerprint": {
+              "title": "Fingerprint",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "owner_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Owner Id"
+            },
+            "role": {
+              "enum": [
+                "greeting",
+                "opening",
+                "body",
+                "closing",
+                "sign_off"
+              ],
+              "title": "Role",
+              "type": "string"
+            },
+            "sentences": {
+              "items": {
+                "$ref": "#/$defs/DraftSentence"
+              },
+              "title": "Sentences",
+              "type": "array"
+            },
+            "thread": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thread"
+            },
+            "writer": {
+              "enum": [
+                "system",
+                "plain",
+                "openai",
+                "host",
+                "manual"
+              ],
+              "title": "Writer",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "owner_id",
+            "role",
+            "thread",
+            "fingerprint",
+            "char_start",
+            "char_end",
+            "sentences",
+            "writer",
+            "composed_at"
+          ],
+          "title": "DraftParagraph",
+          "type": "object"
+        },
+        "DraftSentence": {
+          "properties": {
+            "added": {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              "title": "Added",
+              "type": "array"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "link_lost": {
+              "default": false,
+              "title": "Link Lost",
+              "type": "boolean"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/DraftLink"
+              },
+              "title": "Links",
+              "type": "array"
+            },
+            "node_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Node Id"
+            },
+            "placeholders": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Placeholders",
+              "type": "array"
+            },
+            "selector": {
+              "$ref": "#/$defs/TextSelector"
+            },
+            "words": {
+              "title": "Words",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "node_id",
+            "selector",
+            "words"
+          ],
+          "title": "DraftSentence",
+          "type": "object"
+        },
+        "TextSelector": {
+          "properties": {
+            "char_end": {
+              "minimum": 0,
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "minimum": 0,
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "exact": {
+              "title": "Exact",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "document",
+                "paragraph",
+                "sentence",
+                "span"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "paragraph_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Paragraph Id"
+            },
+            "prefix": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            },
+            "revision_id": {
+              "title": "Revision Id",
+              "type": "string"
+            },
+            "sentence_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Sentence Id"
+            },
+            "suffix": {
+              "default": "",
+              "title": "Suffix",
+              "type": "string"
+            }
+          },
+          "required": [
+            "revision_id",
+            "kind",
+            "char_start",
+            "char_end",
+            "exact"
+          ],
+          "title": "TextSelector",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "graph_version": {
+          "title": "Graph Version",
+          "type": "integer"
+        },
+        "paragraphs": {
+          "items": {
+            "$ref": "#/$defs/DraftParagraph"
+          },
+          "title": "Paragraphs",
+          "type": "array"
+        },
+        "previous": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Previous",
+          "type": "object"
+        },
+        "revision_id": {
+          "title": "Revision Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "graph_version",
+        "revision_id",
+        "text",
+        "paragraphs"
+      ],
+      "title": "GraphDraft",
+      "type": "object"
+    },
+    "GraphEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "producer": {
+          "enum": [
+            "writer",
+            "model",
+            "system"
+          ],
+          "title": "Producer",
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "supports",
+            "addresses",
+            "leads_to",
+            "needs"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "relation",
+        "producer"
+      ],
+      "title": "GraphEdge",
+      "type": "object"
+    },
+    "GraphNode": {
+      "$defs": {
+        "IntRange": {
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "minimum": 0,
+              "title": "Max",
+              "type": "integer"
+            },
+            "min": {
+              "minimum": 0,
+              "title": "Min",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "title": "IntRange",
+          "type": "object"
+        },
+        "NodeStyle": {
+          "additionalProperties": false,
+          "properties": {
+            "emphasis": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "critical"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Emphasis"
+            },
+            "note": {
+              "default": "",
+              "maxLength": 400,
+              "title": "Note",
+              "type": "string"
+            },
+            "sentences": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "support": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "words_per_sentence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "title": "NodeStyle",
+          "type": "object"
+        },
+        "QuoteRef": {
+          "additionalProperties": false,
+          "properties": {
+            "char_end": {
+              "minimum": 0,
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "minimum": 0,
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "exact": {
+              "title": "Exact",
+              "type": "string"
+            },
+            "prefix": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            },
+            "source_id": {
+              "title": "Source Id",
+              "type": "string"
+            },
+            "span_sha256": {
+              "title": "Span Sha256",
+              "type": "string"
+            },
+            "suffix": {
+              "default": "",
+              "title": "Suffix",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_id",
+            "exact",
+            "char_start",
+            "char_end",
+            "span_sha256"
+          ],
+          "title": "QuoteRef",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "quoted",
+                "stated",
+                "unconfirmed"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Basis"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "doc_role": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "opening",
+            "paragraph",
+            "sentence",
+            "bullet",
+            "backing",
+            "closing",
+            "placeholder",
+            "omit"
+          ],
+          "title": "Doc Role",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "main_point",
+            "point",
+            "evidence",
+            "requirement",
+            "ask",
+            "gap"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "maxLength": 40,
+          "title": "Label",
+          "type": "string"
+        },
+        "position": {
+          "default": 0,
+          "title": "Position",
+          "type": "integer"
+        },
+        "producer": {
+          "enum": [
+            "writer",
+            "model",
+            "system"
+          ],
+          "title": "Producer",
+          "type": "string"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuoteRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "style": {
+          "$ref": "#/$defs/NodeStyle"
+        },
+        "text": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "thread": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thread"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "text",
+        "producer"
+      ],
+      "title": "GraphNode",
+      "type": "object"
+    },
+    "GraphSummary": {
+      "$defs": {
+        "AskSummary": {
+          "properties": {
+            "open": {
+              "title": "Open",
+              "type": "integer"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "text",
+            "open"
+          ],
+          "title": "AskSummary",
+          "type": "object"
+        },
+        "DraftSummary": {
+          "properties": {
+            "out_of_date": {
+              "title": "Out Of Date",
+              "type": "integer"
+            },
+            "status": {
+              "enum": [
+                "none",
+                "in_sync",
+                "reordered",
+                "out_of_date"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "words": {
+              "title": "Words",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "status",
+            "words",
+            "target",
+            "out_of_date"
+          ],
+          "title": "DraftSummary",
+          "type": "object"
+        },
+        "FindingCounts": {
+          "properties": {
+            "by_code": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "title": "By Code",
+              "type": "object"
+            },
+            "hints": {
+              "default": 0,
+              "title": "Hints",
+              "type": "integer"
+            },
+            "open": {
+              "default": 0,
+              "title": "Open",
+              "type": "integer"
+            },
+            "problems": {
+              "default": 0,
+              "title": "Problems",
+              "type": "integer"
+            },
+            "top": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Top",
+              "type": "array"
+            }
+          },
+          "title": "FindingCounts",
+          "type": "object"
+        },
+        "IntRange": {
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "minimum": 0,
+              "title": "Max",
+              "type": "integer"
+            },
+            "min": {
+              "minimum": 0,
+              "title": "Min",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "title": "IntRange",
+          "type": "object"
+        },
+        "PointSummary": {
+          "properties": {
+            "becomes": {
+              "title": "Becomes",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "backed",
+                "open",
+                "bare",
+                "parked",
+                "unplaced"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "support": {
+              "$ref": "#/$defs/SupportCount"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "thread": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thread"
+            }
+          },
+          "required": [
+            "id",
+            "text",
+            "thread",
+            "status",
+            "becomes",
+            "support"
+          ],
+          "title": "PointSummary",
+          "type": "object"
+        },
+        "RequirementCounts": {
+          "properties": {
+            "answered": {
+              "title": "Answered",
+              "type": "integer"
+            },
+            "claimed": {
+              "title": "Claimed",
+              "type": "integer"
+            },
+            "unanswered": {
+              "title": "Unanswered",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "answered",
+            "claimed",
+            "unanswered"
+          ],
+          "title": "RequirementCounts",
+          "type": "object"
+        },
+        "SupportCount": {
+          "properties": {
+            "have": {
+              "title": "Have",
+              "type": "integer"
+            },
+            "open": {
+              "title": "Open",
+              "type": "integer"
+            },
+            "want_max": {
+              "title": "Want Max",
+              "type": "integer"
+            },
+            "want_min": {
+              "title": "Want Min",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "have",
+            "open",
+            "want_min",
+            "want_max"
+          ],
+          "title": "SupportCount",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "ask": {
+          "$ref": "#/$defs/AskSummary"
+        },
+        "doc_type": {
+          "enum": [
+            "email",
+            "cover_letter"
+          ],
+          "title": "Doc Type",
+          "type": "string"
+        },
+        "draft": {
+          "$ref": "#/$defs/DraftSummary"
+        },
+        "findings": {
+          "$ref": "#/$defs/FindingCounts"
+        },
+        "main_point": {
+          "title": "Main Point",
+          "type": "string"
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "board",
+                "map",
+                "document"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mode"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/PointSummary"
+          },
+          "title": "Points",
+          "type": "array"
+        },
+        "reader": {
+          "title": "Reader",
+          "type": "string"
+        },
+        "requirements": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequirementCounts"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "session_id",
+        "version",
+        "doc_type",
+        "title",
+        "reader",
+        "main_point",
+        "points",
+        "ask",
+        "requirements",
+        "findings",
+        "draft"
+      ],
+      "title": "GraphSummary",
+      "type": "object"
+    },
+    "NodeStyle": {
+      "$defs": {
+        "IntRange": {
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "minimum": 0,
+              "title": "Max",
+              "type": "integer"
+            },
+            "min": {
+              "minimum": 0,
+              "title": "Min",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "title": "IntRange",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "emphasis": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Emphasis"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 400,
+          "title": "Note",
+          "type": "string"
+        },
+        "sentences": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "support": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "words_per_sentence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "NodeStyle",
+      "type": "object"
+    },
+    "QuoteRef": {
+      "additionalProperties": false,
+      "properties": {
+        "char_end": {
+          "minimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "exact": {
+          "title": "Exact",
+          "type": "string"
+        },
+        "prefix": {
+          "default": "",
+          "title": "Prefix",
+          "type": "string"
+        },
+        "source_id": {
+          "title": "Source Id",
+          "type": "string"
+        },
+        "span_sha256": {
+          "title": "Span Sha256",
+          "type": "string"
+        },
+        "suffix": {
+          "default": "",
+          "title": "Suffix",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "exact",
+        "char_start",
+        "char_end",
+        "span_sha256"
+      ],
+      "title": "QuoteRef",
       "type": "object"
     },
     "RewriteRequest": {
@@ -627,6 +3297,144 @@
       "title": "RewriteSuggestion",
       "type": "object"
     },
+    "SourceText": {
+      "additionalProperties": false,
+      "properties": {
+        "added_by": {
+          "enum": [
+            "writer",
+            "model",
+            "system"
+          ],
+          "title": "Added By",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "notes",
+            "resume",
+            "job_posting",
+            "chat",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 60,
+          "title": "Label",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 20000,
+          "title": "Text",
+          "type": "string"
+        },
+        "text_sha256": {
+          "title": "Text Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "kind",
+        "text",
+        "text_sha256",
+        "added_by"
+      ],
+      "title": "SourceText",
+      "type": "object"
+    },
+    "StyleBrief": {
+      "$defs": {
+        "IntRange": {
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "minimum": 0,
+              "title": "Max",
+              "type": "integer"
+            },
+            "min": {
+              "minimum": 0,
+              "title": "Min",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "title": "IntRange",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "brief": {
+          "default": "",
+          "maxLength": 1200,
+          "title": "Brief",
+          "type": "string"
+        },
+        "greeting": {
+          "maxLength": 80,
+          "title": "Greeting",
+          "type": "string"
+        },
+        "paragraphs_max": {
+          "maximum": 9,
+          "minimum": 2,
+          "title": "Paragraphs Max",
+          "type": "integer"
+        },
+        "person": {
+          "default": "first_singular",
+          "enum": [
+            "first_singular",
+            "first_plural"
+          ],
+          "title": "Person",
+          "type": "string"
+        },
+        "sentences_per_paragraph": {
+          "$ref": "#/$defs/IntRange"
+        },
+        "sign_off": {
+          "maxLength": 120,
+          "title": "Sign Off",
+          "type": "string"
+        },
+        "support_per_point": {
+          "$ref": "#/$defs/IntRange"
+        },
+        "target_words": {
+          "$ref": "#/$defs/IntRange"
+        },
+        "words_per_sentence": {
+          "$ref": "#/$defs/IntRange"
+        }
+      },
+      "required": [
+        "target_words",
+        "paragraphs_max",
+        "sentences_per_paragraph",
+        "words_per_sentence",
+        "support_per_point",
+        "greeting",
+        "sign_off"
+      ],
+      "title": "StyleBrief",
+      "type": "object"
+    },
     "TextSelector": {
       "properties": {
         "char_end": {
@@ -769,6 +3577,487 @@
       "title": "WritingContext",
       "type": "object"
     },
+    "WritingGraph": {
+      "$defs": {
+        "GraphEdge": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "producer": {
+              "enum": [
+                "writer",
+                "model",
+                "system"
+              ],
+              "title": "Producer",
+              "type": "string"
+            },
+            "relation": {
+              "enum": [
+                "supports",
+                "addresses",
+                "leads_to",
+                "needs"
+              ],
+              "title": "Relation",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "target": {
+              "title": "Target",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "target",
+            "relation",
+            "producer"
+          ],
+          "title": "GraphEdge",
+          "type": "object"
+        },
+        "GraphNode": {
+          "additionalProperties": false,
+          "properties": {
+            "basis": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "quoted",
+                    "stated",
+                    "unconfirmed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Basis"
+            },
+            "created_at": {
+              "title": "Created At",
+              "type": "string"
+            },
+            "doc_role": {
+              "default": "auto",
+              "enum": [
+                "auto",
+                "opening",
+                "paragraph",
+                "sentence",
+                "bullet",
+                "backing",
+                "closing",
+                "placeholder",
+                "omit"
+              ],
+              "title": "Doc Role",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "main_point",
+                "point",
+                "evidence",
+                "requirement",
+                "ask",
+                "gap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "default": "",
+              "maxLength": 40,
+              "title": "Label",
+              "type": "string"
+            },
+            "position": {
+              "default": 0,
+              "title": "Position",
+              "type": "integer"
+            },
+            "producer": {
+              "enum": [
+                "writer",
+                "model",
+                "system"
+              ],
+              "title": "Producer",
+              "type": "string"
+            },
+            "quote": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/QuoteRef"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "style": {
+              "$ref": "#/$defs/NodeStyle"
+            },
+            "text": {
+              "maxLength": 600,
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            },
+            "thread": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Thread"
+            },
+            "updated_at": {
+              "title": "Updated At",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "text",
+            "producer"
+          ],
+          "title": "GraphNode",
+          "type": "object"
+        },
+        "IntRange": {
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "minimum": 0,
+              "title": "Max",
+              "type": "integer"
+            },
+            "min": {
+              "minimum": 0,
+              "title": "Min",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "title": "IntRange",
+          "type": "object"
+        },
+        "NodeStyle": {
+          "additionalProperties": false,
+          "properties": {
+            "emphasis": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "critical"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Emphasis"
+            },
+            "note": {
+              "default": "",
+              "maxLength": 400,
+              "title": "Note",
+              "type": "string"
+            },
+            "sentences": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "support": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "words_per_sentence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "title": "NodeStyle",
+          "type": "object"
+        },
+        "QuoteRef": {
+          "additionalProperties": false,
+          "properties": {
+            "char_end": {
+              "minimum": 0,
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "minimum": 0,
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "exact": {
+              "title": "Exact",
+              "type": "string"
+            },
+            "prefix": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            },
+            "source_id": {
+              "title": "Source Id",
+              "type": "string"
+            },
+            "span_sha256": {
+              "title": "Span Sha256",
+              "type": "string"
+            },
+            "suffix": {
+              "default": "",
+              "title": "Suffix",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_id",
+            "exact",
+            "char_start",
+            "char_end",
+            "span_sha256"
+          ],
+          "title": "QuoteRef",
+          "type": "object"
+        },
+        "SourceText": {
+          "additionalProperties": false,
+          "properties": {
+            "added_by": {
+              "enum": [
+                "writer",
+                "model",
+                "system"
+              ],
+              "title": "Added By",
+              "type": "string"
+            },
+            "created_at": {
+              "title": "Created At",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "notes",
+                "resume",
+                "job_posting",
+                "chat",
+                "other"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 60,
+              "title": "Label",
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 20000,
+              "title": "Text",
+              "type": "string"
+            },
+            "text_sha256": {
+              "title": "Text Sha256",
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "kind",
+            "text",
+            "text_sha256",
+            "added_by"
+          ],
+          "title": "SourceText",
+          "type": "object"
+        },
+        "StyleBrief": {
+          "additionalProperties": false,
+          "properties": {
+            "brief": {
+              "default": "",
+              "maxLength": 1200,
+              "title": "Brief",
+              "type": "string"
+            },
+            "greeting": {
+              "maxLength": 80,
+              "title": "Greeting",
+              "type": "string"
+            },
+            "paragraphs_max": {
+              "maximum": 9,
+              "minimum": 2,
+              "title": "Paragraphs Max",
+              "type": "integer"
+            },
+            "person": {
+              "default": "first_singular",
+              "enum": [
+                "first_singular",
+                "first_plural"
+              ],
+              "title": "Person",
+              "type": "string"
+            },
+            "sentences_per_paragraph": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "sign_off": {
+              "maxLength": 120,
+              "title": "Sign Off",
+              "type": "string"
+            },
+            "support_per_point": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "target_words": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "words_per_sentence": {
+              "$ref": "#/$defs/IntRange"
+            }
+          },
+          "required": [
+            "target_words",
+            "paragraphs_max",
+            "sentences_per_paragraph",
+            "words_per_sentence",
+            "support_per_point",
+            "greeting",
+            "sign_off"
+          ],
+          "title": "StyleBrief",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "doc_type": {
+          "enum": [
+            "email",
+            "cover_letter"
+          ],
+          "title": "Doc Type",
+          "type": "string"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/GraphEdge"
+          },
+          "title": "Edges",
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/GraphNode"
+          },
+          "title": "Nodes",
+          "type": "array"
+        },
+        "reader": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Reader",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceText"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "style": {
+          "$ref": "#/$defs/StyleBrief"
+        },
+        "title": {
+          "maxLength": 120,
+          "title": "Title",
+          "type": "string"
+        },
+        "version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "doc_type",
+        "title",
+        "style"
+      ],
+      "title": "WritingGraph",
+      "type": "object"
+    },
     "WritingSession": {
       "$defs": {
         "Annotation": {
@@ -898,6 +4187,482 @@
           "title": "ContentPlan",
           "type": "object"
         },
+        "DraftLink": {
+          "properties": {
+            "char_end": {
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "evidence_id": {
+              "title": "Evidence Id",
+              "type": "string"
+            },
+            "phrase": {
+              "title": "Phrase",
+              "type": "string"
+            }
+          },
+          "required": [
+            "evidence_id",
+            "phrase",
+            "char_start",
+            "char_end"
+          ],
+          "title": "DraftLink",
+          "type": "object"
+        },
+        "DraftParagraph": {
+          "properties": {
+            "char_end": {
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "composed_at": {
+              "title": "Composed At",
+              "type": "string"
+            },
+            "fingerprint": {
+              "title": "Fingerprint",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "owner_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Owner Id"
+            },
+            "role": {
+              "enum": [
+                "greeting",
+                "opening",
+                "body",
+                "closing",
+                "sign_off"
+              ],
+              "title": "Role",
+              "type": "string"
+            },
+            "sentences": {
+              "items": {
+                "$ref": "#/$defs/DraftSentence"
+              },
+              "title": "Sentences",
+              "type": "array"
+            },
+            "thread": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thread"
+            },
+            "writer": {
+              "enum": [
+                "system",
+                "plain",
+                "openai",
+                "host",
+                "manual"
+              ],
+              "title": "Writer",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "owner_id",
+            "role",
+            "thread",
+            "fingerprint",
+            "char_start",
+            "char_end",
+            "sentences",
+            "writer",
+            "composed_at"
+          ],
+          "title": "DraftParagraph",
+          "type": "object"
+        },
+        "DraftSentence": {
+          "properties": {
+            "added": {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              "title": "Added",
+              "type": "array"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "link_lost": {
+              "default": false,
+              "title": "Link Lost",
+              "type": "boolean"
+            },
+            "links": {
+              "items": {
+                "$ref": "#/$defs/DraftLink"
+              },
+              "title": "Links",
+              "type": "array"
+            },
+            "node_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Node Id"
+            },
+            "placeholders": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Placeholders",
+              "type": "array"
+            },
+            "selector": {
+              "$ref": "#/$defs/TextSelector"
+            },
+            "words": {
+              "title": "Words",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "node_id",
+            "selector",
+            "words"
+          ],
+          "title": "DraftSentence",
+          "type": "object"
+        },
+        "GraphDraft": {
+          "properties": {
+            "graph_version": {
+              "title": "Graph Version",
+              "type": "integer"
+            },
+            "paragraphs": {
+              "items": {
+                "$ref": "#/$defs/DraftParagraph"
+              },
+              "title": "Paragraphs",
+              "type": "array"
+            },
+            "previous": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "title": "Previous",
+              "type": "object"
+            },
+            "revision_id": {
+              "title": "Revision Id",
+              "type": "string"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "graph_version",
+            "revision_id",
+            "text",
+            "paragraphs"
+          ],
+          "title": "GraphDraft",
+          "type": "object"
+        },
+        "GraphEdge": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "producer": {
+              "enum": [
+                "writer",
+                "model",
+                "system"
+              ],
+              "title": "Producer",
+              "type": "string"
+            },
+            "relation": {
+              "enum": [
+                "supports",
+                "addresses",
+                "leads_to",
+                "needs"
+              ],
+              "title": "Relation",
+              "type": "string"
+            },
+            "source": {
+              "title": "Source",
+              "type": "string"
+            },
+            "target": {
+              "title": "Target",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "target",
+            "relation",
+            "producer"
+          ],
+          "title": "GraphEdge",
+          "type": "object"
+        },
+        "GraphNode": {
+          "additionalProperties": false,
+          "properties": {
+            "basis": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "quoted",
+                    "stated",
+                    "unconfirmed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Basis"
+            },
+            "created_at": {
+              "title": "Created At",
+              "type": "string"
+            },
+            "doc_role": {
+              "default": "auto",
+              "enum": [
+                "auto",
+                "opening",
+                "paragraph",
+                "sentence",
+                "bullet",
+                "backing",
+                "closing",
+                "placeholder",
+                "omit"
+              ],
+              "title": "Doc Role",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "main_point",
+                "point",
+                "evidence",
+                "requirement",
+                "ask",
+                "gap"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "default": "",
+              "maxLength": 40,
+              "title": "Label",
+              "type": "string"
+            },
+            "position": {
+              "default": 0,
+              "title": "Position",
+              "type": "integer"
+            },
+            "producer": {
+              "enum": [
+                "writer",
+                "model",
+                "system"
+              ],
+              "title": "Producer",
+              "type": "string"
+            },
+            "quote": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/QuoteRef"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "style": {
+              "$ref": "#/$defs/NodeStyle"
+            },
+            "text": {
+              "maxLength": 600,
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            },
+            "thread": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Thread"
+            },
+            "updated_at": {
+              "title": "Updated At",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "text",
+            "producer"
+          ],
+          "title": "GraphNode",
+          "type": "object"
+        },
+        "IntRange": {
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "minimum": 0,
+              "title": "Max",
+              "type": "integer"
+            },
+            "min": {
+              "minimum": 0,
+              "title": "Min",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "title": "IntRange",
+          "type": "object"
+        },
+        "NodeStyle": {
+          "additionalProperties": false,
+          "properties": {
+            "emphasis": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "critical"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Emphasis"
+            },
+            "note": {
+              "default": "",
+              "maxLength": 400,
+              "title": "Note",
+              "type": "string"
+            },
+            "sentences": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "support": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "words_per_sentence": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IntRange"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "title": "NodeStyle",
+          "type": "object"
+        },
         "ParagraphPlan": {
           "properties": {
             "desired_role": {
@@ -985,6 +4750,52 @@
           "title": "ParagraphPlan",
           "type": "object"
         },
+        "QuoteRef": {
+          "additionalProperties": false,
+          "properties": {
+            "char_end": {
+              "minimum": 0,
+              "title": "Char End",
+              "type": "integer"
+            },
+            "char_start": {
+              "minimum": 0,
+              "title": "Char Start",
+              "type": "integer"
+            },
+            "exact": {
+              "title": "Exact",
+              "type": "string"
+            },
+            "prefix": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            },
+            "source_id": {
+              "title": "Source Id",
+              "type": "string"
+            },
+            "span_sha256": {
+              "title": "Span Sha256",
+              "type": "string"
+            },
+            "suffix": {
+              "default": "",
+              "title": "Suffix",
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_id",
+            "exact",
+            "char_start",
+            "char_end",
+            "span_sha256"
+          ],
+          "title": "QuoteRef",
+          "type": "object"
+        },
         "RewriteSuggestion": {
           "properties": {
             "confidence": {
@@ -1044,6 +4855,121 @@
             "confidence"
           ],
           "title": "RewriteSuggestion",
+          "type": "object"
+        },
+        "SourceText": {
+          "additionalProperties": false,
+          "properties": {
+            "added_by": {
+              "enum": [
+                "writer",
+                "model",
+                "system"
+              ],
+              "title": "Added By",
+              "type": "string"
+            },
+            "created_at": {
+              "title": "Created At",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "notes",
+                "resume",
+                "job_posting",
+                "chat",
+                "other"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 60,
+              "title": "Label",
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 20000,
+              "title": "Text",
+              "type": "string"
+            },
+            "text_sha256": {
+              "title": "Text Sha256",
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "kind",
+            "text",
+            "text_sha256",
+            "added_by"
+          ],
+          "title": "SourceText",
+          "type": "object"
+        },
+        "StyleBrief": {
+          "additionalProperties": false,
+          "properties": {
+            "brief": {
+              "default": "",
+              "maxLength": 1200,
+              "title": "Brief",
+              "type": "string"
+            },
+            "greeting": {
+              "maxLength": 80,
+              "title": "Greeting",
+              "type": "string"
+            },
+            "paragraphs_max": {
+              "maximum": 9,
+              "minimum": 2,
+              "title": "Paragraphs Max",
+              "type": "integer"
+            },
+            "person": {
+              "default": "first_singular",
+              "enum": [
+                "first_singular",
+                "first_plural"
+              ],
+              "title": "Person",
+              "type": "string"
+            },
+            "sentences_per_paragraph": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "sign_off": {
+              "maxLength": 120,
+              "title": "Sign Off",
+              "type": "string"
+            },
+            "support_per_point": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "target_words": {
+              "$ref": "#/$defs/IntRange"
+            },
+            "words_per_sentence": {
+              "$ref": "#/$defs/IntRange"
+            }
+          },
+          "required": [
+            "target_words",
+            "paragraphs_max",
+            "sentences_per_paragraph",
+            "words_per_sentence",
+            "support_per_point",
+            "greeting",
+            "sign_off"
+          ],
+          "title": "StyleBrief",
           "type": "object"
         },
         "TextSelector": {
@@ -1187,6 +5113,73 @@
           },
           "title": "WritingContext",
           "type": "object"
+        },
+        "WritingGraph": {
+          "additionalProperties": false,
+          "properties": {
+            "doc_type": {
+              "enum": [
+                "email",
+                "cover_letter"
+              ],
+              "title": "Doc Type",
+              "type": "string"
+            },
+            "edges": {
+              "items": {
+                "$ref": "#/$defs/GraphEdge"
+              },
+              "title": "Edges",
+              "type": "array"
+            },
+            "nodes": {
+              "items": {
+                "$ref": "#/$defs/GraphNode"
+              },
+              "title": "Nodes",
+              "type": "array"
+            },
+            "reader": {
+              "default": "",
+              "maxLength": 120,
+              "title": "Reader",
+              "type": "string"
+            },
+            "schema_version": {
+              "const": 1,
+              "default": 1,
+              "title": "Schema Version",
+              "type": "integer"
+            },
+            "sources": {
+              "items": {
+                "$ref": "#/$defs/SourceText"
+              },
+              "title": "Sources",
+              "type": "array"
+            },
+            "style": {
+              "$ref": "#/$defs/StyleBrief"
+            },
+            "title": {
+              "maxLength": 120,
+              "title": "Title",
+              "type": "string"
+            },
+            "version": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "doc_type",
+            "title",
+            "style"
+          ],
+          "title": "WritingGraph",
+          "type": "object"
         }
       },
       "properties": {
@@ -1206,6 +5199,28 @@
         "created_at": {
           "title": "Created At",
           "type": "string"
+        },
+        "graph": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WritingGraph"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "graph_draft": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GraphDraft"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "id": {
           "title": "Id",

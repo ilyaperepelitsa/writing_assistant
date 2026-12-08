@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from assistant_api.primitives import Emphasis, new_id, now_iso
+from assistant_api.primitives import Emphasis, TextSelector, new_id, now_iso
 
 DocType = Literal["email", "cover_letter"]
 NodeKind = Literal["main_point", "point", "evidence", "requirement", "ask", "gap"]
@@ -274,3 +274,49 @@ class ChangeResult(_Strict):
     version: int
     created: dict[str, str] = Field(default_factory=dict)
     issues: list[Issue] = Field(default_factory=list)
+
+
+# The stored draft and its map (3.4). Built and read by draft.py; defined here so the session
+# model can hold it without importing the pipeline (S9).
+
+Writer = Literal["system", "plain", "openai", "host", "manual"]
+ParagraphRole = Literal["greeting", "opening", "body", "closing", "sign_off"]
+
+
+class DraftLink(BaseModel):
+    evidence_id: str
+    phrase: str
+    char_start: int  # offsets into the full draft text, code points
+    char_end: int
+
+
+class DraftSentence(BaseModel):
+    id: str  # "<paragraph id>.s<n>"
+    node_id: str | None  # None for the greeting and sign-off
+    selector: TextSelector  # kind="sentence", paragraph_id, sentence_id, prefix, suffix
+    links: list[DraftLink] = Field(default_factory=list)
+    placeholders: list[str] = Field(default_factory=list)  # gap node ids rendered here
+    added: list[tuple[int, int]] = Field(default_factory=list)  # relative to the sentence
+    words: int
+    link_lost: bool = False
+
+
+class DraftParagraph(BaseModel):
+    id: str
+    owner_id: str | None
+    role: ParagraphRole
+    thread: int | None
+    fingerprint: str
+    char_start: int
+    char_end: int
+    sentences: list[DraftSentence]
+    writer: Writer
+    composed_at: str
+
+
+class GraphDraft(BaseModel):
+    graph_version: int  # the graph version this draft was last brought up to date with
+    revision_id: str  # equals WritingSession.revision_id when in sync
+    text: str
+    paragraphs: list[DraftParagraph]
+    previous: dict[str, str] = Field(default_factory=dict)  # changed paragraphs' old text

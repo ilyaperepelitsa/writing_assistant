@@ -247,3 +247,44 @@ def test_session_store_preserves_concurrent_process_saves(tmp_path):
 
     assert saved == expected
     assert {session.id for session in SessionStore(store_path).list()} == expected
+
+
+def test_session_put_preserves_graph_and_draft_map(client):
+    import asyncio
+
+    from test_graph_service import email_payload
+
+    from assistant_api.graph import service
+
+    store = api_main.get_store()
+    created = asyncio.run(service.create_graph(email_payload(), channel="model", store=store))
+    session_id = created.summary.session_id
+    stored = store.get(session_id)
+
+    # An open tab sends the session back with no graph, then with a different one.
+    body = client.get(f"/sessions/{session_id}").json()
+    body["graph"] = None
+    body["graph_draft"] = None
+    assert client.put(f"/sessions/{session_id}", json=body).status_code == 200
+    assert store.get(session_id).graph == stored.graph
+    assert store.get(session_id).graph_draft == stored.graph_draft
+
+    other = stored.graph.model_copy(update={"title": "Another graph", "version": 9})
+    body["graph"] = other.model_dump(mode="json")
+    assert client.put(f"/sessions/{session_id}", json=body).status_code == 200
+    after = store.get(session_id)
+    assert after.graph == stored.graph and after.graph_draft == stored.graph_draft
+
+    # Changing the text on a graph session reconciles the draft map.
+    body = client.get(f"/sessions/{session_id}").json()
+    body["source_markdown"] = body["source_markdown"].replace(
+        "Customers will not notice the delay.", "Customers will hardly notice the delay."
+    )
+    updated = client.put(f"/sessions/{session_id}", json=body).json()
+    after = store.get(session_id)
+    assert after.graph == stored.graph
+    assert after.revision_id == updated["revision_id"] != stored.revision_id
+    assert after.graph_draft.text == after.source_markdown
+    assert after.graph_draft.revision_id == after.revision_id
+    lost = [s for p in after.graph_draft.paragraphs for s in p.sentences if s.link_lost]
+    assert [s.node_id for s in lost] == [created.created["C"]]

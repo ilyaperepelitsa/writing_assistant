@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from assistant_api.graph.models import GraphDraft, WritingGraph
 from assistant_api.primitives import Emphasis, TextSelector, new_id, now_iso  # noqa: F401  (re-exported)
 
 DetailType = Literal["fact", "example", "argument", "counterpoint", "tone", "constraint"]
@@ -71,6 +72,9 @@ class WritingSession(BaseModel):
     rewrite_suggestions: list["RewriteSuggestion"] = Field(default_factory=list)
     created_at: str = Field(default_factory=now_iso)
     updated_at: str = Field(default_factory=now_iso)
+    # Server-owned (S9): written only by graph/service.py; PUT keeps the stored copies.
+    graph: WritingGraph | None = None
+    graph_draft: GraphDraft | None = None
 
 
 class CreateSessionRequest(BaseModel):

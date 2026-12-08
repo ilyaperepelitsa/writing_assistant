@@ -81,16 +81,19 @@ def apply_changes(
     *,
     expected_version: int,
     channel: Channel,
+    limit: int | None = MAX_CHANGES,
 ) -> tuple[WritingGraph, ChangeResult]:
-    """Apply a change set to a copy of `graph`; the input is never modified."""
+    """Apply a change set to a copy of `graph`; the input is never modified.
+
+    `limit=None` is for `create_graph` only: a whole payload is one set, however long (3.1);
+    MAX_NODES and MAX_SOURCES still bound it.
+    """
     if expected_version != graph.version:
         raise GraphError(
             "version_conflict", f"expected {expected_version}, current {graph.version}"
         )
-    if len(changes) > MAX_CHANGES:
-        raise GraphError(
-            "too_many_changes", f"{len(changes)} changes in one set; at most {MAX_CHANGES}."
-        )
+    if limit is not None and len(changes) > limit:
+        raise GraphError("too_many_changes", f"{len(changes)} changes in one set; at most {limit}.")
     run = _Run(graph.model_copy(deep=True), channel)
     for index, raw in enumerate(changes):
         run.index = index
