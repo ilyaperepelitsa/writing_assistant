@@ -125,3 +125,34 @@ class GraphBuilder:
         renumber_positions(self.graph)
         assign_threads(self.graph)
         return self.graph
+
+
+E1_TEXTS = [
+    "We should move the Atlas cutover from 14 January to 28 January.",
+    "The billing data is not ready for a 14 January cutover. In the 4 December test run, 11 of 38 "
+    "merchant accounts still failed reconciliation. The vendor's ledger fix ships on 9 January.",
+    "Cutting over on the original date would cost more than waiting [missing: cost of delay]. "
+    "The last manual reconciliation took finance 6 working days.",
+    "Customers will not notice the delay.",
+    "Please approve the 28 January date [missing: deadline].",
+]
+
+
+def e1_like():
+    b = GraphBuilder(
+        main="We should move the Atlas cutover from 14 January to 28 January.",
+        ask="Please approve the 28 January date.",
+        greeting="Hi Dana,",
+        sign_off="Thanks,\nSam",
+    )
+    a = b.point("The billing data is not ready for a 14 January cutover.")
+    b.evidence(
+        "In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation.", a
+    )
+    b.evidence("The vendor's ledger fix ships on 9 January.", a)
+    pb = b.point("Cutting over on the original date would cost more than waiting.")
+    b.gap(pb, "cost of delay", "What would two more weeks cost?")
+    b.evidence("The last manual reconciliation took finance 6 working days.", pb)
+    c = b.point("Customers will not notice the delay")
+    b.gap(b.ask, "deadline", "By when do you need an answer?")
+    return b, a, pb, c

@@ -299,7 +299,7 @@ class DraftLink(BaseModel):
 
 class DraftSentence(BaseModel):
     id: str                         # "<paragraph id>.s<n>"
-    node_id: str
+    node_id: str | None             # None for the greeting and sign-off
     selector: TextSelector          # kind="sentence", paragraph_id, sentence_id, prefix, suffix
     links: list[DraftLink] = []
     placeholders: list[str] = []    # gap node ids rendered in this sentence
@@ -325,14 +325,29 @@ class GraphDraft(BaseModel):
     text: str
     paragraphs: list[DraftParagraph]
     previous: dict[str, str] = {}   # paragraph id -> its text before the last update, changed ones only
+
+class DraftStatus(BaseModel):
+    overall: Literal["none", "in_sync", "reordered", "out_of_date"]
+    paragraphs: dict[str, Literal["fresh", "stale", "new", "removed"]]
+    manual: list[str] = []          # paragraphs edited by hand (writer "manual")
 ```
 
-Assembly, `assemble(outline, composed, kept) -> GraphDraft`:
+Every function in `draft.py` takes the graph and the stored draft and returns new values. Loading
+them from the session and saving the result is `service.py`'s job (S9), so the draft functions are
+pure and the tests in S8 need no store.
 
-1. Paragraph text is its sentences joined by one space. Bullet units are laid out as lines that
-   start with `- ` after the lead sentences. The greeting and sign-off are their literals.
-2. The draft text is the paragraphs in outline order joined by `"\n\n"`. That is the separator the
-   existing `mock_engine` splits on, so `analyze_session` sees the same paragraphs.
+Assembly, `assemble(outline, composed, *, previous=None, kept=(), revision_id=None,
+graph_version, writer="plain") -> GraphDraft`:
+
+1. Paragraph text is its sentences joined by one space. A bullet unit is a line of its own that
+   starts with `- `: `"\n- "` before it, or just `"- "` when it opens the paragraph; a sentence after
+   a bullet starts a new line. The greeting and sign-off are their literals, copied as stored when
+   their fingerprint is unchanged. An empty literal is no paragraph text: its paragraph gets a
+   zero-length span and no sentence. A paragraph in `kept` is copied from `previous` byte for byte.
+2. The draft text is the non-empty paragraphs in outline order joined by `"\n\n"`. That is the
+   separator the existing `mock_engine` splits on, so `analyze_session` sees the same paragraphs.
+   The revision id is the one given, else the previous one when the text is unchanged, else a new
+   `new_id("rev")`.
 3. Offsets are computed while joining. Sentence selectors are built from the known sentence
    strings with `anchors.selector_for(text, revision_id, start, end, "sentence")`. Sentences are
    never found by splitting the finished text with a regular expression; the existing sentence
@@ -387,25 +402,32 @@ What each kind of edit does:
 | Change the greeting or sign-off | That one line. |
 | Add or edit a requirement | Paragraphs of points that address it. |
 
-`regenerate(session, scope, composer) -> DraftUpdate`, where `scope` is `"stale"` (default),
-`"all"`, or a list of paragraph ids:
+`regenerate(graph, draft, scope="stale", composer=None) -> (GraphDraft, DraftUpdate)`, where
+`scope` is `"stale"` (default), `"all"`, or a list of body paragraph ids; the default composer is
+`PlainComposer`:
 
-1. Compute status. Choose the paragraphs to write: stale and new ones for `"stale"`.
-2. Build the brief for those paragraphs only; compose; validate. Rejected paragraphs keep their
-   old text and stay stale, and their errors are returned.
-3. Keep every fresh paragraph **byte for byte**. Drop removed ones.
+1. Compute status. Choose the body paragraphs to write: stale and new ones for `"stale"`, every
+   one for `"all"`, exactly those listed for a list. A listed id that is not a body paragraph of
+   the outline raises `GraphError("unknown_paragraph")`, `p_greeting` and `p_signoff` included.
+   With `"stale"` or `"all"`, a paragraph edited by hand is not written and goes to `rejected` with
+   `edited_by_hand` (see below).
+2. If anything is chosen, build the brief for those paragraphs only and call the composer once;
+   validate. Rejected paragraphs keep their old text and stay stale; a rejected `new` paragraph is
+   left out and stays `new`. A chosen paragraph the composer does not return is rejected with
+   `paragraph_missing`. Nothing chosen means no composer call (a pure reorder, a greeting change).
+3. Keep every other stored paragraph **byte for byte**. Drop removed ones.
 4. Assemble in outline order, rebuild all offsets and selectors (they shift when an earlier
-   paragraph changes length), save.
+   paragraph changes length). Return the draft and the update; the caller saves.
 
 ```python
 class DraftUpdate(BaseModel):
     revision_id: str
-    changed: list[str]              # paragraph ids rewritten
-    kept: list[str]
+    changed: list[str]              # paragraph ids rewritten, in outline order
+    kept: list[str]                 # stored body paragraphs carried over and not rejected
     removed: list[str]
-    rejected: list[RejectedParagraph]   # {id, errors}
-    words: int
-    findings: list[Finding]
+    rejected: list[RejectedParagraph]   # {id, errors: list[ComposeIssue]}
+    words: int                      # body words, the fixed lines not counted
+    findings: list[Finding]         # compute_findings(graph, draft=new draft)
 ```
 
 `changed`, `kept` and `removed` list the opening, the thread paragraphs and the closing. The two
@@ -422,15 +444,25 @@ call and does not change wording the writer already accepted.
 
 ### When the draft text was changed outside the graph
 
-The web app can still edit `source_markdown` directly. When `session.source_markdown !=
-graph_draft.text`, `reconcile(session)` runs on the next read:
+The web app can still edit `source_markdown` directly. `edited_by_hand(draft, text)` is true when
+a draft exists and `text != draft.text`; then `reconcile(draft, text, revision_id)` runs (S9 calls
+it from the `PUT` route and on the next read) and returns the draft mapped onto the new text:
 
-- Each sentence is re-found with `anchors.locate_selector`. Found exactly or as unique moved text:
-  offsets are updated. Not found: `link_lost = True` and a `link_lost` finding.
+- Paragraphs are found first. The new text is split on `"\n\n"`. Each stored paragraph whose text
+  is unchanged anchors to an equal block, greedily and in order. Between two anchors, with k stored
+  paragraphs and m blocks: one to one when k = m; blocks with no paragraph join the paragraph
+  before them (or the one after, at the start), so a paragraph added by hand belongs to its
+  neighbour; paragraphs with no block get an empty span; otherwise the first paragraph takes all
+  the blocks and the others are empty.
+- Each sentence is re-found with `anchors.locate_selector`, or as text that occurs once inside its
+  paragraph's span. Found: its selector and link offsets move with it. Not found: `link_lost =
+  True`, its links and added-word spans are cleared, and there is a `link_lost` finding.
 - A paragraph whose text differs from what was composed gets `writer = "manual"`.
-- `regenerate` with scope `"stale"` skips manual paragraphs and lists them in `rejected` with the
-  error `edited_by_hand`. Rewriting one needs its id in `scope`. The board says so before it does
-  it: "You edited this paragraph by hand. Updating replaces your edit."
+- `regenerate` with scope `"stale"` or `"all"` skips manual paragraphs and lists them in
+  `rejected` with the error `edited_by_hand`; other paragraphs are still written, and the manual
+  text survives byte for byte. Rewriting one needs its id in `scope`, which writes it fresh and
+  clears its `link_lost` sentences. The board says so before it does it: "You edited this
+  paragraph by hand. Updating replaces your edit."
 
 Inside the ChatGPT widget the draft is read-only: the point of the product is that the document
 changes by changing its structure. Free editing stays in the web app and in the chat.
@@ -439,32 +471,41 @@ changes by changing its structure. Free editing stays in the web app and in the 
 
 Two directions, both answered from stored data, no model involved.
 
-**From a sentence to its support.** `trace_sentence(session, sentence_id)` returns:
+**From a sentence to its support.** `trace_sentence(graph, draft, sentence_id=None, *,
+text=None)` returns:
 
 ```python
 class SentenceTrace(BaseModel):
+    sentence_id: str
     sentence: str
-    paragraph: str                  # "Paragraph 2 of 4"
-    node: TraceNode                 # id, kind, text, becomes, status, thread
+    paragraph: str                  # "Paragraph 2 of 4", "Greeting", "Sign-off"
+    node: TraceNode | None          # id, kind, text, becomes, status, thread; None for fixed lines
     evidence: list[TraceEvidence]   # id, text, basis, phrase (the words of the sentence it backs),
+                                    # note ("You said this" for stated evidence),
                                     # quote: {source_label, locator "chars:73-125", exact,
                                     #         before, after} or None
     requirements: list[str]         # reader needs the node addresses
-    gaps: list[str]                 # open placeholders in the sentence
+    gaps: list[str]                 # questions of the open placeholders in the sentence
     added_words: list[str]
     writer: str                     # who wrote the paragraph
+    note: str | None                # the honest-trace line of the table below, when one applies
 ```
+
+Linked evidence comes first, with its phrase; the unit's other evidence follows with no phrase.
 
 `before` and `after` are up to 80 characters of the source on each side of the quote, so the
 reader sees the quote in its context.
 
-A sentence can also be looked up by a fragment of its text (`trace_sentence(session,
+A sentence can also be looked up by a fragment of its text (`trace_sentence(graph, draft,
 text="6 working days")`), which is what the model uses when the writer asks "where does the six
 days figure come from?". The fragment must match exactly one sentence, by the same rule as quotes.
+Errors: `sentence_not_found` (no such id, no sentence contains the fragment, or neither given) and
+`sentence_ambiguous` (the message names every matching sentence id and its text).
 
-**From a node to its sentences.** `trace_node(session, node_id)` returns the sentences written
-from that node and, for evidence, the sentences that link to it. The widget does this lookup
-locally from the map it already holds.
+**From a node to its sentences.** `trace_node(graph, draft, node_id) -> NodeTrace(node_id,
+written, linked)` returns the sentences written from that node and, for evidence, the sentences
+that link to it (each `{id, paragraph_id, text, phrase}`). An unknown id is `unknown_node`. The
+widget does this lookup locally from the map it already holds.
 
 What a trace can honestly say:
 
@@ -489,7 +530,7 @@ What a trace can honestly say:
 | `findings.py` | `mark_reachability`, `compute_findings`, `summarise` | `models`, `outline` |
 | `outline.py` | `build_outline`, `resolve_style`, `describe_roles`, `assign_threads`, `count_words`, `outline_to_content_plan` | `models`, `evidence` |
 | `compose.py` | `WritingBrief`, `build_brief`, `PlainComposer`, `OpenAIComposer`, `validate_composed`, `added_word_spans` | `models`, `outline`, `providers` (OpenAI only) |
-| `draft.py` | `GraphDraft` types, `assemble`, `draft_status`, `regenerate`, `reconcile`, `trace_sentence`, `trace_node` | `models`, `outline`, `compose`, `anchors` |
+| `draft.py` | `GraphDraft` types, `assemble`, `draft_status`, `regenerate`, `reconcile`, `edited_by_hand`, `trace_sentence`, `trace_node` | `models`, `outline`, `compose`, `findings`, `anchors` |
 | `sources.py` | `draft_with_sources` (8.5) | `models`, `draft` |
 | `history.py` | `Checkpoint`, `HistoryRead`, `HistoryCompare`, `compare`, `describe_checkpoint`, the JSONL reader and writer (8.4) | `models`, `draft` |
 | `views.py` | `GraphSummary`, `BoardView` builders (part 4), `source_use` (8.5) | all of the above |

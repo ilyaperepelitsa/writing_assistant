@@ -409,6 +409,15 @@ class Finding(BaseModel):
 A point reported as `no_support` is not also reported as `support_below_target`. In
 `number_not_in_source`, numbers are compared as whole tokens, so "4" is not found inside "14".
 
+The last five rows come from the outline and the stored draft, through
+`compute_findings(graph, draft=None)`. `over_budget`: n is the paragraph's written units (lead,
+sentences, bullets) and max its resolved `sentences.max`; the finding carries the owner as
+`node_id` and the paragraph id. `too_many_paragraphs` counts the body paragraphs (opening,
+threads, closing; the greeting and sign-off are not paragraphs here). The draft rows need the
+draft: words are the body words of the stored text, a sentence's range is its outline unit's
+resolved `words_per_sentence`, and `link_lost` and `sentence_out_of_range` carry the paragraph
+and sentence ids.
+
 The support counts behind both support hints are the support ring's numbers (5.x). `have` counts
 the point's direct confirmed evidence plus its child points that have confirmed evidence below
 them. `open` counts its gaps, its unconfirmed suggestions and its child points that are only

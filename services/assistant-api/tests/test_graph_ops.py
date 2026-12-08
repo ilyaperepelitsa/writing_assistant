@@ -522,12 +522,11 @@ def test_move_with_after_and_first_reorders_siblings():
         [{"op": "add_point", "ref": "p3", "text": "Support has no cover.", "parent": ids["main"]}],
     )
     p3 = r.created["p3"]
-    order = lambda graph: [
-        n.id
-        for n in sorted(  # noqa: E731
-            (n for n in graph.nodes if n.kind == "point"), key=lambda n: n.position
-        )
-    ]
+
+    def order(graph):
+        points = (n for n in graph.nodes if n.kind == "point")
+        return [n.id for n in sorted(points, key=lambda n: n.position)]
+
     assert order(g1) == [ids["p1"], ids["p2"], p3]
     g2, _ = apply(g1, [{"op": "move", "id": p3, "first": True}])
     assert order(g2) == [p3, ids["p1"], ids["p2"]]

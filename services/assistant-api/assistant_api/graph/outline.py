@@ -262,17 +262,25 @@ class _Builder:
                 count_words(plain_sentence(u)) for u in draft.units if u.role in WRITTEN
             ),
             fingerprint=fingerprint(draft.owner_id, self.nodes[draft.owner_id].text, draft.units,
-                                    style, self.nodes),
+                                    style, self.nodes, self.graph),
         )  # fmt: skip
 
 
-def fingerprint(owner_id, owner_text, units, style, nodes) -> str:
-    """3.4: owner text, units in order (text, role, quote span hash), placeholders, style.
+def fingerprint(owner_id, owner_text, units, style, nodes, graph: WritingGraph) -> str:
+    """3.4: owner text, units in order (text, role, quote span hash), placeholders, style, and
+    the document settings every paragraph is written under (type, reader, person, brief, length).
 
     Paragraph position and the "of N" label are left out on purpose (D-13).
     """
     return canonical_sha256(
         {
+            "document": [
+                graph.doc_type,
+                graph.reader,
+                graph.style.person,
+                graph.style.brief,
+                graph.style.target_words.model_dump(),
+            ],
             "owner": [owner_id, owner_text],
             "units": [
                 {

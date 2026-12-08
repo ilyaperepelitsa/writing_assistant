@@ -109,7 +109,9 @@ def test_support_above_target_counts_backed_child_points_and_confirmed_evidence(
     g = b.build()
     findings = [f for f in compute_findings(g) if f.code != "unconfirmed_evidence"]
     assert codes(findings) == [
-        ("support_above_target", "hint", p, "4 pieces of support; the style asks for at most 3.")
+        ("support_above_target", "hint", p, "4 pieces of support; the style asks for at most 3."),
+        # lead, child, the child's evidence, One, Two, Three: S8 computes this hint (plan error 9)
+        ("over_budget", "hint", p, "6 things to say and room for 4 sentences."),
     ]
 
 

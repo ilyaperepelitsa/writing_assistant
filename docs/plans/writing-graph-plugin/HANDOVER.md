@@ -15,7 +15,8 @@ plan error with its fix, and what S19 needs from the owner.
 | S4 | 6502ad9 | `pt services/assistant-api/tests -q` | 133 passed (41 in `test_graph_ops.py`, incl. a failing set leaving the input equal to its deep copy) |
 | S5 | 84f27cf | `pt services/assistant-api/tests/test_graph_findings.py -q`, then the full suite | 21 passed; full suite 154 passed |
 | S6 | ad69386 | `pt services/assistant-api/tests/test_graph_compose.py -q`, then the full suite | 12 passed (E1-shaped outline: 12, 33, 24, 6, 8 = 83 planned words); full suite 166 passed |
-| S7 | (this commit) | `pt services/assistant-api/tests/test_graph_compose.py -q`, then the full suite | 33 passed (each of the 11 validator error codes rejects its paragraph alone; both warnings); full suite 187 passed |
+| S7 | 5461c96 | `pt services/assistant-api/tests/test_graph_compose.py -q`, then the full suite | 33 passed (each of the 11 validator error codes rejects its paragraph alone; both warnings); full suite 187 passed |
+| S8 | (this commit) | `pt services/assistant-api/tests/test_graph_draft.py -q`, then the full suite and `ruff check` | 25 passed (E1 draft 516 characters, 83 body words; E2 rewrites one paragraph to 506 characters with the composer called once for it; reconcile, trace and the five draft and outline findings); full suite 212 passed; ruff clean. Two deliberate breakages (drop `person` from the fingerprint; never mark a hand edit `manual`) each failed the expected tests |
 
 ## Plan errors and fixes
 
@@ -68,3 +69,20 @@ Each fix is in the same commit as the step that found it.
    differs from the one behind `number_not_in_source` (it matches `4` in `B4` and keeps `%`).
    Fix: both use `evidence.number_tokens`. (d) `ValidationReport` was named, not defined. Fix:
    `accepted`, `rejected`, `errors`, `warnings` of `ComposeIssue`. Found in S7.
+9. **Draft step contracts (3.4 to 3.6, 2.9) and an S6 bug.** (a) No step computed `over_budget` or
+   `too_many_paragraphs`: S5 deferred only the draft findings to S8, and 2.9 did not say what they
+   count. Fix: `compute_findings(graph, draft=None)` computes both from the outline, and the draft
+   findings when given a draft; 2.9 now says what each counts. The S5 test that asserts a full
+   findings list gains the `over_budget` its six-unit paragraph really has. (b) 3.5 and 3.6
+   passed the session to `regenerate`, `reconcile`, `trace_sentence` and `trace_node` while S8's
+   tests come before the session fields of S9. Fix: they take `(graph, draft)` and return new
+   values; S9's service loads and saves. (c) `DraftSentence.node_id` was required, but the
+   greeting and sign-off have no node. Fix: `str | None`. (d) Undefined: the bullet layout, how
+   paragraphs are matched after an outside edit (a paragraph added by hand had no owner), what
+   `"all"` does with a hand-edited paragraph, a composer that drops a paragraph, a rejected new
+   paragraph, `DraftStatus`, and the trace error codes. Fix: 3.4 to 3.6 now define each, with two
+   new `ComposeCode`s, `edited_by_hand` and `paragraph_missing`. (e) My S6 fingerprint left out
+   the document fields that 3.5 lists (`doc_type`, `reader`, `person`, `brief`, `target_words`), so
+   changing the reader or person would not have made any paragraph stale. Not a plan error; fixed
+   in `outline.py` and covered by a parametrized S8 test. 07 S6's note now lists the fields. Found
+   in S8.

@@ -4,13 +4,17 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field
 
 from assistant_api.graph.evidence import missing_numbers, verify_quote_ref
 from assistant_api.graph.models import IntRange, WritingGraph
+from assistant_api.graph.outline import WRITTEN, Outline, build_outline, count_words
 from assistant_api.graph.rules import GraphIndex
+
+if TYPE_CHECKING:
+    from assistant_api.graph.draft import GraphDraft
 
 FindingCode = Literal[
     "no_support",
@@ -161,8 +165,12 @@ def support_target(graph: WritingGraph, node_id: str, index: GraphIndex) -> IntR
     return index.nodes[node_id].style.support or graph.style.support_per_point
 
 
-def compute_findings(graph: WritingGraph) -> list[Finding]:
-    """Every finding the graph gives, problems first, then open items, then hints."""
+def compute_findings(graph: WritingGraph, draft: GraphDraft | None = None) -> list[Finding]:
+    """Every finding the graph gives, problems first, then open items, then hints.
+
+    With the stored draft, the draft's own hints too: length, long or short sentences, and
+    sentences edited outside the graph.
+    """
     index = GraphIndex(graph)
     reach = mark_reachability(graph)
     sources = {s.id: s for s in graph.sources}
@@ -237,7 +245,91 @@ def compute_findings(graph: WritingGraph) -> list[Finding]:
                 "ChatGPT suggested this. Confirm it or remove it.",
                 "Confirm",
             )
+    outline = build_outline(graph)
+    out.extend(_outline_findings(graph, outline))
+    if draft is not None:
+        out.extend(_draft_findings(graph, outline, draft))
     return sorted(out, key=lambda f: SEVERITY_ORDER[f.severity])
+
+
+def _range_message(n: int, wanted: IntRange) -> str:
+    return f"{n} words; the style asks for {wanted.min} to {wanted.max}."
+
+
+def _outline_findings(graph: WritingGraph, outline: Outline) -> list[Finding]:
+    out: list[Finding] = []
+    body = outline.body()
+    for paragraph in body:
+        said = sum(1 for u in paragraph.units if u.role in WRITTEN)
+        if said > paragraph.sentences.max:
+            out.append(
+                Finding(
+                    code="over_budget",
+                    severity="hint",
+                    node_id=paragraph.owner_id,
+                    paragraph_id=paragraph.id,
+                    message=f"{said} things to say and room for "
+                    f"{paragraph.sentences.max} sentences.",
+                )
+            )
+    if len(body) > graph.style.paragraphs_max:
+        out.append(
+            Finding(
+                code="too_many_paragraphs",
+                severity="hint",
+                message=f"{len(body)} paragraphs; the style asks for at most "
+                f"{graph.style.paragraphs_max}.",
+            )
+        )
+    return out
+
+
+def _draft_findings(graph: WritingGraph, outline: Outline, draft: GraphDraft) -> list[Finding]:
+    out: list[Finding] = []
+    fixed = ("p_greeting", "p_signoff")
+    body = [p for p in draft.paragraphs if p.id not in fixed]
+    words = sum(count_words(draft.text[p.char_start : p.char_end]) for p in body)
+    target = graph.style.target_words
+    if words < target.min or words > target.max:
+        out.append(
+            Finding(
+                code="length_under" if words < target.min else "length_over",
+                severity="hint",
+                message=_range_message(words, target),
+            )
+        )
+    units = {(p.id, u.node_id): u for p in outline.paragraphs for u in p.units}
+    for paragraph in body:
+        for sentence in paragraph.sentences:
+            if sentence.link_lost:
+                out.append(
+                    Finding(
+                        code="link_lost",
+                        severity="hint",
+                        node_id=sentence.node_id,
+                        paragraph_id=paragraph.id,
+                        sentence_id=sentence.id,
+                        message="This sentence was edited outside the graph and can no longer "
+                        "be traced.",
+                    )
+                )
+                continue
+            unit = units.get((paragraph.id, sentence.node_id))
+            if unit is None:
+                continue
+            wanted = unit.words_per_sentence
+            if not wanted.min <= sentence.words <= wanted.max:
+                out.append(
+                    Finding(
+                        code="sentence_out_of_range",
+                        severity="hint",
+                        node_id=sentence.node_id,
+                        paragraph_id=paragraph.id,
+                        sentence_id=sentence.id,
+                        message=_range_message(sentence.words, wanted),
+                    )
+                )
+    return out
 
 
 def summarise(findings: list[Finding]) -> FindingCounts:

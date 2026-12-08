@@ -49,6 +49,8 @@ ComposeCode = Literal[
     "sentence_malformed",
     "sentence_count_out_of_range",
     "sentence_out_of_range",
+    "paragraph_missing",  # asked for and not returned (regenerate, 3.5)
+    "edited_by_hand",  # skipped by "stale"/"all": the writer edited it outside the graph
 ]
 
 _PLACEHOLDER = re.compile(r"\[missing:\s*([^\]]*)\]")

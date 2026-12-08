@@ -217,9 +217,10 @@ paragraph (2.8), `count_words`, `plain_sentence`, `planned_words`, `outline_to_c
   is 4; `planned_words` equals the word count of the joined `plain_sentence` outputs;
   `outline_to_content_plan` yields a `ContentPlan` that validates, with sentence and word bounds
   clamped to `ParagraphPlan`'s limits.
-- Notes: the fingerprint of a paragraph is computed here (3.4): it covers the owner's text, the
-  units in order with their text, role and quote span hash, the placeholders, and the effective
-  style. It does not cover paragraph position or the "of N" label (D-13).
+- Notes: the fingerprint of a paragraph is computed here (3.5): it covers the owner's text, the
+  units in order with their text, role and quote span hash, the placeholders, the effective
+  style, and the document fields (`doc_type`, `reader`, `person`, `brief`, `target_words`). It
+  does not cover paragraph position or the "of N" label (D-13).
 
 Done when: `pt services/assistant-api/tests/test_graph_compose.py -q` passes for the outline
 tests.
@@ -262,10 +263,14 @@ Goal: `draft.py`: `assemble`, `draft_status`, `regenerate`, `reconcile`, `edited
   `trace_sentence` by id and by a text fragment; a fragment that matches two sentences is an
   error that names both; the honest-trace texts of 3.6 for a stated detail, a bare point, a fixed
   line; `reconcile` after the text is changed outside the graph marks `link_lost` on sentences
-  whose selector no longer resolves, and the next `regenerate` clears it; the draft findings
-  (`length_under`, `length_over`, `sentence_out_of_range`).
-- Notes: `regenerate` returns a new `GraphDraft` and a `DraftUpdate`; it does not save. The
-  previous text is kept in `GraphDraft.previous` for "Show changes".
+  whose selector no longer resolves and `manual` on the edited paragraph, a `"stale"` update
+  rejects it with `edited_by_hand`, and the next `regenerate` with its id clears it; the draft
+  findings (`length_under`, `length_over`, `sentence_out_of_range`, `link_lost`) and the outline
+  findings (`over_budget`, `too_many_paragraphs`); a change to the brief, person, target length or
+  reader makes every body paragraph stale and a greeting change touches only `p_greeting`.
+- Notes: the draft functions take `(graph, draft)`, not the session (S9's service wraps them).
+  `regenerate` returns a new `GraphDraft` and a `DraftUpdate`; it does not save. The previous text
+  is kept in `GraphDraft.previous` for "Show changes".
 
 Done when: `pt services/assistant-api/tests/test_graph_draft.py -q` passes.
 

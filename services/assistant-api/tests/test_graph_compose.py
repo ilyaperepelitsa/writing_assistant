@@ -1,7 +1,7 @@
 import asyncio
 
 import pytest
-from graph_helpers import GraphBuilder
+from graph_helpers import E1_TEXTS, GraphBuilder, e1_like
 
 from assistant_api.graph.compose import (
     RULES,
@@ -27,36 +27,6 @@ from assistant_api.graph.outline import (
 )
 from assistant_api.graph.rules import GraphIndex
 from assistant_api.models import ContentPlan
-
-E1_TEXTS = [
-    "We should move the Atlas cutover from 14 January to 28 January.",
-    "The billing data is not ready for a 14 January cutover. In the 4 December test run, 11 of 38 "
-    "merchant accounts still failed reconciliation. The vendor's ledger fix ships on 9 January.",
-    "Cutting over on the original date would cost more than waiting [missing: cost of delay]. "
-    "The last manual reconciliation took finance 6 working days.",
-    "Customers will not notice the delay.",
-    "Please approve the 28 January date [missing: deadline].",
-]
-
-
-def e1_like():
-    b = GraphBuilder(
-        main="We should move the Atlas cutover from 14 January to 28 January.",
-        ask="Please approve the 28 January date.",
-        greeting="Hi Dana,",
-        sign_off="Thanks,\nSam",
-    )
-    a = b.point("The billing data is not ready for a 14 January cutover.")
-    b.evidence(
-        "In the 4 December test run, 11 of 38 merchant accounts still failed reconciliation.", a
-    )
-    b.evidence("The vendor's ledger fix ships on 9 January.", a)
-    pb = b.point("Cutting over on the original date would cost more than waiting.")
-    b.gap(pb, "cost of delay", "What would two more weeks cost?")
-    b.evidence("The last manual reconciliation took finance 6 working days.", pb)
-    c = b.point("Customers will not notice the delay")
-    b.gap(b.ask, "deadline", "By when do you need an answer?")
-    return b, a, pb, c
 
 
 def written(paragraph):
@@ -393,7 +363,10 @@ def test_brief_lists_every_paragraph_to_write_and_no_unquoted_source_text():
     )
     par_a = brief.paragraphs[1]
     lead = par_a.units[0]
-    assert (lead.role, lead.text) == ("lead", "The billing data is not ready for a 14 January cutover.")
+    assert (lead.role, lead.text) == (
+        "lead",
+        "The billing data is not ready for a 14 January cutover.",
+    )
     assert lead.evidence_ids == [u.node_id for u in par_a.units[1:]]
     assert par_a.units[1].quotes == [ev.text]
     assert par_a.sentences == g.style.sentences_per_paragraph
@@ -448,7 +421,9 @@ def small():
 
 def sentence(text, node_id, *links):
     return ComposedSentence(
-        node_id=node_id, text=text, links=[ComposedLink(evidence_id=e, phrase=ph) for e, ph in links]
+        node_id=node_id,
+        text=text,
+        links=[ComposedLink(evidence_id=e, phrase=ph) for e, ph in links],
     )
 
 
