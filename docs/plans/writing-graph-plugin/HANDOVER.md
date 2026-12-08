@@ -13,7 +13,8 @@ plan error with its fix, and what S19 needs from the owner.
 | S2 | eb9fe92 | `pt services/assistant-api/tests -q`, `export_contracts.py --check` | 57 passed (41 in `test_graph_rules.py`); contracts exit 0 |
 | S3 | cc65b9e | `pt services/assistant-api/tests -q` | 92 passed (35 in `test_graph_evidence.py`, incl. the 6.1 length and hash test) |
 | S4 | 6502ad9 | `pt services/assistant-api/tests -q` | 133 passed (41 in `test_graph_ops.py`, incl. a failing set leaving the input equal to its deep copy) |
-| S5 | (this commit) | `pt services/assistant-api/tests/test_graph_findings.py -q`, then the full suite | 21 passed; full suite 154 passed |
+| S5 | 84f27cf | `pt services/assistant-api/tests/test_graph_findings.py -q`, then the full suite | 21 passed; full suite 154 passed |
+| S6 | (this commit) | `pt services/assistant-api/tests/test_graph_compose.py -q`, then the full suite | 12 passed (E1-shaped outline: 12, 33, 24, 6, 8 = 83 planned words); full suite 166 passed |
 
 ## Plan errors and fixes
 
@@ -49,3 +50,10 @@ Each fix is in the same commit as the step that found it.
    confirmed evidence and backed child points; `open` counts gaps, suggestions and open child
    points. The hint fires when `have + open < min`, which is when the ring draws an empty slot.
    Found in S5.
+7. **The outline could not carry what later steps read from it (3.2 against 3.2 and 3.4).**
+   `outline_to_content_plan(outline)` must set each paragraph's emphasis to the owner's resolved
+   emphasis, but `OutlineParagraph` had no emphasis and the function gets only the outline.
+   `DraftSentence.placeholders` lists gap node ids, but `OutlineUnit` carried only gap labels.
+   Assembly writes the greeting and sign-off "as their literals", which the outline did not
+   hold. Fix: `OutlineUnit.gap_ids` (same order as `gap_labels`), `OutlineParagraph.emphasis` and
+   `OutlineParagraph.literal`, added to 3.2. Found in S6.

@@ -93,6 +93,7 @@ class OutlineUnit(BaseModel):
     evidence_ids: list[str]         # confirmed evidence that may be linked from this unit's sentences
     addresses: list[str]            # requirement texts this unit answers
     gap_labels: list[str]           # placeholders that must appear in this unit's sentence
+    gap_ids: list[str]              # the gap node ids, same order (DraftSentence.placeholders)
     sentences: IntRange
     words_per_sentence: IntRange
     note: str
@@ -109,6 +110,8 @@ class OutlineParagraph(BaseModel):
     notes: list[str]                # document brief first, then ancestors, then the owner's note
     planned_words: int
     fingerprint: str
+    emphasis: Emphasis = "medium"   # the owner's resolved emphasis, for outline_to_content_plan
+    literal: str | None = None      # the greeting or sign-off text; None for the other paragraphs
 
 class Outline(BaseModel):
     paragraphs: list[OutlineParagraph]
