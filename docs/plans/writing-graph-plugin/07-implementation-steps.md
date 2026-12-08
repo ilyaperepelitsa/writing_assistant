@@ -682,7 +682,7 @@ manifest reference.
 The hackathon is one day, 9:00 to 19:00. Two cases, depending on the organisers' answer about
 code written beforehand (README, "Questions for the organisers").
 
-**Earlier work is allowed, and S18 is done beforehand** (the goal at the end of the README). The
+**Earlier work is allowed, and S18 is done beforehand** (the builder's goal, `GOAL.md`). The
 day starts at S19:
 
 | Time | Work |

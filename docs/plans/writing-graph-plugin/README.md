@@ -65,9 +65,10 @@ the draft can be copied with numbered sources. The same graph can be drawn three
 | `06-demos-and-verification.md` | 764 | Synthetic material, the two fixtures, both demos step by step with exact expected text and offsets, the four layers of checks, review test cases, a two-minute demo script, limits |
 | `07-implementation-steps.md` | 737 | Steps S0 to S21 (with S10A, S10B, S17A, S17B) with the test written first for each, four gates, a one-day cut |
 | `08-modes-history-sources.md` | 505 | The owner's answers: the name, Board / Map / Document modes, version history with compare and restore, numbered sources, the `cloudflared` tunnel, the checks they add, a cut order |
+| `GOAL.md` | 89 | The builder's brief: the short goal to paste, scope S0 to S18, what done means, rules, the cut order |
 
 Read in order, 01 to 08. Parts 2 and 3 define the names that parts 4 to 8 use. Part 8 was
-written last and wins where it differs from an earlier part.
+written last and wins where it differs from an earlier part. The builder starts at `GOAL.md`.
 
 ## Where the brief is answered
 
@@ -269,63 +270,6 @@ way.
 
 ## Handing this to the builder
 
-The plan is written to be followed by another model without this conversation. The goal below is
-the whole instruction; D-2 (which mode leads) is the only decision left, and it comes after S19.
-
-```text
-GOAL: Build the Writing Assistant ChatGPT plugin in /home/yamacake/mig/writing_assistant
-(GitHub: ilyaperepelitsa/writing_assistant) by following docs/plans/writing-graph-plugin/
-through step S18, so that the owner can test it in ChatGPT before the hackathon on
-Thursday 2026-12-10.
-
-READ FIRST, IN FULL: the plan's README.md, then parts 01 to 08 in order. Part 08 (view modes,
-version history, sources, the tunnel, the name) was written last and wins where it differs.
-
-HOW: follow 7.1 exactly. Steps in the order of the 7.2 table. Each step's tests first, seen
-failing for the right reason. Part 6's strings, counts and offsets are the acceptance data.
-Branch wip/writing-graph-plugin. Commit after each step whose check passes, staging only that
-step's files. Push the branch after each gate. Do not merge to master (7.1: only after gate 4).
-
-SCOPE: S0 to S18, including S10A, S10B, S17A and S17B. Stop before S19: it needs the owner's
-ChatGPT account. After S12, tell the owner once that a first contact in ChatGPT is possible
-(4.9, rung 5) and carry on without waiting.
-
-DONE WHEN each item has been run and its output seen, not assumed:
-1. Gate 1 (after S10B): `pt services/assistant-api/tests -q` shows a non-zero pass count and no
-   skips, then `bash scripts/verify.sh` exits 0.
-2. Gate 2 (after S14): the loop of 4.10 works on the dev page; `npm run verify:plugin` passes;
-   its screenshots have been opened and looked at.
-3. Gate 3 (after S17B): `npm run verify:plugin` passes, and all twenty-four screenshots of 5.13
-   and 8.7 (Board, Map, Document, History; both fixtures; light and dark) have been opened and
-   looked at. A passing assertion with a broken picture is a failure.
-4. S18: `pt services/assistant-api/tests/test_plugin_package.py -q` and vitest pass; the board
-   runs in the MCP Apps reference host in all three modes; `scripts/tunnel.sh up` starts the two
-   systemd user units and prints an https URL whose /health answers. Then
-   `scripts/tunnel.sh down`, because the server has no sign-in (4.11, 8.6).
-5. `bash scripts/verify.sh` exits 0 once more at the end.
-6. The branch is pushed, and docs/plans/writing-graph-plugin/HANDOVER.md records: how to start,
-   check and stop the tunnel and server; each gate's command and counts; the size of board.html;
-   every place the plan was wrong and how it was fixed; what S19 needs from the owner (the
-   fourteen steps of 6.5, layer 4).
-
-RULES:
-- If code and a plan value disagree, decide which is wrong. If it is the plan, fix the plan in
-  the same commit and list it in HANDOVER.md. Never loosen an assertion, skip a test or add a
-  retry to get past one.
-- Synthetic material only (part 6): no real names, companies or documents anywhere.
-- Do not edit, or copy code from, the law-firm or ilyadays repositories. Part 1 lists the ideas
-  to re-implement.
-- No dependency beyond part 1's list (which now includes @xyflow/react and cloudflared).
-- Long-lived processes run as systemd user units through scripts/tunnel.sh, never nohup or &.
-- No secrets in git or in output.
-
-IF TIME RUNS SHORT: keep the step order. Cut part 8's extras in the order of 8.7, then follow
-7.8. A working gate 2 loop in Board mode beats everything half built. Report partial delivery
-as "S<n> of S18 done, gates passed: <list>" with the evidence.
-
-AT EACH GATE, REPORT: the commands run, the pass counts, the screenshots looked at, and any plan
-errors found.
-```
-
-If the session tracks acceptance gates, these names fit the four checks above: `g1-rules`,
-`g2-loop`, `g3-modes-history`, `s18-package`.
+`GOAL.md` is the builder's whole brief: scope, step order, what done means, rules and the cut
+order. The goal to paste is the short one at its top, under 500 characters. D-2 (which mode
+leads) is the only decision left, and it comes after S19.
