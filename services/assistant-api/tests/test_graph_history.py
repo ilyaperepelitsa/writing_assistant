@@ -180,6 +180,50 @@ def test_word_runs_rebuild_both_texts_exactly():
         assert all(a != b for a, b in zip(ops, ops[1:], strict=False) if "same" in (a, b))
 
 
+def disjoint(words: int) -> tuple[str, str]:
+    """Two texts with no word in common: only the spaces match, which is difflib's cubic case."""
+    return " ".join(f"a{i}" for i in range(words)), " ".join(f"b{i}" for i in range(words))
+
+
+def test_word_runs_stop_at_the_budget_and_still_rebuild_both_texts():
+    old, new = disjoint(300)
+    runs = history.word_runs(old, new)
+    assert [(r.op, r.text) for r in runs] == [("removed", old), ("added", new)]
+
+    # Past the budget the common start and end are kept and the middle is replaced whole.
+    runs = history.word_runs(f"Dear Dana, {old} Thank you.", f"Dear Dana, {new} Thank you.")
+    assert [(r.op, r.text) for r in runs] == [
+        ("same", "Dear Dana, "),
+        ("removed", old),
+        ("added", new),
+        ("same", " Thank you."),
+    ]
+
+
+def test_a_long_edited_paragraph_keeps_its_word_level_runs():
+    words = [f"w{i}" for i in range(400)]
+    edited = [f"x{i}" if i % 40 == 7 else w for i, w in enumerate(words)]
+    old, new = " ".join(words), " ".join(edited)
+    runs = history.word_runs(old, new)
+    assert joined(runs, "removed") == old and joined(runs, "added") == new
+    assert [r.text for r in runs if r.op == "removed"] == [f"w{i}" for i in range(7, 400, 40)]
+    assert [r.text for r in runs if r.op == "added"] == [f"x{i}" for i in range(7, 400, 40)]
+
+
+def test_one_compare_shares_one_diff_budget():
+    budget = history.DiffBudget()
+    history.word_runs(*disjoint(300), budget)
+    runs = history.word_runs("a b c d e", "a X c Y e", budget)
+    assert [(r.op, r.text) for r in runs] == [
+        ("same", "a "),
+        ("removed", "b c d"),
+        ("added", "X c Y"),
+        ("same", " e"),
+    ]
+    fresh = history.word_runs("a b c d e", "a X c Y e")
+    assert [r.op for r in fresh] == ["same", "removed", "added", "same", "removed", "added", "same"]
+
+
 def test_restore_checkpoint_1_after_e2(email):
     e1_text = email.draft.text
     do_e2(email)

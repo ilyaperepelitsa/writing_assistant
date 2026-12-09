@@ -36,6 +36,9 @@ from assistant_api.primitives import new_id, now_iso
 Cause = Literal["create", "change", "draft", "restore"]
 HistoryChannel = Literal["model", "board", "web", "server"]
 LABEL_MAX = 40
+# Token pairs one compare may look at (see `_Matcher`): about 0.4 s at most, measured. Twenty
+# paragraphs of 150 words, each rewritten whole in ordinary wording, cost 2.8 million.
+DIFF_BUDGET = 4_000_000
 
 _SESSION_ID = re.compile(r"wg_[A-Za-z0-9_-]{22}")  # secrets.token_urlsafe(16), as service.py makes
 _TOKEN = re.compile(r"\S+|\s+")
@@ -307,9 +310,64 @@ def restored_draft(
 # Comparing two versions (pure)
 
 
-def word_runs(old: str, new: str) -> list[DiffRun]:
+class DiffBudget:
+    """What one compare may spend on word diffs, in token pairs difflib looks at."""
+
+    def __init__(self, left: int = DIFF_BUDGET) -> None:
+        self.left = left
+
+
+class _OverBudget(Exception):
+    pass
+
+
+class _Matcher(difflib.SequenceMatcher):
+    """difflib with a spending limit.
+
+    When two texts share no words, every space still matches every space and each search for the
+    longest match walks all of those pairs again: the time grows with the cube of the length (5 s
+    at 600 words). Each search is charged for the pairs it may walk before it starts.
+    """
+
+    def __init__(self, a: list[str], b: list[str], budget: DiffBudget) -> None:
+        self.budget = budget
+        super().__init__(None, a, b, autojunk=False)
+
+    def find_longest_match(
+        self, alo: int = 0, ahi: int | None = None, blo: int = 0, bhi: int | None = None
+    ) -> difflib.Match:
+        ahi = len(self.a) if ahi is None else ahi
+        places = self.b2j
+        cost = ahi - alo + sum(len(places.get(token, ())) for token in self.a[alo:ahi])
+        self.budget.left -= cost
+        if self.budget.left < 0:
+            raise _OverBudget
+        return super().find_longest_match(alo, ahi, blo, bhi)
+
+
+def _plain_opcodes(a: list[str], b: list[str]) -> list[tuple[str, int, int, int, int]]:
+    """The fallback past the budget, in linear time: the common start and end, the middle replaced."""
+    limit = min(len(a), len(b))
+    head = 0
+    while head < limit and a[head] == b[head]:
+        head += 1
+    tail = 0
+    while tail < limit - head and a[-1 - tail] == b[-1 - tail]:
+        tail += 1
+    return [
+        ("equal", 0, head, 0, head),
+        ("replace", head, len(a) - tail, head, len(b) - tail),
+        ("equal", len(a) - tail, len(a), len(b) - tail, len(b)),
+    ]
+
+
+def word_runs(old: str, new: str, budget: DiffBudget | None = None) -> list[DiffRun]:
     """Word-level runs; `same`+`removed` rebuild `old` and `same`+`added` rebuild `new` exactly."""
     a, b = _TOKEN.findall(old), _TOKEN.findall(new)
+    try:
+        opcodes = _Matcher(a, b, budget if budget is not None else DiffBudget()).get_opcodes()
+    except _OverBudget:
+        opcodes = _plain_opcodes(a, b)
     runs: list[DiffRun] = []
 
     def add(op: Literal["same", "removed", "added"], tokens: list[str]) -> None:
@@ -321,7 +379,7 @@ def word_runs(old: str, new: str) -> list[DiffRun]:
         else:
             runs.append(DiffRun(op=op, text=text))
 
-    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+    for tag, i1, i2, j1, j2 in opcodes:
         if tag == "equal":
             add("same", a[i1:i2])
         else:
@@ -354,6 +412,7 @@ def _paragraphs(a: GraphDraft | None, b: GraphDraft | None) -> list[ParagraphDif
         [pid for pid, _ in old if pid in new_text], [pid for pid, _ in new if pid in old_text]
     )
     diffs: list[ParagraphDiff] = []
+    budget = DiffBudget()
     for i, (pid, text) in enumerate(new, 1):
         label = f"Paragraph {i} of {len(new)}"
         if pid not in old_text:
@@ -365,7 +424,7 @@ def _paragraphs(a: GraphDraft | None, b: GraphDraft | None) -> list[ParagraphDif
                     paragraph_id=pid,
                     label=label,
                     change="rewritten",
-                    runs=word_runs(old_text[pid], text),
+                    runs=word_runs(old_text[pid], text, budget),
                 )
             )
         elif pid not in kept:

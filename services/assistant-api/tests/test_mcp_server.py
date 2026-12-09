@@ -24,12 +24,13 @@ from starlette.testclient import TestClient  # noqa: E402
 from test_graph_demo import GREETING, MAIN, P_A, P_A_E2, P_ASK, P_B, P_C, SIGN_OFF  # noqa: E402
 from test_graph_sources import E1_SOURCES  # noqa: E402
 
+from assistant_api.graph.models import MAX_SOURCE_CHARS, MAX_SOURCES  # noqa: E402
 from assistant_api.graph.service import CreatePayload  # noqa: E402
 from assistant_api.graph.sources import draft_with_sources  # noqa: E402
 from assistant_api.storage import SessionStore, default_data_dir  # noqa: E402
 from writing_graph_mcp import __version__, cli  # noqa: E402
 from writing_graph_mcp.instructions import INSTRUCTIONS  # noqa: E402
-from writing_graph_mcp.server import BOARD_MIME, BOARD_URI, build_app  # noqa: E402
+from writing_graph_mcp.server import BOARD_MIME, BOARD_URI, MAX_BODY_BYTES, build_app  # noqa: E402
 from writing_graph_mcp.settings import Settings  # noqa: E402
 
 H = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
@@ -715,6 +716,45 @@ def test_a_foreign_host_is_refused_and_the_public_host_allowed(tmp_path):
     public = Settings(data_dir=tmp_path / "b", public_host="abc.trycloudflare.com")
     with TestClient(build_app(public), base_url="https://abc.trycloudflare.com") as client:
         assert client.post("/mcp", headers=H, json=body).status_code == 200
+
+
+def test_a_request_body_over_the_limit_is_refused_before_it_is_read(settings):
+    with TestClient(build_app(settings), base_url=LOCAL) as client:
+        big = (
+            b'{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "pad": "' + b"x" * MAX_BODY_BYTES
+        )
+        declared = client.post("/mcp", headers=H, content=big + b'"}')
+        assert declared.status_code == 413
+        assert declared.json() == {"error": "request_too_large", "limit_bytes": MAX_BODY_BYTES}
+
+        # No Content-Length: the body is counted as it arrives.
+        chunks = (b"x" * 65536 for _ in range(MAX_BODY_BYTES // 65536 + 1))
+        assert client.post("/mcp", headers=H, content=chunks).status_code == 413
+
+        # Eight full sources in a non-Latin script, every letter escaped as \uXXXX: 0.8 MB of valid
+        # input, and the graph is made.
+        args = email_args()
+        filler = "слово " * (MAX_SOURCE_CHARS // 6)
+        first = args["sources"][0]
+        first["text"] = (first["text"] + "\n" + filler)[:MAX_SOURCE_CHARS]
+        args["sources"] += [
+            {
+                "ref": f"extra{i}",
+                "label": f"Extra {i}",
+                "kind": "notes",
+                "text": filler[:MAX_SOURCE_CHARS],
+            }
+            for i in range(1, MAX_SOURCES)
+        ]
+        call = {"name": "create_writing_graph", "arguments": args}
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": call})
+        assert 800_000 < len(body) < MAX_BODY_BYTES
+        response = client.post("/mcp", headers=H, content=body.encode())
+        assert response.status_code == 200, response.text
+        result = response.json()["result"]
+        assert result["isError"] is False, text(result)
+        created = result["structuredContent"]["created"]
+        assert {f"extra{i}" for i in range(1, MAX_SOURCES)} < set(created)
 
 
 def test_health(wire):

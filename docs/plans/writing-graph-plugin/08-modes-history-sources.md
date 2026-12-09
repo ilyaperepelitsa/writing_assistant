@@ -273,6 +273,15 @@ runs give the newer text exactly. The board renders these runs as they come; it 
 again. `lib/diff.ts` stays for "Show changes" (5.7), which compares `draft.previous` with the
 current text on the client.
 
+The word diff has a spending limit. Spaces are tokens, so two paragraphs with no word in common
+still match on every space, and `difflib` then takes time that grows with the cube of the length:
+0.9 s at 300 words and 5 s at 600, measured. One compare may look at 4,000,000 token pairs
+(`DIFF_BUDGET`, about 0.4 s), shared by all of its paragraphs. A paragraph that would pass the
+limit keeps its common start and end as `same` and shows the middle as one `removed` run and one
+`added` run; both properties above still hold. Ordinary edits stay below the limit: a 400-word
+paragraph with ten edited words costs 0.86 million, and a document of twenty 150-word paragraphs,
+each rewritten whole in ordinary wording, 2.8 million.
+
 ### Restoring
 
 `service.restore(session_id, seq, expected_version) -> DraftResult`:

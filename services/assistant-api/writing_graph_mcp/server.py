@@ -22,7 +22,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, ValidationError
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
-from starlette.types import ASGIApp
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from assistant_api.graph import service
 from assistant_api.graph.compose import ComposedParagraph
@@ -62,6 +62,7 @@ BOARD_URI = "ui://writing-graph/v1/board.html"
 BOARD_MIME = "text/html;profile=mcp-app"
 INVOKING, INVOKED = "openai/toolInvocation/invoking", "openai/toolInvocation/invoked"
 CHALLENGE_PATH = "/.well-known/openai-apps-challenge"
+MAX_BODY_BYTES = 2 * 1024 * 1024
 
 CREATE_DESCRIPTION = """\
 Start a writing graph from the writer's material: the main point, the points under it, the \
@@ -547,5 +548,44 @@ def build_server(settings: Settings) -> FastMCP:
     return mcp
 
 
+class BodyLimit:
+    """Refuse a request body over the limit before the transport parses it (the SDK sets none).
+
+    The body is read here, up to the limit, and replayed to the app. Eight sources of 20,000
+    characters are 0.8 MB when a client escapes each non-Latin letter as \\uXXXX.
+    """
+
+    def __init__(self, app: ASGIApp, limit: int = MAX_BODY_BYTES) -> None:
+        self.app, self.limit = app, limit
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["method"] not in ("POST", "PUT", "PATCH"):
+            await self.app(scope, receive, send)
+            return
+        declared = dict(scope["headers"]).get(b"content-length", b"")
+        over = declared.isdigit() and int(declared) > self.limit
+        chunks: list[Message] = []
+        size = 0
+        while not over:
+            message = await receive()
+            chunks.append(message)
+            if message["type"] != "http.request":
+                break
+            size += len(message.get("body", b""))
+            over = size > self.limit
+            if not message.get("more_body", False):
+                break
+        if over:
+            body = {"error": "request_too_large", "limit_bytes": self.limit}
+            await JSONResponse(body, status_code=413)(scope, receive, send)
+            return
+        replay = iter(chunks)
+
+        async def replayed() -> Message:
+            return next(replay, None) or await receive()
+
+        await self.app(scope, replayed, send)
+
+
 def build_app(settings: Settings) -> ASGIApp:
-    return build_server(settings).streamable_http_app()
+    return BodyLimit(build_server(settings).streamable_http_app())
