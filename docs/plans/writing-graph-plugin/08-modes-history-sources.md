@@ -126,12 +126,16 @@ So editing a node's text never moves anything.
 2. Within a band, child points come in outline order, each followed by its own evidence. The
    point's direct evidence comes first.
 3. The main point is centred vertically on the point bands. The ask sits below the last band.
+   Evidence for the ask, then evidence for the main point itself, stands in column 1 from the
+   ask's row down, below every band, so it overlaps nothing and is never "Not connected".
 4. Requirements (cover letter only) are in posting order. Each is level with the first point that
    addresses it, then pushed down until it overlaps nothing. Unanswered ones stack at the bottom
    of the column.
 5. A source is placed at the mean height of the evidence that quotes it, then pushed down to
    remove overlaps, in source order. An unused source goes to the bottom of its column.
 6. Unplaced nodes go in one row below everything, under the words "Not connected".
+7. The map fits the whole graph when it opens, and again whenever its panel changes size (the host
+   widens it, the window is resized), as the Fit button does.
 
 Column gaps and row heights are tokens. The gap between a source and its quotes is wider than the others
 (`QUOTE_GAP`, 136 px against `COL_GAP`, 56 px), because the link between them carries the quote's first four

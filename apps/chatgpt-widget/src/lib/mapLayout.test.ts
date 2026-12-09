@@ -207,6 +207,27 @@ describe("layoutMap", () => {
     expect(caption!.y).toBeGreaterThan(Math.max(...rest.map((n) => n.y + n.height)) - 1);
   });
 
+  it("draws support for the ask and the main point in the support column, level with the ask, not as unconnected", () => {
+    const view = structuredClone(EMAIL);
+    const ask = view.graph.nodes.find((n) => n.kind === "ask")!;
+    const main = view.graph.nodes.find((n) => n.kind === "main_point")!;
+    const like = view.graph.nodes.find((n) => n.kind === "evidence")!;
+    for (const [id, owner] of [["ev_for_ask", ask.id], ["ev_for_main", main.id]] as const) {
+      view.graph.nodes.push({ ...structuredClone(like), id, text: `Backs ${owner}.`, quote: null, basis: "stated" });
+      view.graph.edges.push({ id: `e_${id}`, source: id, target: owner, relation: "supports" } as never);
+    }
+    const { nodes, caption } = layoutMap(view);
+    const at = Object.fromEntries(nodes.map((n) => [n.id, n]));
+    expect(caption).toBeNull();
+    for (const id of ["ev_for_ask", "ev_for_main"]) {
+      expect(at[id].unplaced).toBe(false);
+      expect(at[id].column).toBe(1);
+      expect(at[id].row).toBeGreaterThanOrEqual(at[ask.id].row);
+    }
+    const spots = nodes.map((n) => `${n.column}:${n.row}`);
+    expect(new Set(spots).size).toBe(spots.length);
+  });
+
   it("has no caption when everything is connected", () => {
     expect(layoutMap(EMAIL).caption).toBeNull();
   });

@@ -102,6 +102,7 @@ export const NOTICES = {
   cannotDisconnect: "This link cannot be removed.",
   askedChatGpt: "Asked ChatGPT. Its answer comes in the conversation.",
   askedByPaste: "This host cannot send it for you. The request is copied: paste it into the conversation.",
+  refreshed: "Updated. This is the latest version.",
 } as const;
 
 /** What the board tells the model after the writer changed the graph on it (4.6): a courtesy, the version check is the guarantee. */
@@ -200,6 +201,7 @@ export const EVIDENCE_FROM = {
   suggested: "Suggested by ChatGPT",
   none: "Not tied to a source",
   backing: "Not written out",
+  cited: "Cited in the draft",
   omitted: "Left out of this draft",
 } as const;
 

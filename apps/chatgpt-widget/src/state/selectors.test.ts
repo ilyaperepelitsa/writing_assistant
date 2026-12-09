@@ -254,6 +254,18 @@ describe("the spine (5.6)", () => {
     });
   });
 
+  it("says backing is cited when a sentence of the draft links it, not that it is missing", () => {
+    const cited = structuredClone(view);
+    cited.graph.nodes.find((n) => n.id === "ev_77a2652e56eb")!.doc_role = "backing";
+    const paragraph = cited.draft!.paragraphs.find((p) => p.id === "p_pt_ed0ce401cb56")!;
+    paragraph.sentences = paragraph.sentences.filter((s) => s.node_id !== "ev_77a2652e56eb");
+    paragraph.sentences[0].links = [{ evidence_id: "ev_77a2652e56eb", phrase: "11 of 38" } as never];
+    expect(spine(cited, []).points[1].children[0]).toMatchObject({
+      id: "ev_77a2652e56eb",
+      note: "Cited in the draft",
+    });
+  });
+
   it("lists a point that sits under a point beneath it", () => {
     const nested = structuredClone(view);
     nested.graph.nodes.push({

@@ -181,6 +181,12 @@ export function spine(view: BoardView, pending: PendingEdit[]): Spine {
     view.outline.paragraphs.flatMap((p) => (p.owner_id ? [[p.owner_id, p] as const] : [])),
   );
   const sources = new Map(graph.sources.map((source) => [source.id, source.label]));
+  // Backing the draft names inside another unit's sentence, such as a figure folded into its point's sentence.
+  const cited = new Set(
+    (view.draft?.paragraphs ?? []).flatMap((p) =>
+      p.sentences.flatMap((s) => s.links.filter((l) => l.evidence_id !== s.node_id).map((l) => l.evidence_id)),
+    ),
+  );
 
   const byPlace = (a: GraphNode, b: GraphNode) =>
     a.position - b.position || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0);
@@ -207,7 +213,9 @@ export function spine(view: BoardView, pending: PendingEdit[]): Spine {
       from,
       note:
         node.doc_role === "backing"
-          ? EVIDENCE_FROM.backing
+          ? cited.has(node.id)
+            ? EVIDENCE_FROM.cited
+            : EVIDENCE_FROM.backing
           : node.doc_role === "omit"
             ? EVIDENCE_FROM.omitted
             : null,

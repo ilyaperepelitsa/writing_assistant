@@ -1,6 +1,6 @@
 import type { BoardView, GraphSummary } from "@writing-assistant/contracts";
 import { describe, expect, it } from "vitest";
-import { initialState, reducer, type HostInfo } from "./reducer";
+import { initialState, isIdle, reducer, type HostInfo } from "./reducer";
 
 const HOST: HostInfo = {
   theme: "light",
@@ -480,5 +480,21 @@ describe("the history panel (8.4)", () => {
     // Letting go of a selection is not asking for the drawer.
     expect(reducer(state, { type: "node", id: null }).ui.history).not.toBeNull();
     expect(reducer(state, { type: "sources", open: false }).ui.history).not.toBeNull();
+  });
+});
+
+describe("when the board may be redrawn from elsewhere (4.6)", () => {
+  it("is idle with nothing on its way, nothing unsent and no draft being written", () => {
+    let state = reducer(initialState(HOST), { type: "board", view: view(3) });
+    expect(isIdle(state)).toBe(true);
+    expect(isIdle(reducer(state, { type: "pending", edit: { id: "A1", text: "New" } }))).toBe(false);
+    expect(isIdle(reducer(state, { type: "busy", id: "A1" }))).toBe(false);
+    expect(isIdle(reducer(state, { type: "writing" }))).toBe(false);
+    state = reducer(state, {
+      type: "failed",
+      error: { code: "text_too_long", message: "too long", at: "A1" },
+      unsent: { id: "A1", text: "Words the writer typed" },
+    });
+    expect(isIdle(state)).toBe(false);
   });
 });

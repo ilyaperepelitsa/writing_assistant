@@ -1,6 +1,7 @@
 import type { BoardView, DraftResult, GraphSummary, NodeStyle } from "@writing-assistant/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { Bridge } from "../bridge/types";
+import { NOTICES } from "../copy";
 import { BridgeError } from "../lib/codes";
 import { createActions } from "./actions";
 import email from "./fixtures/email-board.json";
@@ -914,6 +915,71 @@ describe("the model and the board stay in step (4.6)", () => {
     const { actions, dispatched } = setup(vi.fn(), { say });
     await actions.askToFindSupport("nope");
     expect(say).not.toHaveBeenCalled();
+    expect(dispatched).toEqual([]);
+  });
+});
+
+describe("keeping an open editor current (4.6)", () => {
+  const idle = () => true;
+
+  it("redraws and says so when the graph moved on elsewhere", async () => {
+    const callTool = vi.fn(async () => AFTER) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool);
+    expect(await actions.refresh(idle)).toBe(true);
+    expect(callTool).toHaveBeenCalledWith("board_load", { session_id: "s1" });
+    expect(dispatched).toEqual([
+      { type: "board", view: AFTER },
+      { type: "notice", text: NOTICES.refreshed },
+    ]);
+  });
+
+  it("leaves the board alone when nothing changed", async () => {
+    const { actions, dispatched } = setup(vi.fn(async () => ({ ...VIEW })) as unknown as Bridge["callTool"]);
+    expect(await actions.refresh(idle)).toBe(false);
+    expect(dispatched).toEqual([]);
+  });
+
+  it("notices a new draft that kept the graph's version", async () => {
+    const before = { ...VIEW, draft: { revision_id: "r1" } } as unknown as BoardView;
+    const after = { ...VIEW, draft: { revision_id: "r2" } } as unknown as BoardView;
+    const { actions, dispatched } = setup(vi.fn(async () => after) as unknown as Bridge["callTool"], {}, before);
+    expect(await actions.refresh(idle)).toBe(true);
+    expect(dispatched[0]).toEqual({ type: "board", view: after });
+  });
+
+  it("waits while the writer is in the middle of something", async () => {
+    const { actions, dispatched } = setup(vi.fn(async () => AFTER) as unknown as Bridge["callTool"]);
+    expect(await actions.refresh(() => false)).toBe(false);
+    expect(dispatched).toEqual([]);
+  });
+
+  it("drops a load that a newer board overtook", async () => {
+    let view: BoardView = VIEW;
+    const dispatched: Action[] = [];
+    const callTool = vi.fn(async () => {
+      view = { ...AFTER, version: 6 } as BoardView; // the writer's own edit landed meanwhile
+      return AFTER;
+    }) as unknown as Bridge["callTool"];
+    const bridge = { callTool } as unknown as Bridge;
+    const actions = createActions(bridge, (a) => dispatched.push(a), () => SUMMARY, () => view);
+    expect(await actions.refresh(idle)).toBe(false);
+    expect(dispatched).toEqual([]);
+  });
+
+  it("stays quiet when the look fails: the next one will try again", async () => {
+    const callTool = vi.fn(async () => {
+      throw new BridgeError("network", "offline");
+    }) as unknown as Bridge["callTool"];
+    const { actions, dispatched } = setup(callTool);
+    expect(await actions.refresh(idle)).toBe(false);
+    expect(dispatched).toEqual([]);
+  });
+
+  it("does nothing before the board has loaded", async () => {
+    const callTool = vi.fn();
+    const { actions, dispatched } = setup(callTool as unknown as Bridge["callTool"], {}, null);
+    expect(await actions.refresh(idle)).toBe(false);
+    expect(callTool).not.toHaveBeenCalled();
     expect(dispatched).toEqual([]);
   });
 });

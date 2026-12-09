@@ -158,6 +158,12 @@ function keepPlaced(positions: Record<string, MapPosition>, view: BoardView): Re
   return Object.fromEntries(Object.entries(positions).filter(([id]) => ids.has(id)));
 }
 
+/** Nothing of the writer's is on its way or waiting to be fixed, so a board from elsewhere can replace the view (4.6). */
+export function isIdle(state: State): boolean {
+  const { ui } = state;
+  return ui.pending.length === 0 && ui.unsent.length === 0 && ui.busy === null && !ui.writing;
+}
+
 // One reducer, no side effects. The server's BoardView is the only source of truth about the
 // graph: when one arrives it replaces the view whole and every optimistic edit is dropped.
 export function reducer(state: State, action: Action): State {

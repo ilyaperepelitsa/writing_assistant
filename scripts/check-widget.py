@@ -3087,6 +3087,54 @@ def check_history(browser, base: str, shots: Path) -> tuple[list[str], int, list
     return tally.failures, tally.checks, taken
 
 
+def check_keeps_current(browser, base: str) -> tuple[list[str], int, list[Path]]:
+    """4.6: an open editor keeps up with changes made elsewhere. A card that opens tells it at once and can
+    switch it to the mode it names; looking at the editor again makes it look; a resized map fits again."""
+    tally = Tally("keeps-current")
+    zoom = "(() => { const m = /scale\\(([0-9.]+)\\)/.exec(document.querySelector('.react-flow__viewport')?.style.transform ?? ''); return m ? Number(m[1]) : 0; })()"
+    session, view = seed_view(base, FIXTURE)
+    title = "(document.querySelector('.wg-topbar-title')?.textContent ?? '')"
+    context, page, problems = new_page(browser, 1280, 800)
+    page.goto(f"{base}/dev/widget?theme=light&display=fullscreen&session={session}")
+    page.wait_for_selector("[data-wg-point]", timeout=10000)
+
+    # The model changes the graph in the chat, then opens a card that names the map.
+    main = next(n["id"] for n in view["graph"]["nodes"] if n["kind"] == "main_point")
+    after = call_tool(
+        base,
+        "board_edit",
+        {"session_id": session, "expected_version": view["version"], "changes": [{"op": "edit", "id": main, "text": "Changed in the chat."}]},
+    )
+    card = context.new_page()
+    card.goto(f"{base}/dev/widget?theme=light&display=inline&session={session}&mode=map")
+    tally.settles(page, "document.body.textContent.includes('Changed in the chat.')", "a card that opens brings the open editor up to date")
+    tally.settles(page, f"{TOAST}.includes('Updated. This is the latest version.')", "the open editor says it was updated")
+    tally.settles(page, "document.querySelector('.wg-mapnode') !== null", "the open editor follows the card to the map")
+
+    # Nothing announces this one: looking at the editor again is what finds it.
+    call_tool(
+        base,
+        "board_edit",
+        {"session_id": session, "expected_version": after["version"], "changes": [{"op": "edit", "id": main, "text": "Changed again."}]},
+    )
+    page.wait_for_timeout(2100)
+    page.evaluate("window.dispatchEvent(new Event('focus'))")
+    tally.settles(page, "document.body.textContent.includes('Changed again.')", "focus on the editor finds a change nobody announced")
+
+    # The host widens the panel: the whole map is fitted again without pressing Fit.
+    page.set_viewport_size({"width": 760, "height": 800})
+    page.wait_for_timeout(300)
+    page.get_by_role("button", name="Fit", exact=True).click()
+    page.wait_for_timeout(300)
+    narrow = page.evaluate(zoom)
+    page.set_viewport_size({"width": 1600, "height": 900})
+    tally.settles(page, f"{zoom} > {narrow} * 1.2", f"a wider panel fits the map again (zoom was {narrow})")
+    context.close()
+    for problem in problems:
+        tally.check(False, problem)
+    return tally.failures, tally.checks, []
+
+
 def check_ask_support(browser, base: str) -> tuple[list[str], int, list[Path]]:
     """S18: a point nothing backs can hand its search to ChatGPT. The dev page has no conversation to post
     into, so the board copies the request and says to paste it; the clipboard holds the words of 4.6."""
@@ -3143,7 +3191,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--only",
-        choices=["modes", "history"],
+        choices=["modes", "history", "current"],
         help="run one group of checks and leave the rest; the full run is the default",
     )
     only = parser.parse_args().only
@@ -3183,6 +3231,10 @@ def main() -> int:
             )
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch()
+                if only == "current":
+                    found, count, taken = check_keeps_current(browser, base)
+                    browser.close()
+                    return finish(found, count, taken, shots)
                 if only in ("modes", "history"):
                     run_only = check_modes if only == "modes" else check_history
                     found, count, taken = run_only(browser, base, shots)
@@ -3224,6 +3276,9 @@ def main() -> int:
                 total += count
                 screenshots += taken
                 found, count, taken = check_ask_support(browser, base)
+                failures += found
+                total += count
+                found, count, taken = check_keeps_current(browser, base)
                 failures += found
                 total += count
                 found, count, taken = check_history(browser, base, shots)

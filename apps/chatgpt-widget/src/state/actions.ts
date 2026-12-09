@@ -170,6 +170,27 @@ export function createActions(
       }
     },
 
+    /**
+     * Look whether the graph or its draft moved on elsewhere, and show the latest if it did (4.6). Only when
+     * `idle` still says yes once the board is back, and only when no newer board arrived meanwhile, so it never
+     * lands on the writer's own edit. A failed look stays quiet: the next one tries again. True when it redrew.
+     */
+    refresh: async (idle: () => boolean): Promise<boolean> => {
+      const before = getView();
+      if (!before) return false;
+      try {
+        const view = await bridge.callTool<BoardView>("board_load", { session_id: before.session_id });
+        const same =
+          view.version === before.version && (view.draft?.revision_id ?? null) === (before.draft?.revision_id ?? null);
+        if (same || getView() !== before || !idle()) return false;
+        dispatch({ type: "board", view });
+        dispatch({ type: "notice", text: NOTICES.refreshed });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
     /** Reword a node. The new words show at once; the server's view replaces them. */
     edit: async (id: string, raw: string) => {
       const view = getView();

@@ -231,6 +231,7 @@ export function MapView() {
         >
           <Background gap={24} size={1} />
           <Reveal id={ui.node} />
+          <Refit />
         </ReactFlow>
       </div>
       <div className="wg-mapdetail" role="region" aria-label={MAP_UI.detail} aria-live="polite">
@@ -265,6 +266,32 @@ export function MapView() {
     </section>
     </ReactFlowProvider>
   );
+}
+
+/** When the panel changes size (the host widens it, the window is resized), fits the whole map again, as Fit does. */
+function Refit() {
+  const flow = useReactFlow();
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>(".wg-mapcanvas");
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let seen: { w: number; h: number } | null = null;
+    let frame = 0;
+    const watch = new ResizeObserver(([entry]) => {
+      const { width: w, height: h } = entry.contentRect;
+      if (w === 0 || h === 0) return;
+      const moved = seen !== null && (Math.abs(w - seen.w) > 8 || Math.abs(h - seen.h) > 8);
+      if (seen === null || moved) seen = { w, h };
+      if (!moved) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => void flow.fitView(FIT));
+    });
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [flow]);
+  return null;
 }
 
 /** Brings the picked node into view when the map opens, if the fit left it out. Pans only; the zoom stays. */

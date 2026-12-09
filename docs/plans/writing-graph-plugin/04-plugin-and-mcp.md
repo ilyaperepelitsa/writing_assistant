@@ -421,7 +421,8 @@ Both sides can change the graph, so each must learn of the other's changes.
 | Event | What happens |
 |---|---|
 | The model changes the graph | The skill tells it to call `open_writing_graph` afterwards. A new board appears with the new state. |
-| An older board in the scroll-back is looked at again | On becoming visible it calls `board_load`. If the version moved it redraws and briefly shows "Updated". |
+| The board is open in full view while the graph changes elsewhere | It calls `board_load` when a new card for the same graph opens (it announces itself to open boards), when the editor gets focus, is shown again or the pointer comes back over it, and every 15 seconds while it is visible, never more than once in 2 seconds. If the version or the draft revision moved, and the writer has nothing pending, unsent, busy or half-typed, it redraws and shows "Updated. This is the latest version." Otherwise it waits for the next look. When the new card names a mode ("Show me the map."), the open editor switches to it. |
+| An older inline card in the scroll-back is looked at again | It stays the snapshot it was. "Open editor" opens the latest version. |
 | The writer changes the graph on the board | The board tells the host, through the model-context update, one sentence: "The writer edited the graph on the board. It is now version 7. Read it again before changing it." |
 | The model uses an old version anyway | `version_conflict`. The skill says: read, then retry. |
 | Two boards are open and one is stale | Its next `board_edit` fails with `version_conflict`; it reloads and shows "The graph changed. Here is the latest." The writer's unsent text stays in the field. |

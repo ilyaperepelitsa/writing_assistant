@@ -13,8 +13,16 @@ import { InlineCard } from "./components/InlineCard";
 import { errorText } from "./lib/codes";
 import { needsFallback, readTokenColours } from "./lib/safe";
 import { LOADING, NO_STATE } from "./copy";
+import { announce, listenForNews, watchForChanges } from "./lib/freshness";
 import { createActions } from "./state/actions";
-import { initialState, reducer, type HostInfo } from "./state/reducer";
+import { initialState, isIdle, reducer, type HostInfo } from "./state/reducer";
+
+/** The writer is typing in this frame: a field here has the focus and the frame has it too. */
+function typingHere(): boolean {
+  const active = document.activeElement;
+  if (!document.hasFocus() || !(active instanceof HTMLElement)) return false;
+  return active.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
+}
 
 const WAITING: HostInfo = {
   theme: "light",
@@ -52,7 +60,10 @@ function App({ bridge }: { bridge: Bridge }) {
       bridge.saveViewState({ mode: latest.current.ui.mode, mapPositions: latest.current.ui.mapPositions }),
     );
     bridge.onToolResult(
-      (summary) => dispatch({ type: "summary", summary }),
+      (summary) => {
+        dispatch({ type: "summary", summary });
+        announce(summary);
+      },
       (error) => dispatch({ type: "failed", error: { code: error.code, message: error.message } }),
     );
     bridge.onHostChange((change) => dispatch({ type: "host", change }));
@@ -89,6 +100,30 @@ function App({ bridge }: { bridge: Bridge }) {
       void actions.loadBoard();
     }
   }, [fullscreen, summaryVersion, viewVersion, actions]);
+
+  // An open editor keeps up with changes made in the chat or on another board (4.6): a card that opens tells
+  // it at once, and it looks again itself on focus, on coming back into view and on a slow timer. It redraws
+  // only while the writer has nothing on its way and is not typing in it.
+  const sessionId = state.view?.session_id ?? null;
+  useEffect(() => {
+    if (!fullscreen || !sessionId) return;
+    const idle = () => isIdle(latest.current) && !typingHere();
+    const look = () => void actions.refresh(idle);
+    const stopWatch = watchForChanges(look, { win: window, doc: document, root: document.documentElement });
+    const stopNews = listenForNews(
+      () => latest.current.view?.session_id ?? null,
+      (news) => {
+        // "Show me the map" opens a card that names a mode: the open editor follows it.
+        const view = latest.current.view;
+        if (news.mode && view && news.version >= view.version && idle()) dispatch({ type: "mode", mode: news.mode });
+        look();
+      },
+    );
+    return () => {
+      stopWatch();
+      stopNews();
+    };
+  }, [fullscreen, sessionId, actions]);
 
   if (!ready) return <div className="wg-root wg-empty">{LOADING}</div>;
 

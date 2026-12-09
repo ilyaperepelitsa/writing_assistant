@@ -137,6 +137,16 @@ export function layoutMap(view: BoardView): MapLayout {
   spots.set(main.id, { kind: "main_point", column: 5, row: mainRow });
   put(ask.id, "ask", 5, askRow);
 
+  // Support for the ask, then for the main point itself, stands in the support column from the ask's row
+  // down: below every band, so it lands on nothing.
+  let under = askRow;
+  for (const owner of [ask, main]) {
+    for (const node of childrenOf(owner.id, "evidence")) {
+      put(node.id, "evidence", 1, under);
+      under += 1;
+    }
+  }
+
   // The missing details of the main point and the ask stand to the right of them, pushed down so
   // that neither group lands on the other.
   let beside = 0;
